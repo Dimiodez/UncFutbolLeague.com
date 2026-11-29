@@ -3,7 +3,12 @@ export const VA_TEST_SOURCES={
  'ufl-6v6-20261015':{competitionId:1,seasonId:2,format:'6v6'},
  'ufl-10v10-20261020':{competitionId:3,seasonId:5,format:'10v10'}
 };
-const localDate=(stamp,zone)=>new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(stamp);
+const dateFormatters=new Map();
+const localDate=(stamp,zone)=>{
+ let formatter=dateFormatters.get(zone);
+ if(!formatter){formatter=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});if(dateFormatters.size>=16)dateFormatters.delete(dateFormatters.keys().next().value);dateFormatters.set(zone,formatter);}
+ return formatter.format(stamp);
+};
 const teamKey=name=>String(name||'').normalize('NFKD').toLowerCase().replace(/^ufl\s+/,'').replace(/ta6asco/g,'tabasco').replace(/[^a-z0-9]/g,'');
 const decode=value=>value.replaceAll('&quot;','"').replaceAll('&#039;',"'").replaceAll('&apos;',"'").replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(+n)).replace(/&#x([\da-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));
 export async function fetchVaSchedule(source,fetcher=fetch){
