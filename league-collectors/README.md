@@ -1,5 +1,7 @@
 # Scheduled EA collection for the separate test leagues
 
+Resource and storage inventory plus the November 29 cleanup decisions are recorded in [docs/resource-audit-20261129.md](../docs/resource-audit-20261129.md). Collector heartbeats keep health current every five minutes; unchanged drafts retain their content revision, and identical idle checks produce an hourly run record. Active collection, recovery, failures, warning changes and revision conflicts remain fully logged. Historical evidence and corrections have no new retention limit.
+
 Both Workers import the same versioned collector from `league-suite-runtime`.
 Deploy from this checkout rather than the older workshop checkout, which can
 contain unrelated unfinished work. The test database is separate from the

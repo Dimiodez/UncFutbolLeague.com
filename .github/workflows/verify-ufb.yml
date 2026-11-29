@@ -35,10 +35,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ufl-collectors-${{ github.sha }}
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 30 }}
           path: collector-dist/
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         with:
           name: ufl-site-${{ github.sha }}
+          retention-days: 14
           path: |
             dist/
             functions/

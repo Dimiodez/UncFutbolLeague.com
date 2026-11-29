@@ -9,7 +9,9 @@ import {VA_TEST_SOURCES,fetchVaSchedule,importVaSchedule} from '../../league-va-
 import {archiveMatches} from './ea-match-archive.js';
 export async function collectLeagues(env,{now=Date.now(),readFeed,readCalendar=fetchVaSchedule,transport}={}){
  const pullFeed=readFeed||((id,type,eaType)=>readCollectedMatchType(env,id,type,eaType,{now}));
- const rows=await env.DB.prepare('SELECT * FROM preview_league_results WHERE enabled=1').all();
+ // Each Worker owns one format; do not transfer or parse the other format's history.
+ const query=env.LEAGUE_FORMAT?env.DB.prepare("SELECT * FROM preview_league_results WHERE enabled=1 AND json_extract(draft_json,'$.settings.format')=?").bind(env.LEAGUE_FORMAT):env.DB.prepare('SELECT * FROM preview_league_results WHERE enabled=1');
+ const rows=await query.all();
  for(const row of rows.results){const checkedAt=new Date(now).toISOString(),runId=crypto.randomUUID();let previous={},mode='idle',feeds=[];
   try{
    previous=row.health?JSON.parse(row.health):{};
@@ -28,17 +30,24 @@ export async function collectLeagues(env,{now=Date.now(),readFeed,readCalendar=f
    const matching=games.filter(g=>draft.fixtures.some(f=>Object.keys(g.clubs||{}).includes(String(f.home.eaClubId))&&Object.keys(g.clubs||{}).includes(String(f.away.eaClubId))));
    const uniqueIds=new Set(matching.map(g=>String(g.matchId??g.id)));
    const archivedGames=await archiveMatches(env.DB,row.id,matching,{now:checkedAt}),result=importAutomaticTrial(draft,archivedGames,now);notes.push(...result.warnings);
-   const staged=stagePendingResults({...result.draft,pendingResults:result.draft.pendingResults||saved.pendingResults||[]},archivedGames,now),updated={...saved,acceptedResults:staged.acceptedResults,pendingResults:staged.pendingResults};
+   const staged=stagePendingResults({...result.draft,pendingResults:result.draft.pendingResults||saved.pendingResults||[]},archivedGames,now);
+   // Replaying an unchanged archive during an idle tick is not a new EA sighting.
+   // Preserve its pending timestamp while still applying any real archived changes.
+   if(!batchIds.length)staged.pendingResults=staged.pendingResults.map(p=>{const prior=(saved.pendingResults||[]).find(old=>old.fixtureId===p.fixtureId);return prior&&JSON.stringify({...prior,lastSeenAt:null})===JSON.stringify({...p,lastSeenAt:null})?prior:p;});
+   const updated={...saved,acceptedResults:staged.acceptedResults,pendingResults:staged.pendingResults},updatedJson=JSON.stringify(updated),draftChanged=updatedJson!==row.draft_json;
    if(calendarWarning)notes.push(calendarWarning);
    const upcoming=draft.fixtures.find(f=>collectionWindow(draft,f).to>=now);
    const upstreamStatus=batchIds.length?(successful?'healthy':'failed'):(previous.upstreamStatus||'not-tested');
    if(!batchIds.length&&upstreamStatus==='failed')notes.push('Last friendly feed check failed; idle scheduler ticks do not clear this failure.');
-   const health={...(transport?{transport}:{}),warnings:notes,added:result.added,updated:result.updated,pending:staged.pendingResults.length,polling:mode==='live',mode,clubsChecked:batchIds.length,window:mode==='live'?collectionWindow(draft,due[0]):null,nextWindow:upcoming?collectionWindow(draft,upcoming):null,fixtureCount:draft.fixtures.length,calendarCheckedAt:draft.settings.vaSchedule?.checkedAt||null,intervalMinutes:5,lastEAcheck:batchIds.length?checkedAt:previous.lastEAcheck||null,
-    lastEAsuccess:successful?feeds.filter(f=>f.type==='friendly').map(f=>f.fetchedAt).sort()[0]||checkedAt:previous.lastEAsuccess||null,upstreamStatus,lastFeedFailure:failures.length?{at:checkedAt,feeds:failures}:previous.lastFeedFailure||null,lastFeedDiagnostics:feeds.length?feeds:previous.lastFeedDiagnostics||[],lastCatchupCheck:mode==='catchup'?checkedAt:previous.lastCatchupCheck||null,catchupIntervalMinutes:30,catchupDays:7,unresolvedFixtures:plan.missingCount,runId};
+   const lastIdleRun=Date.parse(previous.lastIdleRunAt||''),recordRun=mode!=='idle'||previous.mode!=='idle'||draftChanged||upstreamStatus!==previous.upstreamStatus||JSON.stringify(notes)!==JSON.stringify(previous.warnings||[])||!Number.isFinite(lastIdleRun)||now-lastIdleRun>=3600000;
+   const health={...(transport?{transport}:{}),lastIdleRunAt:mode==='idle'&&recordRun?checkedAt:previous.lastIdleRunAt||null,warnings:notes,added:result.added,updated:result.updated,pending:staged.pendingResults.length,polling:mode==='live',mode,clubsChecked:batchIds.length,window:mode==='live'?collectionWindow(draft,due[0]):null,nextWindow:upcoming?collectionWindow(draft,upcoming):null,fixtureCount:draft.fixtures.length,calendarCheckedAt:draft.settings.vaSchedule?.checkedAt||null,intervalMinutes:5,lastEAcheck:batchIds.length?checkedAt:previous.lastEAcheck||null,
+    lastEAsuccess:successful?feeds.filter(f=>f.type==='friendly').map(f=>f.fetchedAt).sort()[0]||checkedAt:previous.lastEAsuccess||null,upstreamStatus,lastFeedFailure:failures.length?{at:checkedAt,feeds:failures}:previous.lastFeedFailure||null,lastFeedDiagnostics:feeds.length?feeds:previous.lastFeedDiagnostics||[],lastCatchupCheck:mode==='catchup'?checkedAt:previous.lastCatchupCheck||null,catchupIntervalMinutes:30,catchupDays:7,unresolvedFixtures:plan.missingCount,runId:recordRun?runId:previous.runId};
    const status=failures.length?'feed-failure':mode==='idle'?'idle':staged.pendingResults.length?'needs-review':'success';
-   await env.DB.prepare('INSERT INTO preview_collection_runs(id,league_id,checked_at,mode,status,diagnostics_json) VALUES(?,?,?,?,?,?)').bind(runId,row.id,checkedAt,mode,status,JSON.stringify({feeds,received:games.length,matching:uniqueIds.size,added:result.added,updated:result.updated,pending:staged.pendingResults.length,warnings:notes})).run();
-   const changed=await env.DB.prepare("UPDATE preview_league_results SET draft_json=?,revision=revision+1,checked_at=CURRENT_TIMESTAMP,succeeded_at=CASE WHEN ?=1 THEN CURRENT_TIMESTAMP ELSE succeeded_at END,health=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND revision=?").bind(JSON.stringify(updated),successful?1:0,JSON.stringify(health),row.id,row.revision).run();
-   if(!changed.meta.changes)await env.DB.prepare("UPDATE preview_collection_runs SET status='revision-conflict' WHERE id=?").bind(runId).run();
+   const diagnostics=JSON.stringify({feeds,received:games.length,matching:uniqueIds.size,added:result.added,updated:result.updated,pending:staged.pendingResults.length,warnings:notes});
+   if(recordRun)await env.DB.prepare('INSERT INTO preview_collection_runs(id,league_id,checked_at,mode,status,diagnostics_json) VALUES(?,?,?,?,?,?)').bind(runId,row.id,checkedAt,mode,status,diagnostics).run();
+   // Health stays current every tick. Only changed league data advances its revision.
+   const changed=draftChanged?await env.DB.prepare("UPDATE preview_league_results SET draft_json=?,revision=revision+1,checked_at=CURRENT_TIMESTAMP,succeeded_at=CASE WHEN ?=1 THEN CURRENT_TIMESTAMP ELSE succeeded_at END,health=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND revision=?").bind(updatedJson,successful?1:0,JSON.stringify(health),row.id,row.revision).run():await env.DB.prepare("UPDATE preview_league_results SET checked_at=CURRENT_TIMESTAMP,succeeded_at=CASE WHEN ?=1 THEN CURRENT_TIMESTAMP ELSE succeeded_at END,health=? WHERE id=? AND revision=?").bind(successful?1:0,JSON.stringify(health),row.id,row.revision).run();
+   if(!changed.meta.changes){if(!recordRun)await env.DB.prepare('INSERT INTO preview_collection_runs(id,league_id,checked_at,mode,status,diagnostics_json) VALUES(?,?,?,?,?,?)').bind(runId,row.id,checkedAt,mode,'revision-conflict',diagnostics).run();else await env.DB.prepare("UPDATE preview_collection_runs SET status='revision-conflict' WHERE id=?").bind(runId).run();}
   }catch(error){const health={...previous,error:String(error.message),mode,runId,upstreamStatus:'failed'};console.error(JSON.stringify({event:'league_collection_failed',leagueId:row.id,runId,error:health.error}));await env.DB.prepare('INSERT OR IGNORE INTO preview_collection_runs(id,league_id,checked_at,mode,status,diagnostics_json) VALUES(?,?,?,?,?,?)').bind(runId,row.id,checkedAt,mode,'error',JSON.stringify({error:health.error,feeds})).run();await env.DB.prepare('UPDATE preview_league_results SET checked_at=CURRENT_TIMESTAMP,health=? WHERE id=? AND revision=?').bind(JSON.stringify(health),row.id,row.revision).run();}
  }
 }
