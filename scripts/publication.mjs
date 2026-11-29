@@ -50,5 +50,6 @@ publicRoots.add('team-hub-overview.js');
 
 publicRoots.add('competition-overview.js');
 publicRoots.add('competition-overview.css');
+publicRoots.add('home-overview.js');publicRoots.add('home-overview.css');
 
 for(const file of ['team-membership-ui.js','team-signup.js'])publicRoots.add(file);

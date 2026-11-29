@@ -95,7 +95,7 @@
     window.UFLTime?.control(bar);
   }
   bar.hidden = !bar.childElementCount;
-  if(home)main.querySelector('#home-calendar')?.prepend(bar);
+  if(home){const overview=main.querySelector('.home-overview-heading');if(overview)overview.append(bar);else main.querySelector('#home-calendar')?.prepend(bar);}
   if(path==='/ufb'||path.startsWith('/coaching/'))installGuideNavigation(main);
   if(path==='/ufb'){
    const intro=main.querySelector('.ufb-reference > .card');

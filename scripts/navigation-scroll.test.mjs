@@ -11,7 +11,7 @@ test('route renders restore the previous viewport after the DOM temporarily shri
   const main={set innerHTML(value){window.scrollY=0;},insertAdjacentHTML(){}};
   const document={body:{classList:{toggle(){}}},querySelector(selector){return selector==='main'?main:null;},querySelectorAll(){return [];}};
   const context=vm.createContext({window,document,URLSearchParams,URL,routes:{schedules:'/schedules'},schedulesPage:()=>'<div>Schedule</div>',
-    bindDynamicActions(){},bindLeagueExplorer(){},hydrateAccount(){},hydratePublishedEvents(){},hydrateByotPage(){},renderAggregateByotBoard(){},hydrateUsersDirectory(){},hydrateHomeCalendar(){}});
+    bindDynamicActions(){},bindLeagueExplorer(){},hydrateAccount(){},hydratePublishedEvents(){},hydrateByotPage(){},renderAggregateByotBoard(){},hydrateUsersDirectory(){},hydrateHomeCalendar(){},hydrateHomeOverview(){}});
   vm.runInContext(renderSource+'\nrender();',context);
   assert.equal(window.scrollY,620);
   assert.equal(calls[0].behavior,'instant');
