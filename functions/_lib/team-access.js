@@ -1,0 +1,63 @@
+import {ROSTER_CLUBS} from './roster-clubs.js';
+
+export const ACCESS_SCHEMA=[
+ `CREATE TABLE IF NOT EXISTS team_hub_managers(season TEXT NOT NULL,division TEXT NOT NULL,team_key TEXT NOT NULL,discord_id TEXT NOT NULL REFERENCES users(discord_id),assigned_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(season,division,team_key,discord_id))`,
+ `CREATE TABLE IF NOT EXISTS team_hub_accounts(discord_id TEXT PRIMARY KEY REFERENCES users(discord_id),player_id TEXT NOT NULL UNIQUE REFERENCES league_players(id),assigned_by TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
+ `CREATE TABLE IF NOT EXISTS team_access_memberships(team_id TEXT NOT NULL,user_id TEXT NOT NULL REFERENCES users(discord_id),role TEXT NOT NULL CHECK(role IN ('manager','player')),active INTEGER NOT NULL DEFAULT 1,player_scope TEXT,assigned_by TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(team_id,user_id))`,
+ `CREATE UNIQUE INDEX IF NOT EXISTS team_access_one_player_team ON team_access_memberships(user_id,player_scope) WHERE active=1 AND role='player' AND player_scope IS NOT NULL`,
+ `CREATE TABLE IF NOT EXISTS team_access_player_entries(user_id TEXT NOT NULL,competition_id TEXT NOT NULL,team_id TEXT NOT NULL,PRIMARY KEY(user_id,competition_id))`,
+ `CREATE TABLE IF NOT EXISTS team_access_versions(user_id TEXT PRIMARY KEY,revision INTEGER NOT NULL,last_write TEXT NOT NULL)`,
+ `CREATE TABLE IF NOT EXISTS team_access_invites(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL UNIQUE,team_id TEXT NOT NULL,created_by TEXT NOT NULL,expires_at INTEGER NOT NULL,revoked INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
+ `CREATE INDEX IF NOT EXISTS team_access_invites_team ON team_access_invites(team_id,created_by)`,
+ `CREATE TABLE IF NOT EXISTS team_access_playbooks(team_id TEXT PRIMARY KEY,payload TEXT NOT NULL DEFAULT '{"version":1,"boards":[]}',revision INTEGER NOT NULL DEFAULT 0,updated_by TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
+ `CREATE TABLE IF NOT EXISTS team_access_audit(id TEXT PRIMARY KEY,team_id TEXT,user_id TEXT,actor TEXT NOT NULL,action TEXT NOT NULL,details TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`
+];
+const initialized=new WeakMap();
+export async function ensureTeamAccess(db){if(!initialized.has(db)){const ready=db.batch(ACCESS_SCHEMA.map(sql=>db.prepare(sql)));initialized.set(db,ready);try{await ready;}catch(error){initialized.delete(db);throw error;}}else await initialized.get(db);}
+export async function optionalRows(db,sql,args=[]){try{return (await db.prepare(sql).bind(...args).all()).results;}catch(error){if(/no such table:/.test(String(error)))return [];throw error;}}
+export async function accessTeams(env){
+ const teams=Object.entries(ROSTER_CLUBS).flatMap(([division,rows])=>rows.map(t=>({id:division+':'+t.key,key:t.key,name:t.name,division,season:'2',scope:'s2-'+division,kind:'league',maxPlayers:null,publicUrl:'/clubs/'+encodeURIComponent(t.key)+'?season=2&division='+division})));
+ if(!teams.some(t=>t.id==='10v10:NSH'))teams.push({id:'10v10:NSH',key:'NSH',name:'UFL Night Shift',division:'10v10',season:'2',scope:'s2-10v10',kind:'league',maxPlayers:null,publicUrl:'/clubs/NSH?season=2&division=10v10'});
+ for(const t of [{key:'fc-sandy-bums',name:'FC Sandy Bums'},{key:'fc-mountains',name:'FC Mountains'}])teams.push({...t,id:'house:'+t.key,division:'house',season:'FC27',scope:null,kind:'house',maxPlayers:null,publicUrl:'/clubs'});
+ const nationals=await optionalRows(env.DB,'SELECT id,name FROM international_teams');
+ teams.push(...nationals.map(t=>({id:'international:'+t.id,key:t.id,name:t.name,division:'international',season:'FC27',scope:'fc27-internationals',kind:'international',maxPlayers:null,publicUrl:'/internationals'})));
+ const registered=await optionalRows(env.DB,`SELECT t.id,t.name,t.manager_id,l.id AS league_id,l.season,l.format,l.registration_settings FROM member_teams t JOIN member_team_hubs h ON h.team_id=t.id JOIN member_team_applications a ON a.team_id=t.id AND a.status='approved' JOIN member_team_leagues l ON l.id=a.league_id ORDER BY l.season,l.id`);
+ for(const row of registered){const previous=teams.find(t=>t.id==='member:'+row.id),settings=JSON.parse(row.registration_settings||'{}');if(previous){previous.leagueIds.push(row.league_id);continue;}teams.push({id:'member:'+row.id,key:row.id,name:row.name,division:row.format,season:row.season,scope:null,kind:'member',managerId:row.manager_id,leagueIds:[row.league_id],maxPlayers:Number.isSafeInteger(settings.maxTeamSize)?settings.maxTeamSize:null,publicUrl:'/my-teams'});}
+ if(env.LEAGUE_SUITE_DB){const saved=await optionalRows(env.LEAGUE_SUITE_DB,"SELECT json_extract(draft_json,'$.settings') AS settings FROM preview_league_results");for(const row of saved){const s=JSON.parse(row.settings||'{}');if(/Season 2/i.test(s.season||'')&&Number.isSafeInteger(s.maxTeamSize))for(const t of teams.filter(t=>t.kind==='league'&&t.division===s.format))t.maxPlayers=s.maxTeamSize;}}
+ return teams;
+}
+export async function explicitRole(db,userId,teamId){return db.prepare('SELECT role,active FROM team_access_memberships WHERE team_id=? AND user_id=?').bind(teamId,userId).first();}
+export async function roleFor(db,userId,team){
+ const row=await explicitRole(db,userId,team.id);if(row)return row.active?row.role:null;
+ if(team.kind==='member')return team.managerId===userId?'manager':null;
+ if(team.kind!=='league')return null;
+ const grants=await optionalRows(db,'SELECT 1 FROM team_hub_managers WHERE season=? AND division=? AND team_key=? AND discord_id=?',[team.season,team.division,team.key,userId]);if(grants.length)return 'manager';
+ const linked=await optionalRows(db,`SELECT 1 FROM team_hub_accounts a JOIN league_roster_memberships m ON m.player_id=a.player_id WHERE a.discord_id=? AND m.season=? AND m.division=? AND m.team_key=? AND NOT EXISTS(SELECT 1 FROM league_player_aliases old WHERE old.alias_id=a.player_id)`,[userId,team.season,team.division,team.key]);return linked.length?'player':null;
+}
+export async function userAssignments(env,userId,teams){
+ const explicit=(await env.DB.prepare('SELECT team_id,role,active FROM team_access_memberships WHERE user_id=?').bind(userId).all()).results;
+ const managers=await optionalRows(env.DB,'SELECT season,division,team_key FROM team_hub_managers WHERE discord_id=?',[userId]);
+ const linked=await optionalRows(env.DB,`SELECT m.season,m.division,m.team_key FROM team_hub_accounts a JOIN league_roster_memberships m ON m.player_id=a.player_id WHERE a.discord_id=? AND NOT EXISTS(SELECT 1 FROM league_player_aliases old WHERE old.alias_id=a.player_id)`,[userId]);
+ return teams.flatMap(team=>{const row=explicit.find(m=>m.team_id===team.id),matches=m=>m.season===team.season&&m.division===team.division&&m.team_key===team.key;
+  const role=row?(row.active?row.role:null):team.kind==='member'?(team.managerId===userId?'manager':null):team.kind==='league'?(managers.some(matches)?'manager':linked.some(matches)?'player':null):null;
+  return role?[{teamId:team.id,role,teamName:team.name,season:team.season,division:team.division}]:[];
+ });
+}
+export async function accountRoster(db,teamId,roster=[]){
+ const rows=(await db.prepare(`SELECT m.user_id,u.display_name AS name,u.username FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id=? AND m.active=1 AND u.status='active' ORDER BY u.display_name`).bind(teamId).all()).results;
+ if(teamId.startsWith('member:'))rows.push(...await optionalRows(db,`SELECT t.manager_id AS user_id,u.display_name AS name,u.username FROM member_teams t JOIN users u ON u.discord_id=t.manager_id WHERE t.id=? AND u.status='active' AND NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=? AND m.user_id=t.manager_id)`,[teamId.slice(7),teamId]));
+ const links=await optionalRows(db,'SELECT discord_id,player_id FROM team_hub_accounts');
+ const result=[...roster];for(const row of rows){const linked=links.find(l=>l.discord_id===row.user_id);if(linked&&result.some(p=>p.id===linked.player_id))continue;result.push({id:'account:'+row.user_id,name:row.name||row.username,accountMember:true});}return result;
+}
+export function accessGuardSql(teamAlias='t'){
+ return `((NOT EXISTS(SELECT 1 FROM team_access_memberships x WHERE x.team_id='member:'||${teamAlias}.id AND x.user_id=?) AND ${teamAlias}.manager_id=?) OR EXISTS(SELECT 1 FROM team_access_memberships x WHERE x.team_id='member:'||${teamAlias}.id AND x.user_id=? AND x.active=1 AND x.role='manager'))`;
+}
+export function managerGuard(team){
+ const explicit="EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=? AND m.user_id=? AND m.active=1 AND m.role='manager')";
+ const noOverride='NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=? AND m.user_id=?)';
+ if(team.kind==='league')return {sql:`(${explicit} OR (${noOverride} AND EXISTS(SELECT 1 FROM team_hub_managers WHERE season=? AND division=? AND team_key=? AND discord_id=?)))`,args:user=>[team.id,user,team.id,user,team.season,team.division,team.key,user]};
+ if(team.kind==='member')return {sql:`(${explicit} OR (${noOverride} AND EXISTS(SELECT 1 FROM member_teams WHERE id=? AND manager_id=?)))`,args:user=>[team.id,user,team.id,user,team.key,user]};
+ return {sql:explicit,args:user=>[team.id,user]};
+}
+export const teamsConflict=(a,b)=>a.id!==b.id&&((a.scope&&a.scope===b.scope)||(a.leagueIds||[]).some(id=>b.leagueIds?.includes(id)));
+export const playerCompetitions=team=>team.scope?[team.scope]:(team.leagueIds||[]).map(id=>'registered:'+id);

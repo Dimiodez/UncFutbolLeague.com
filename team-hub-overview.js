@@ -143,7 +143,7 @@ export function installClubHub(root,context,board){
     }).join('')+'</div>':'<p class="club-dash-empty">Assigned players from your selected tactics board appear here.</p>')+'</section>');
  const squad=panel('squad','<section class="club-dash-panel"><div class="club-panel-heading"><h3>Registered squad</h3><span>'+roster.length+' players</span></div>'+
   (roster.length?'<ul class="hub-squad-list" data-squad-members>'+roster.map(player=>'<li>'+personMarkup(player)+
-   '<small>'+esc(positionOf(player)||'Unassigned')+'</small><a href="/players/'+encodeURIComponent(player.profileId||player.id)+'?season=2&amp;division='+esc(team.division)+'">Player profile →</a></li>').join('')+'</ul>':'<p class="club-dash-empty">No registered players yet.</p>')+
+   '<small>'+esc(positionOf(player)||'Unassigned')+'</small>'+(player.accountMember?'<span>Registered account</span>':'<a href="/players/'+encodeURIComponent(player.profileId||player.id)+'?season=2&amp;division='+esc(team.division)+'">Player profile →</a>')+'</li>').join('')+'</ul>':'<p class="club-dash-empty">No registered players yet.</p>')+
   '<p class="club-dash-empty" data-squad-note>Player portraits follow the registered player profile.</p></section>');
  const settings=panel('settings','<section class="club-dash-panel"><h3>Club settings</h3><p class="club-dash-empty">Loading your club branding and access…</p></section>');
  tactics.before(nav,overview,squad,settings);
@@ -164,8 +164,8 @@ export function installClubHub(root,context,board){
   season.href='/my-teams';season.textContent='League entries →';
   const registration=root.querySelector('.hub-meta a');if(registration)registration.textContent='Team registration →';
   overview.querySelector('[data-hub-matchday]').innerHTML='<section class="club-dash-panel"><h3>Accepted league entries</h3><p>'+esc(team.league)+'</p><p>Your team hub is ready. Fixtures and league records will appear when staff publish the season.</p></section>';
-  settings.innerHTML='<section class="club-dash-panel"><h3>Team & manager</h3><p>Manager: '+esc(team.managerName)+'</p><p>'+esc(team.eaClubName)+' · EA '+esc(team.eaClubId)+'</p><a href="/my-teams">Team details, applications & manager assignments →</a></section>';
-  squad.querySelector('[data-squad-note]').textContent='No registered players yet.';
+  settings.innerHTML='<section class="club-dash-panel"><h3>Team details</h3><p>Registration contact: '+esc(team.managerName)+'</p><p>'+esc(team.eaClubName)+' · EA '+esc(team.eaClubId)+'</p><a href="/my-teams">Team details, applications & manager assignments →</a></section>';
+  squad.querySelector('[data-squad-note]').textContent=roster.length?'Registered team accounts.':'No registered players yet.';
   return;
  }
  portraits||=json('/api/player-portraits').catch(()=>null);

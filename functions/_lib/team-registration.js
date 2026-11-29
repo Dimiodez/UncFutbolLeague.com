@@ -1,3 +1,4 @@
+import {ensureTeamAccess,roleFor,accessGuardSql} from './team-access.js';
 import {getSession,json,sameOrigin,randomToken} from './auth.js';
 import {consumeRateLimit} from './rate-limit.js';
 import {searchEaClubs,verifyEaClub} from '../../league-suite-runtime/functions/_lib/ea-club-search.js';
@@ -32,14 +33,14 @@ export async function teamRegistrationApi(request,env,{session=getSession,search
  if(!env.DB)return json({error:'Team storage is unavailable.'},503);
  const db=env.DB,isStaff=staff(actor),url=new URL(request.url);
  try{
-  await db.batch(TEAM_REGISTRATION_SCHEMA.map(sql=>db.prepare(sql)));
+  await db.batch(TEAM_REGISTRATION_SCHEMA.map(sql=>db.prepare(sql)));await ensureTeamAccess(db);
   if(request.method==='GET'&&url.searchParams.has('search')){
    const limit=await consumeRateLimit(env,{scope:'member-team-search',subject:actor.discord_id,limit:20});if(!limit.success)return json({error:'Please wait before searching again.'},429);
    return json(await search(url.searchParams.get('search')));
   }
   if(request.method==='GET'){
-   const teams=(await db.prepare('SELECT t.*,u.display_name AS manager_name FROM member_teams t JOIN users u ON u.discord_id=t.manager_id WHERE ?=1 OR t.manager_id=? ORDER BY t.created_at,t.id').bind(isStaff?1:0,actor.discord_id).all()).results;
-   const applications=(await db.prepare('SELECT a.*,l.name AS league_name,l.season,l.format FROM member_team_applications a JOIN member_teams t ON t.id=a.team_id JOIN member_team_leagues l ON l.id=a.league_id WHERE ?=1 OR t.manager_id=?').bind(isStaff?1:0,actor.discord_id).all()).results;
+   const teams=(await db.prepare(`SELECT t.*,u.display_name AS manager_name FROM member_teams t JOIN users u ON u.discord_id=t.manager_id WHERE ?=1 OR ${accessGuardSql('t')} ORDER BY t.created_at,t.id`).bind(isStaff?1:0,actor.discord_id,actor.discord_id,actor.discord_id).all()).results;
+   const applications=(await db.prepare(`SELECT a.*,l.name AS league_name,l.season,l.format FROM member_team_applications a JOIN member_teams t ON t.id=a.team_id JOIN member_team_leagues l ON l.id=a.league_id WHERE ?=1 OR ${accessGuardSql('t')}`).bind(isStaff?1:0,actor.discord_id,actor.discord_id,actor.discord_id).all()).results;
    const configured=await registrationSources(env);
    const leagues=(await db.prepare('SELECT * FROM member_team_leagues WHERE is_open=1 OR ?=1').bind(isStaff?1:0).all()).results.map(l=>({id:l.id,name:l.name,season:l.season,format:l.format,open:sourceOpen(l,configured.find(s=>s.id===l.id)),enabled:!!l.is_open}));
    const users=isStaff?(await db.prepare("SELECT discord_id AS id,display_name AS name,username FROM users WHERE status='active' ORDER BY display_name COLLATE NOCASE").all()).results:[];
@@ -55,7 +56,7 @@ export async function teamRegistrationApi(request,env,{session=getSession,search
    const source=(await registrationSources(env)).find(s=>s.id===input.leagueId);if(!source)throw Error('Connect registration from this league’s Teams section in League Suite first.');
    const settings=source.settings;
    const before=await db.prepare('SELECT * FROM member_team_leagues WHERE id=?').bind(input.leagueId).first(),after={id:input.leagueId,name:settings.league,season:settings.season,format:settings.format,open:input.open};
-   const registrationSettings=JSON.stringify({windows:settings.windows||[],startDate:settings.startDate,timeZone:settings.timeZone});
+   const registrationSettings=JSON.stringify({windows:settings.windows||[],startDate:settings.startDate,timeZone:settings.timeZone,maxTeamSize:settings.maxTeamSize||null});
    await db.batch([db.prepare('INSERT INTO member_team_leagues(id,name,season,format,is_open,registration_settings,updated_by) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,season=excluded.season,format=excluded.format,is_open=excluded.is_open,registration_settings=excluded.registration_settings,updated_by=excluded.updated_by').bind(input.leagueId,settings.league,settings.season,settings.format,input.open?1:0,registrationSettings,actor.discord_id),audit(db,actor,'league-registration',null,before,after)]);
    return json({saved:true});
   }
@@ -66,9 +67,9 @@ export async function teamRegistrationApi(request,env,{session=getSession,search
    const results=await db.batch([db.prepare('INSERT INTO member_teams(id,name,name_key,manager_id,created_by,ea_club_id,ea_club_name,ea_verified_at) SELECT ?,?,?,?,?,?,?,? WHERE ?=1 OR (SELECT COUNT(*) FROM member_teams WHERE created_by=?)<5').bind(id,name,name.normalize('NFKC').toLowerCase(),managerId,actor.discord_id,club?.id||null,club?.name||null,club?.verifiedAt||null,isStaff?1:0,actor.discord_id),audit(db,actor,'create-team',id,null,after,'EXISTS(SELECT 1 FROM member_teams WHERE id=?)',[id])]);
    if(!results[0].meta.changes)return json({error:'You have reached the five-team creation limit. Contact league staff.'},409);return json({saved:true,teamId:id});
   }
-  const team=await db.prepare('SELECT * FROM member_teams WHERE id=?').bind(String(input.teamId||'')).first();if(!team||!isStaff&&team.manager_id!==actor.discord_id)return json({error:'Only this team’s manager or owner/admin can change it.'},403);
+  const team=await db.prepare('SELECT * FROM member_teams WHERE id=?').bind(String(input.teamId||'')).first();if(!team||!isStaff&&await roleFor(db,actor.discord_id,{id:'member:'+team.id,kind:'member',managerId:team.manager_id})!=='manager')return json({error:'Only this team’s manager or owner/admin can change it.'},403);
   if(!Number.isSafeInteger(input.revision)||team.revision!==input.revision)return json({error:'This team changed. Refresh before saving.'},409);
-  const teamGuard='EXISTS(SELECT 1 FROM member_teams WHERE id=? AND revision=? AND (manager_id=? OR ?=1))',guardArgs=[team.id,team.revision,actor.discord_id,isStaff?1:0];
+  const teamGuard=`EXISTS(SELECT 1 FROM member_teams t WHERE t.id=? AND t.revision=? AND (?=1 OR ${accessGuardSql('t')}))`,guardArgs=[team.id,team.revision,isStaff?1:0,actor.discord_id,actor.discord_id,actor.discord_id];
   if(['rename','handoff','link-club'].includes(input.action)){
    let sql,args,after;
    if(input.action==='rename'){const name=clean(input.name);sql='name=?,name_key=?';args=[name,name.normalize('NFKC').toLowerCase()];after={name};}
@@ -82,7 +83,7 @@ export async function teamRegistrationApi(request,env,{session=getSession,search
     const club=await verify(input.club);sql='ea_club_id=?,ea_club_name=?,ea_verified_at=?';args=[club.id,club.name,club.verifiedAt];after={club};
    }
    const extra=input.action==='link-club'?" AND NOT EXISTS(SELECT 1 FROM member_team_applications WHERE team_id=member_teams.id AND status IN ('pending','approved'))":'';
-   const write=randomToken(18),results=await db.batch([db.prepare(`UPDATE member_teams SET ${sql},revision=revision+1,last_write=? WHERE id=? AND revision=? AND (manager_id=? OR ?=1)${extra}`).bind(...args,write,...guardArgs),audit(db,actor,input.action,team.id,team,after,'EXISTS(SELECT 1 FROM member_teams WHERE id=? AND last_write=?)',[team.id,write])]);
+   const write=randomToken(18),results=await db.batch([db.prepare(`UPDATE member_teams SET ${sql},revision=revision+1,last_write=? WHERE id=? AND revision=? AND (?=1 OR ${accessGuardSql('member_teams')})${extra}`).bind(...args,write,...guardArgs),audit(db,actor,input.action,team.id,team,after,'EXISTS(SELECT 1 FROM member_teams WHERE id=? AND last_write=?)',[team.id,write])]);
    if(!results[0].meta.changes)return json({error:'The team or its applications changed. Refresh before saving.'},409);return json({saved:true});
   }
   const league=await db.prepare('SELECT * FROM member_team_leagues WHERE id=?').bind(String(input.leagueId||'')).first();if(!league)throw Error('Choose an available league.');
