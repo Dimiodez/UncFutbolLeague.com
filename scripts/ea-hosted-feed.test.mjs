@@ -17,6 +17,37 @@ function setup(settings=eaTrialSettings()){
 }
 const request=(path,body,credential=key)=>new Request('https://worker.test'+path,{method:body?'POST':'GET',headers:{authorization:'Bearer '+credential,...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
 
+test('idle heartbeats keep health current without rewriting unchanged drafts or filling the run log',async()=>{
+ const s=setup(),now=s.f.startsAt-3*3600000,options={readFeed:async()=>{throw Error('Idle timer must not fetch');}};
+ await collectLeagues(s.env,{...options,now});const baseline=s.sqlite.prepare('SELECT * FROM preview_league_results').get(),health=JSON.parse(baseline.health);
+ for(let tick=1;tick<12;tick++)await collectLeagues(s.env,{...options,now:now+tick*5*60000});
+ let row=s.sqlite.prepare('SELECT * FROM preview_league_results').get();assert.equal(row.draft_json,baseline.draft_json);assert.equal(row.revision,baseline.revision);assert.equal(JSON.parse(row.health).runId,health.runId);assert.equal(s.sqlite.prepare('SELECT count(*) n FROM preview_collection_runs').get().n,1);
+ await collectLeagues(s.env,{...options,now:now+3600000});row=s.sqlite.prepare('SELECT * FROM preview_league_results').get();assert.equal(row.revision,baseline.revision);assert.equal(s.sqlite.prepare('SELECT count(*) n FROM preview_collection_runs').get().n,2);assert.notEqual(JSON.parse(row.health).runId,health.runId);s.sqlite.close();
+});
+
+test('idle archive recovery still accepts newly available evidence and preserves real pending sighting times',async()=>{
+ const s=setup(),now=Math.max(...s.draft.fixtures.map(f=>f.startsAt))+8*86400000,options={now,readFeed:async()=>{throw Error('Out-of-window archive recovery must not fetch');}};
+ await collectLeagues(s.env,options);let before=s.sqlite.prepare('SELECT * FROM preview_league_results').get();
+ const review=structuredClone(s.game);review.clubs[s.f.home.eaClubId].goals=3;review.clubs[s.f.away.eaClubId].goals=0;for(const players of Object.values(review.players))for(const p of Object.values(players))p.goals=0;
+ s.sqlite.prepare('INSERT INTO preview_ea_match_archive VALUES(?,?,?)').run('test',review.matchId,JSON.stringify(review));
+ await collectLeagues(s.env,{...options,now:now+5*60000});let row=s.sqlite.prepare('SELECT * FROM preview_league_results').get();assert(row.revision>before.revision);assert.equal(JSON.parse(row.draft_json).pendingResults.length,1);before=row;
+ await collectLeagues(s.env,{...options,now:now+10*60000});row=s.sqlite.prepare('SELECT * FROM preview_league_results').get();assert.equal(row.draft_json,before.draft_json);assert.equal(row.revision,before.revision,'Unchanged archived candidates are not a fresh EA sighting');
+ s.sqlite.prepare('UPDATE preview_ea_match_archive SET game_json=?').run(JSON.stringify(s.game));
+ await collectLeagues(s.env,{...options,now:now+15*60000});row=s.sqlite.prepare('SELECT * FROM preview_league_results').get();const saved=JSON.parse(row.draft_json);assert.equal(saved.acceptedResults.length,1);assert.equal(saved.pendingResults.length,0);assert.equal(saved.acceptedResults[0].appearances[0].details.passesCompleted,9);assert(row.revision>before.revision);s.sqlite.close();
+});
+
+test('a suppressed idle log cannot hide a concurrent staff edit or its revision conflict',async()=>{
+ const s=setup(),now=s.f.startsAt-3*3600000;await collectLeagues(s.env,{now});const before=s.sqlite.prepare('SELECT * FROM preview_league_results').get(),staff={...JSON.parse(before.draft_json),staffNote:'concurrent staff edit'};let raced=false;
+ const DB={...s.db,prepare(sql){const statement=s.db.prepare(sql),run=statement.run;statement.run=async function(){if(!raced&&sql.startsWith('UPDATE preview_league_results SET checked_at=')){raced=true;s.sqlite.prepare('UPDATE preview_league_results SET revision=revision+1,draft_json=?').run(JSON.stringify(staff));}return run.call(this);};return statement;}};
+ await collectLeagues({...s.env,DB},{now:now+5*60000});const row=s.sqlite.prepare('SELECT * FROM preview_league_results').get();assert(raced);assert.equal(JSON.parse(row.draft_json).staffNote,'concurrent staff edit');assert.equal(row.revision,before.revision+1);assert.equal(s.sqlite.prepare("SELECT count(*) n FROM preview_collection_runs WHERE status='revision-conflict'").get().n,1);s.sqlite.close();
+});
+
+test('live failures stay fully logged and idle heartbeats never clear their failure evidence',async()=>{
+ const s=setup(),readFeed=async(id,type)=>failed(type);for(let tick=0;tick<2;tick++)await collectLeagues(s.env,{now:s.now+tick*5*60000,readFeed});
+ assert.equal(s.sqlite.prepare("SELECT count(*) n FROM preview_collection_runs WHERE status='feed-failure'").get().n,2);const before=JSON.parse(s.sqlite.prepare('SELECT health FROM preview_league_results').get().health);
+ await collectLeagues(s.env,{now:Math.max(...s.draft.fixtures.map(f=>f.startsAt))+8*86400000,readFeed});const health=JSON.parse(s.sqlite.prepare('SELECT health FROM preview_league_results').get().health);assert.equal(health.upstreamStatus,'failed');assert.deepEqual(health.lastFeedFailure,before.lastFeedFailure);s.sqlite.close();
+});
+
 test('feed planning never transfers archived player evidence from D1 into the Worker',async()=>{
  const s=setup(),saved={...s.draft,acceptedResults:[{fixtureId:s.f.id,appearances:[{raw:'private-evidence-'.repeat(100000)}]}]};
  s.sqlite.prepare('UPDATE preview_league_results SET draft_json=?').run(JSON.stringify(saved));
