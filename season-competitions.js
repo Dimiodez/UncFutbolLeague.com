@@ -30,14 +30,6 @@ function uflHomeCompetitions() {
 }
 
 function updateUflCompetitionStatusBadges(section, statuses) {
-  updateUflCompetitionStatusBadges(section, statuses);
-}
-
-async function hydrateUflHomeCompetitions() {
-  const section = document.querySelector('.home-competitions');
-  if (!section) return;
-  const statuses = await fetchUflSeasonStatuses().catch(() => ({}));
-  if (!section.isConnected) return;
   for (const badge of section.querySelectorAll('[data-home-competition-state]')) {
     const status = statuses[badge.dataset.homeCompetitionState]?.status;
     if (!Object.hasOwn(uflSeasonStatuses, status)) continue;
@@ -45,6 +37,14 @@ async function hydrateUflHomeCompetitions() {
     badge.textContent = uflSeasonStatuses[status];
     badge.hidden = false;
   }
+}
+
+async function hydrateUflHomeCompetitions() {
+  const section = document.querySelector('.home-competitions');
+  if (!section) return;
+  const statuses = await fetchUflSeasonStatuses().catch(() => ({}));
+  if (!section.isConnected) return;
+  updateUflCompetitionStatusBadges(section, statuses);
 }
 
 function uflSeasonPage() {

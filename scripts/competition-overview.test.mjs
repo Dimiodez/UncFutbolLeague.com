@@ -5,6 +5,17 @@ import vm from 'node:vm';
 
 const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const app = read('app.js');
+test('home and competition pages display fetched competition status badges', async () => {
+  for (const page of ['home','overview']) {
+    const badges=['6v6','10v10','international','unknown'].map(id=>({dataset:{homeCompetitionState:id},hidden:true,textContent:''}));
+    const root={isConnected:true,querySelector:()=>null,querySelectorAll:()=>badges};
+    const context=vm.createContext({document:{querySelector:()=>root},fetch:async()=>({ok:true,json:async()=>({'6v6':{status:'ongoing'},'10v10':{status:'complete'},international:{status:'registration'},unknown:{status:'unrecognized'}})})});
+    vm.runInContext(read('season-competitions.js')+read('competition-overview.js'),context);
+    if(page==='home')await vm.runInContext('hydrateUflHomeCompetitions()',context);
+    else {vm.runInContext('hydrateCompetitionOverview()',context);await new Promise(setImmediate);}
+    assert.deepEqual(badges.map(b=>[b.hidden,b.textContent]),[[false,'In progress'],[false,'Completed'],[false,'Registrations open'],[true,'']],page);
+  }
+});
 class MatchdayDate extends Date {
   static now() { return Date.parse('2026-11-10T18:00:00Z'); }
 }
