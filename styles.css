@@ -558,3 +558,6 @@ body:has(.competition-context) .page-hero{min-height:0;padding:1.6rem max(1rem,c
 body:has(.competition-context) .page-hero>div{padding:0;min-height:0}
 
 @media(max-width:1240px){.main-nav.open .nav-actions .account-more{grid-column:1/-1;flex-basis:100%;width:100%}.main-nav.open .account-more-panel{width:100%}}
+
+/* Keep the secondary Suite tools visible without horizontal scrolling. */
+.unc-workspace.workshop .workshop-nav:has(.workspace-more){flex-wrap:wrap;overflow:visible;white-space:normal}.unc-workspace.workshop .workspace-more{flex:0 0 auto}.unc-workspace.workshop .workspace-more summary{min-height:44px}

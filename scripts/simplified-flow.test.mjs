@@ -30,3 +30,5 @@ test('task overview distinguishes missing evidence, staff review, future fixture
 test('task overview browser and runtime modules remain identical',()=>{
  for(const file of ['league-task-overview.js','league-workshop-ux.js','league-workspace-navigation.js'])assert.equal(read('league-suite-assets/'+file),read('league-suite-runtime/'+file),file);
 });
+
+test('a narrow competition row centers its active tab without changing vertical scroll',()=>{const context=vm.createContext({window:{}});vm.runInContext(read('navigation-ux.js'),context);const nav={scrollWidth:700,clientWidth:280,scrollLeft:0,querySelector:()=>({offsetWidth:80,getBoundingClientRect:()=>({left:500})}),getBoundingClientRect:()=>({left:20})};context.window.UFLUX.scrollCompetitionTabs({querySelectorAll:()=>[nav]});assert.equal(nav.scrollLeft,380);});

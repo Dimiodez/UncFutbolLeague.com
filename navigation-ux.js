@@ -81,7 +81,11 @@
   }
   if(intent.newPage){scrollTo({left:0,top:0,behavior:'instant'});const h=main.querySelector('h1')||main;h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}
  }
+ function scrollCompetitionTabs(main){
+  for(const nav of main.querySelectorAll?.('.competition-context-tabs')||[]){const active=nav.querySelector('[aria-current="page"]');if(active&&nav.scrollWidth>nav.clientWidth)nav.scrollLeft+=active.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-active.offsetWidth)/2;}
+ }
  function enhancePage(main){
+  scrollCompetitionTabs(main);
   const path=location.pathname,home=path==='/',heading=main.querySelector('h1')||main.querySelector('h2');
   document.body.classList.toggle('interior-route',!home);
   const toolTitles={'/func':'FUNC Card Studio','/wheel':'Unc Wheel','/pickems':'Pick’ems','/arcade/cleat':'Cleat Arcade','/arcade/loosey-goosey':'Loosey Goosey','/arcade/sandy-uppy':'Sandy Uppy','/arcade/mountain-mayhem':'Mountain Mayhem'};
@@ -144,7 +148,7 @@
    }catch{/* Public navigation remains usable when account status is unavailable. */}
   })();return standaloneAccount;
  }
- window.UFLUX={safeReturn,rememberReturn,completeLoginReturn,closeMenus,afterRender,enhancePage,installGuideNavigation,session,syncAccountMenu,syncLeagueSuiteMenu,hydrateLeagueNavigationAccount};
+ window.UFLUX={safeReturn,rememberReturn,completeLoginReturn,closeMenus,afterRender,enhancePage,scrollCompetitionTabs,installGuideNavigation,session,syncAccountMenu,syncLeagueSuiteMenu,hydrateLeagueNavigationAccount};
  if(typeof document==='undefined')return;
  if('scrollRestoration'in history)history.scrollRestoration='manual';
  document.addEventListener('click',event=>{
