@@ -15,7 +15,7 @@ import {installInternationalTeamSetup} from './league-international-setup.js?v=2
 import {editDraftTeam,removeDraftTeam,updatePageSettings} from './league-page-model.js';
 import {acceptFixtureResult,restoreAcceptedResults} from './league-results.js?v=20261016-suite1';
 import {importAutomaticTrial} from './league-ea-auto.js?v=20261016-suite1';
-import {enhanceLeagueWorkshop} from './league-workshop-ux.js?v=20261016-layout2';
+import {enhanceLeagueWorkshop} from './league-workshop-ux.js?v=20261129-simplified-flow';
 import {registrationRequest} from './league-registration-invites.js';
 import {installWorkshopBrand} from './league-workshop-brand.js';
 import {watchUnsaved} from './league-workspace-status.js';
