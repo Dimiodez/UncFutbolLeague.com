@@ -102,10 +102,17 @@ test('signup page, login return and publication include the complete join path w
  const {onRequest:middleware}=await import('../functions/_middleware.js');
  const pageContext={
   request:new Request(origin+'/join-team?invite=secret'),
-  env:{ASSETS:{fetch:async()=>new Response('<header class="site-header">UFL</header>')}}
+  env:{ASSETS:{fetch:async()=>new Response(fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'))}}
  };
  const page=await middleware({...pageContext,next:()=>onRequest(pageContext)});
  assert.equal(page.status,200);
  assert.match(page.headers.get('referrer-policy'),/no-referrer/);
- assert.match(await page.text(),/data-join-team-root/);
+ const html=await page.text();
+ assert.match(html,/data-join-team-root/);
+ assert.match(html,/data-standalone-navigation="true"/,'shared mobile navigation must initialize');
+ assert.match(html,/navigation-ux\.js\?v=/,'mobile menu behavior must be loaded');
+ assert.match(html,/fonts\.googleapis\.com\/css2\?family=Barlow/,'shared brand fonts must be loaded');
+ assert.match(html,/<footer class="site-footer">/,'shared support links must remain available');
+ const head=await onRequest({...pageContext,request:new Request(origin+'/join-team',{method:'HEAD'})});
+ assert.equal(head.status,200);assert.equal(await head.text(),'');
 });

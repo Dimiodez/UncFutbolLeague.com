@@ -1222,7 +1222,7 @@ async function hydrateAccount() {
     const update = await fetch('/api/admin/role', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ discordId: button.dataset.roleUser, role: button.dataset.nextRole }) });
     if (update.ok) hydrateAccount(); else button.disabled = false;
   }));
-  import('/team-membership-ui.js?v=20261129-teams').then(module=>module.installTeamAssignments(adminRoot)).catch(()=>{adminRoot.querySelectorAll('[data-team-assignment-user]').forEach(el=>el.textContent='Team assignment controls could not load. Refresh to retry.');});
+  import('/team-membership-ui.js?v=20261129-team-mobile').then(module=>module.installTeamAssignments(adminRoot)).catch(()=>{adminRoot.querySelectorAll('[data-team-assignment-user]').forEach(el=>el.textContent='Team assignment controls could not load. Refresh to retry.');});
   const eventPayload = (card,event,overrides={}) => ({
     id:event.id,title:card.querySelector('[data-event-title]').value.trim(),
     startsAt:card.querySelector('[data-event-start]').value ? new Date(card.querySelector('[data-event-start]').value).toISOString() : null,
