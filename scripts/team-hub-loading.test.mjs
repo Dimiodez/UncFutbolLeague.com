@@ -15,7 +15,7 @@ test('hub shell has essential styling and bounded logo before modules start',()=
 test('hub module graph uses a fresh consistent asset version',()=>{
  for(const file of ['team-hub.js','team-hub-comparison.js','team-tactics-model.js']){
   for(const match of read(file).matchAll(/from ['"]([^'"]+)['"]/g)){
-   if(match[1].startsWith('./team-hub-overview.js?'))assert.match(match[1],/\?v=\d{8}-[a-z0-9-]+$/);
+   if(/^\.\/(?:team-hub-overview|team-signup)\.js\?/.test(match[1]))assert.match(match[1],/\?v=\d{8}-[a-z0-9-]+$/);
    else assert(match[1].endsWith('?v=20261013-recovery2'),match[1]);
   }
  }

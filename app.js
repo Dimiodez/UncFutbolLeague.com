@@ -1043,22 +1043,15 @@ function memberTeamTitlesFor(user){
  return Array.isArray(user.teamTitles)&&user.teamTitles.length?user.teamTitles:user.teamTitle&&user.teamName?[{title:user.teamTitle,teamName:user.teamName,teamId:'legacy:'+user.teamName,division:''}]:[];
 }
 function memberTitleBadges(user,classes='member-title-badge'){
- return memberTeamTitlesFor(user).map(t=>'<span class="'+classes+'">'+escapeHtml(t.title)+' · '+escapeHtml(t.teamName)+(t.division?' · '+escapeHtml(t.division==='house'?'House':t.division):'')+'</span>').join('');
-}
-function teamTitleRow(user,assignment={},index=0){
- const label='assignment '+(index+1)+' for '+user.displayName;
- const options=adminTitleTeams.map(team=>'<option value="'+escapeHtml(team.id)+'" '+(assignment.teamId===team.id?'selected':'')+'>'+escapeHtml((team.division==='house'?'House':team.division)+' · '+team.name)+'</option>').join('');
- const legacy=assignment.teamId&&!adminTitleTeams.some(t=>t.id===assignment.teamId)?'<option value="'+escapeHtml(assignment.teamId)+'" selected>'+escapeHtml(assignment.teamName)+' · Existing assignment</option>':'';
- return '<div class="member-title-row" data-title-row><label>Role<select data-title-kind aria-label="Role, '+escapeHtml(label)+'"><option value="">Choose role…</option><option value="captain" '+(assignment.title==='captain'?'selected':'')+'>Captain</option><option value="manager" '+(assignment.title==='manager'?'selected':'')+'>Manager</option></select></label><label>Team<select data-title-team aria-label="Team, '+escapeHtml(label)+'"><option value="">Choose team…</option>'+options+legacy+'</select></label><button type="button" class="tab" data-title-remove aria-label="Remove '+escapeHtml(label)+'">Remove</button></div>';
+ return memberTeamTitlesFor(user).map(t=>'<span class="'+classes+'">'+escapeHtml(t.title==='captain'?'manager':t.title)+' · '+escapeHtml(t.teamName)+(t.division?' · '+escapeHtml(t.division==='house'?'House':t.division):'')+'</span>').join('');
 }
 function teamTitleControls(user) {
- const assignments=memberTeamTitlesFor(user);
- return '<div class="member-title-controls" data-title-controls="'+escapeHtml(user.id)+'"><div class="member-title-rows" data-title-rows>'+assignments.map((assignment,index)=>teamTitleRow(user,assignment,index)).join('')+'</div><div class="member-title-actions"><button type="button" class="tab" data-title-add>+ Add team</button><button type="button" class="tab" data-title-save="'+escapeHtml(user.id)+'">Save titles</button></div><p data-title-status role="status" aria-live="polite"></p></div>';
+ return '<div class="member-title-controls" data-team-assignment-user="'+escapeHtml(user.id)+'">Team access loading…</div>';
 }
 
 function adminMemberRow(user, canManageRoles) {
   const avatar = user.avatarUrl ? `<img class="discord-avatar" src="${escapeHtml(user.avatarUrl)}" alt="">` : '<span class="discord-avatar avatar-fallback">UFL</span>';
-  const titleBadge = memberTitleBadges(user);
+  const titleBadge = '';
   const roleControl = canManageRoles && user.role !== 'owner'
     ? `<button class="tab" data-role-user="${escapeHtml(user.id)}" data-next-role="${user.role==='admin'?'member':'admin'}">${user.role==='admin'?'Remove admin':'Make admin'}</button>`
     : `<span class="owner-only-note">${user.role==='owner'?'Configured owner':'Owner controls admin access'}</span>`;
@@ -1229,36 +1222,7 @@ async function hydrateAccount() {
     const update = await fetch('/api/admin/role', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ discordId: button.dataset.roleUser, role: button.dataset.nextRole }) });
     if (update.ok) hydrateAccount(); else button.disabled = false;
   }));
-  document.querySelectorAll('[data-title-controls]').forEach(controls=>controls.addEventListener('click',event=>{
-    const remove=event.target.closest('[data-title-remove]');if(remove){remove.closest('[data-title-row]').remove();controls.querySelector('[data-title-status]').textContent='Unsaved changes. Save titles when ready.';return;}
-    if(!event.target.closest('[data-title-add]'))return;
-    const rows=controls.querySelector('[data-title-rows]'),count=rows.querySelectorAll('[data-title-row]').length;
-    if(count>=10){controls.querySelector('[data-title-status]').textContent='Up to 10 team assignments per member.';return;}
-    const user=data.users.find(u=>u.id===controls.dataset.titleControls);
-    rows.insertAdjacentHTML('beforeend',teamTitleRow(user,{},count));
-    rows.lastElementChild.querySelector('select').focus();
-    controls.querySelector('[data-title-status]').textContent='Choose a role and team, then save titles.';
-  }));
-  document.querySelectorAll('[data-title-save]').forEach(button=>button.addEventListener('click',async()=>{
-    const discordId=button.dataset.titleSave,controls=button.closest('[data-title-controls]'),status=controls.querySelector('[data-title-status]'),assignments=[];
-    for(const row of controls.querySelectorAll('[data-title-row]')){
-      const title=row.querySelector('[data-title-kind]').value,teamId=row.querySelector('[data-title-team]').value;
-      if(!title&&!teamId)continue;
-      if(!title||!teamId){status.textContent='Choose both a role and team for every row.';return;}
-      assignments.push({title,teamId});
-    }
-    if(new Set(assignments.map(t=>t.teamId)).size!==assignments.length){status.textContent='Choose each team only once.';return;}
-    button.disabled=true;status.textContent='Saving team titles…';
-    try{
-      const response=await fetch('/api/admin/title',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({discordId,assignments})});
-      const result=await response.json().catch(()=>({}));
-      if(!response.ok||!result.ok){status.textContent=result.error||'Unable to save team titles. Please try again.';return;}
-      await hydrateAccount();
-      const saved=document.querySelector('[data-title-controls="'+discordId+'"] [data-title-status]');
-      if(saved)saved.textContent='Team titles saved.';
-    }catch{status.textContent='Unable to reach the server. Your changes have not been confirmed saved.';}
-    finally{button.disabled=false;}
-  }));
+  import('/team-membership-ui.js?v=20261129-teams').then(module=>module.installTeamAssignments(adminRoot)).catch(()=>{adminRoot.querySelectorAll('[data-team-assignment-user]').forEach(el=>el.textContent='Team assignment controls could not load. Refresh to retry.');});
   const eventPayload = (card,event,overrides={}) => ({
     id:event.id,title:card.querySelector('[data-event-title]').value.trim(),
     startsAt:card.querySelector('[data-event-start]').value ? new Date(card.querySelector('[data-event-start]').value).toISOString() : null,

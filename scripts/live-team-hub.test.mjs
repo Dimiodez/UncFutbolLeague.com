@@ -18,7 +18,7 @@ assert.equal((await call('manager')).status,403);
 assert.equal((await call('same-name')).status,403);
 assert.equal((await call('admin')).status,403,'admin is not a private hub override');
 assert.equal((await call('owner')).team.canEdit,false,'owner inspection is read-only');
-assert.equal((await call('owner','')).teams.length,hubTeams().length);
+assert.equal((await call('owner','')).teams.filter(t=>t.division!=='house').length,hubTeams().length);
 const assign=(user,body,from)=>call(user,'',{...body,accountId:user},access,from);
 assert.equal((await call('manager','',undefined,access)).status,403);
 assert.equal((await assign('admin',{action:'grant-manager',teamId:'6v6:ROM',userId:'manager'})).status,200);
@@ -44,7 +44,8 @@ assert.equal((await assign('owner',{action:'link-player',userId:'late',playerId:
 assert.equal((await call('late')).status,403);
 db.prepare("UPDATE league_roster_memberships SET team_key='ROM' WHERE player_id='new'").run();
 assert.equal((await call('late')).team.canEdit,false,'retroactive roster addition grants view automatically');
-assert.equal((await call('manager')).roster.length,2);
+assert.equal((await call('manager')).roster.filter(p=>!p.accountMember).length,2);
+assert((await call('manager')).roster.some(p=>p.id==='account:manager'),'assigned manager account is included without guessing a player identity');
 db.prepare("UPDATE league_roster_memberships SET team_key='LA' WHERE player_id='new'").run();
 assert.equal((await call('late')).status,403,'transfer revokes old-team view');
 assert.equal((await call('late','6v6:LA')).status,200);

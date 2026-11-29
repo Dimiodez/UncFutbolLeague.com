@@ -506,3 +506,6 @@ html[data-theme="vintage"] option { background: #f4ead2; color: #30291f; border-
   .home-competition-grid { grid-template-columns: 1fr; }
   .home-competition-card { min-height: 90px; }
 }
+
+/* Team-scoped permissions and signup links */
+[data-team-assignment-user]{min-width:0;grid-column:1/-1}[data-team-assignment-user] summary,.team-signup-tools summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}[data-team-assignment-user] .member-title-row{display:flex;flex-wrap:wrap;gap:12px;padding:12px 0;border-bottom:1px solid var(--border,#29465e)}[data-team-assignment-user] label{flex:1 1 220px;min-width:0}[data-team-assignment-user] select{width:100%;min-height:44px;max-width:100%}.team-signup-tools input{width:100%;min-height:44px}.team-signup-tools button{min-height:44px;margin:8px 8px 8px 0}.team-signup-tools{margin-block:16px}

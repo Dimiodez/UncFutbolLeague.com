@@ -66,15 +66,13 @@ test('duplicates, unknown teams, invalid roles, over-limit and unauthorized writ
  assert.equal((await save({request:post(owner,{assignments:[]},'https://evil.example'),env})).status,403);
  assert.equal((await memberTeamTitles(env,member)).length,2);
 });
-test('selector distinguishes divisions, supports repeatable rows and retains legacy entries',()=>{
+test('members editor mounts real permissions and keeps historical badges separate',()=>{
  const source=read('app.js'),start=source.indexOf('let adminTitleTeams=[];'),end=source.indexOf('function adminMemberRow(',start);
  const context=vm.createContext({escapeHtml:s=>String(s).replaceAll('<','&lt;')});vm.runInContext(source.slice(start,end),context);
  context.teams=memberTitleTeams();context.user={id:member,displayName:'Test member',teamTitles:[{title:'manager',teamId:'6v6:ROM',teamName:'UFL Roma',division:'6v6'},{title:'manager',teamId:'10v10:club-1790120967830',teamName:'UFL Maykop',division:'10v10'}]};
  vm.runInContext('adminTitleTeams=teams;',context);
  const html=vm.runInContext('teamTitleControls(user)',context);
- assert.equal((html.match(/data-title-row>/g)||[]).length,2);
- assert.match(html,/\+ Add team/);assert.match(html,/Save titles/);assert.match(html,/6v6 · UFL Roma/);assert.match(html,/10v10 · UFL Maykop/);
- assert.equal((html.match(/data-title-remove/g)||[]).length,2);
+ assert.match(html,/data-team-assignment-user/);assert.match(html,new RegExp(member));assert(!html.includes('Captain'));assert(!html.includes('Save titles'));
  const badges=vm.runInContext('memberTitleBadges(user)',context);assert.match(badges,/6v6/);assert.match(badges,/10v10/);
 });
 

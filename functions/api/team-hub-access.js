@@ -1,3 +1,4 @@
+import {ensureTeamAccess} from '../_lib/team-access.js';
 import {getSession,json,sameOrigin} from '../_lib/auth.js';
 import {ensureHubs,hubTeams} from '../_lib/team-hub.js';
 import {rosterSnapshot} from '../_lib/league-rosters.js';
@@ -5,7 +6,7 @@ export async function onRequest({request,env}){
  if(!['GET','POST'].includes(request.method))return json({error:'Method not allowed.'},405);
  if(request.method==='POST'&&!sameOrigin(request))return json({error:'Same-origin request required.'},403);
  const actor=await getSession(request,env);if(!actor||!['owner','admin'].includes(actor.role))return json({error:'Owner or administrator access required.'},403);
- await ensureHubs(env.DB);
+ await ensureHubs(env.DB);await ensureTeamAccess(env.DB);
  if(request.method==='GET'){
   const users=(await env.DB.prepare("SELECT discord_id AS id,username,display_name AS name FROM users WHERE status='active' ORDER BY display_name COLLATE NOCASE").all()).results;
   const managers=(await env.DB.prepare("SELECT division,team_key,discord_id FROM team_hub_managers WHERE season='2'").all()).results;
@@ -27,6 +28,7 @@ export async function onRequest({request,env}){
   statement=env.DB.prepare('INSERT INTO team_hub_accounts(discord_id,player_id,assigned_by) VALUES(?,?,?) ON CONFLICT(discord_id) DO UPDATE SET player_id=excluded.player_id,assigned_by=excluded.assigned_by,updated_at=CURRENT_TIMESTAMP').bind(b.userId,player.id,actor.discord_id);details.playerId=player.id;
  }else if(b.action==='unlink-player')statement=env.DB.prepare('DELETE FROM team_hub_accounts WHERE discord_id=?').bind(b.userId);
  else return json({error:'Unknown access action.'},400);
- try{await env.DB.batch([statement,env.DB.prepare('INSERT INTO audit_log(actor_discord_id,action,target_discord_id,details) VALUES(?,?,?,?)').bind(actor.discord_id,'team_hub_'+b.action,b.userId,JSON.stringify(details))]);}catch(e){if(String(e).includes('UNIQUE'))return json({error:'That player was just linked elsewhere. Reload the assignments.'},409);throw e;}
+ const accessChanges=[];if(['grant-manager','revoke-manager'].includes(b.action))accessChanges.push(env.DB.prepare("INSERT INTO team_access_memberships(team_id,user_id,role,active,player_scope,assigned_by) VALUES(?,?,'manager',?,NULL,?) ON CONFLICT(team_id,user_id) DO UPDATE SET role='manager',active=excluded.active,player_scope=NULL,assigned_by=excluded.assigned_by,updated_at=CURRENT_TIMESTAMP").bind(b.teamId,b.userId,b.action==='grant-manager'?1:0,actor.discord_id),env.DB.prepare('DELETE FROM team_access_player_entries WHERE user_id=? AND team_id=?').bind(b.userId,b.teamId));accessChanges.push(env.DB.prepare('INSERT INTO team_access_versions(user_id,revision,last_write) VALUES(?,1,?) ON CONFLICT(user_id) DO UPDATE SET revision=revision+1,last_write=excluded.last_write').bind(b.userId,crypto.randomUUID()));
+ try{await env.DB.batch([statement,...accessChanges,env.DB.prepare('INSERT INTO audit_log(actor_discord_id,action,target_discord_id,details) VALUES(?,?,?,?)').bind(actor.discord_id,'team_hub_'+b.action,b.userId,JSON.stringify(details))]);}catch(e){if(String(e).includes('UNIQUE'))return json({error:'That player was just linked elsewhere. Reload the assignments.'},409);throw e;}
  return json({saved:true});
 }
