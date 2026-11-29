@@ -98,5 +98,14 @@ test('signup page, login return and publication include the complete join path w
  const source=fs.readFileSync(new URL('../navigation-ux.js',import.meta.url),'utf8'),start=source.indexOf(' const returnRoutes'),end=source.indexOf(' const matchdayFragment');const context=vm.createContext({URL});vm.runInContext(source.slice(start,end)+'globalThis.safeReturn=safeReturn;',context);assert.equal(context.safeReturn('/join-team?invite=abc'),'/join-team?invite=abc');assert.equal(context.safeReturn('//evil.test/join-team'),null);
  assert.equal(isPublicFile('team-signup.js'),true);assert.equal(isPublicFile('team-membership-ui.js'),true);
  const ui=fs.readFileSync(new URL('../team-membership-ui.js',import.meta.url),'utf8');assert(!ui.includes('Captain'));assert(ui.includes('Manager · edit & invite'));assert(ui.includes('Player · view'));
- const {onRequest}=await import('../functions/join-team.js');const page=await onRequest({request:new Request(origin+'/join-team?invite=secret'),env:{ASSETS:{fetch:async()=>new Response('<header class="site-header">UFL</header>')}}});assert.equal(page.status,200);assert.match(page.headers.get('referrer-policy'),/no-referrer/);assert.match(await page.text(),/data-join-team-root/);
+ const {onRequest}=await import('../functions/join-team.js');
+ const {onRequest:middleware}=await import('../functions/_middleware.js');
+ const pageContext={
+  request:new Request(origin+'/join-team?invite=secret'),
+  env:{ASSETS:{fetch:async()=>new Response('<header class="site-header">UFL</header>')}}
+ };
+ const page=await middleware({...pageContext,next:()=>onRequest(pageContext)});
+ assert.equal(page.status,200);
+ assert.match(page.headers.get('referrer-policy'),/no-referrer/);
+ assert.match(await page.text(),/data-join-team-root/);
 });
