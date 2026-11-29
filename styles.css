@@ -509,3 +509,14 @@ html[data-theme="vintage"] option { background: #f4ead2; color: #30291f; border-
 
 /* Team-scoped permissions and signup links */
 [data-team-assignment-user]{min-width:0;grid-column:1/-1}[data-team-assignment-user] summary,.team-signup-tools summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}[data-team-assignment-user] .member-title-row{display:flex;flex-wrap:wrap;gap:12px;padding:12px 0;border-bottom:1px solid var(--border,#29465e)}[data-team-assignment-user] label{flex:1 1 220px;min-width:0}[data-team-assignment-user] select{width:100%;min-height:44px;max-width:100%}.team-signup-tools input{width:100%;min-height:44px}.team-signup-tools button{min-height:44px;margin:8px 8px 8px 0}.team-signup-tools{margin-block:16px}
+/* Team controls remain readable and operable at phone widths. */
+[data-team-assignment-user] summary::after,.team-signup-tools summary::after{content:'+';margin-left:auto;padding-left:12px;font-size:1.25rem;flex:none}
+[data-team-assignment-user] details[open]>summary::after,.team-signup-tools details[open]>summary::after{content:'−'}
+[data-team-assignment-user] select,.team-signup-tools input{font-size:1rem;min-width:0}
+[data-team-assignment-user] .member-title-row label{font-size:.875rem}
+[data-team-assignment-user] [data-team-selection]{font-size:.875rem;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+[data-team-assignment-user] [data-team-selection]:empty{display:none}
+[data-team-assignment-user] summary:focus-visible,.team-signup-tools summary:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.team-join-page [data-join-team-root]{min-width:0;overflow-wrap:anywhere}
+.team-join-page [data-join-team-root] h2{font-size:clamp(2rem,5vw,3.5rem);line-height:1.05}
+.team-join-page [data-join-team-root] .button{min-height:44px;max-width:100%;white-space:normal;text-align:center}
