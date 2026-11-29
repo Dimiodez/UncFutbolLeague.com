@@ -83,7 +83,8 @@ function competitionOverviewPage(division, params = new URLSearchParams()) {
       <h1>UNC Fútbol League ${division}</h1>
     </header>
     <nav class="competition-links" aria-label="${division} competition pages">
-      <a href="/clubs?season=2&division=${division}" data-link>Teams</a>
+      <a href="/clubs?season=2&division=${division}" data-link>Clubs</a>
+      <a href="/players?season=2&division=${division}" data-link>Players</a>
       <a href="${schedule}" data-link>Fixtures</a>
       <a href="/standings?season=2&division=${division}" data-link>Standings</a>
       <a href="/stats?season=2&division=${division}" data-link>Stats</a>

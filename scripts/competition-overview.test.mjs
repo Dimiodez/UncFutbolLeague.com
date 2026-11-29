@@ -34,7 +34,7 @@ test('competition overviews retain the requested division in clubs, fixtures, aw
   for (const division of ['6v6','10v10']) {
     const html = overview(division);
     assert.ok(html.includes('UNC Fútbol League ' + division));
-    for (const destination of ['/clubs','/standings','/stats','/pickems']) {
+    for (const destination of ['/clubs','/players','/standings','/stats','/pickems']) {
       assert.ok(html.includes(destination + '?season=2&division=' + division), destination);
     }
     assert.ok(html.includes('/schedules?season=2&type=' + division));

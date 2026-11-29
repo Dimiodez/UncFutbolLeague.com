@@ -35,7 +35,8 @@ test('League landing exposes the private Suite entry only after successful acces
   const account={},menu={links:[],append(link){this.links.push(link);}};
   const document={querySelector(s){return s==='#account-nav'?account:s==='[data-league-suite-entry]'?entry:menu;},querySelectorAll(){return[];},createElement(){return {dataset:{}};}};
   const state={authenticated:!!role,user:role?{role,displayName:'QA user'}:null};
-  const context=vm.createContext({document,getAuthState:async()=>state,fetch:async()=>({ok:status===200,json:async()=>({allowed})})});
+  const context=vm.createContext({window:{},getAuthState:async()=>state,fetch:async()=>({ok:status===200,json:async()=>({allowed})})});
+  vm.runInContext(read('navigation-ux.js'),context);context.document=document;
   await vm.runInContext(hydrate+'\nhydrateAccount();',context);
   assert.equal(!entry.hidden,expected,role+' '+allowed+' '+status);
   assert.equal(menu.links.length,expected?1:0);

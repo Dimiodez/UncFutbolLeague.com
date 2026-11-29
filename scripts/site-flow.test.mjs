@@ -21,7 +21,7 @@ test('access recovery retains the complete public header, denial status and safe
  for(const user of [null,{role:'member'},{role:'admin'}]){
   const response=await suiteAccessPage({user},new Request('https://www.uncfutbolleague.com/league-suite/dashboard?league=test'),env),html=await response.text();
   assert.equal(response.status,user?403:401);assert.match(response.headers.get('cache-control'),/private, no-store/);assert.equal(response.headers.get('vary'),'Cookie');
-  assert.match(html,/UFB bot documentation/);assert.match(html,/Back to Home/);assert.doesNotMatch(html,/src="\/app.js/);
+  assert.match(html,/UFB bot documentation/);assert.match(html,/Back to Home/);assert.match(html,/fonts\.googleapis\.com\/css2\?family=Barlow/);assert.doesNotMatch(html,/src="\/app.js/);
   if(!user)assert.match(html,/returnTo=%2Fleague-suite%2Fdashboard%3Fleague%3Dtest/);
   else assert.match(html,/does not currently have League Suite access/);
  }

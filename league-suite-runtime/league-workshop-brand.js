@@ -15,6 +15,7 @@ export function installWorkshopBrand(){
  const notice=document.querySelector('.preview-notice');if(notice)notice.textContent='Private League Suite · Test data only · Public league unchanged';
 }
 export async function hydrateSiteHeader(){
+ if(globalThis.window?.UFLUX?.hydrateLeagueNavigationAccount)return window.UFLUX.hydrateLeagueNavigationAccount();
  try{
   const response=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});
   if(!response.ok)return;const state=await response.json(),account=document.querySelector('#account-nav');
@@ -23,7 +24,7 @@ export async function hydrateSiteHeader(){
   if(staff&&account&&!document.querySelector('#admin-nav')){const admin=document.createElement('a');admin.href='/admin';admin.id='admin-nav';admin.textContent='Admin';account.before(admin);}
   const accessResponse=await fetch('/api/league-suite/access',{cache:'no-store'});
   if(!accessResponse.ok)return;const access=await accessResponse.json(),menu=document.querySelector('[data-nav-hub="league"] .nav-menu');
-  if(access.allowed&&menu){const link=document.createElement('a');link.href='/league-suite';link.dataset.leagueSuiteLink='';link.innerHTML='<b>League Suite</b><small>Private league management & EA testing</small>';if(!location.pathname.includes('ea-clubs')&&!location.pathname.includes('dashboard')&&!location.pathname.includes('join'))link.setAttribute('aria-current','page');menu.append(link);}
+  if(staff&&access.allowed&&menu&&!menu.querySelector('[data-league-suite-link]')){const link=document.createElement('a');link.href='/league-suite';link.dataset.leagueSuiteLink='';link.innerHTML='<b>League Suite</b><small>Private league management & EA testing</small>';if(!location.pathname.includes('ea-clubs')&&!location.pathname.includes('dashboard')&&!location.pathname.includes('join'))link.setAttribute('aria-current','page');menu.append(link);}
  }catch{/* Header navigation remains available if account status cannot be loaded. */}
 }
 

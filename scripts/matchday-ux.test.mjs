@@ -69,7 +69,7 @@ test('invite approval and the UFL navigation identity are retained',()=>{
  assert.match(app,/Invites are reviewed/);assert.match(app,/data-copy-discord="dimio11"/);
  assert.match(app,/six human outfield players/);assert.doesNotMatch(app,/fixtures arriving soon|prepare for account-based/);
  for(const name of ['Utility','Fun','League'])assert.ok(html.includes('aria-label="'+name+'"'));
- assert.equal((html.match(/href="\/coaching" data-link/g)||[]).length,2);
+ assert.equal((html.match(/href="\/coaching" data-link/g)||[]).length,1);
 });
 
 test('Pick’ems progress updates all choice buttons without stopping standings rendering',()=>{

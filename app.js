@@ -1126,8 +1126,8 @@ async function hydrateAccount() {
   let suiteAllowed=false;const leagueMenu=document.querySelector('[data-nav-hub="league"] .nav-menu');
   document.querySelectorAll('[data-league-suite-link]').forEach(link=>link.remove());
   const suiteEntry=document.querySelector('[data-league-suite-entry]');if(suiteEntry){suiteEntry.hidden=true;suiteEntry.replaceChildren();}
-  if(mayAdmin&&leagueMenu){try{const r=await fetch('/api/league-suite/access',{cache:'no-store'}),access=await r.json();if(r.ok&&access.allowed){const link=document.createElement('a');link.href='/league-suite';link.dataset.leagueSuiteLink='';link.innerHTML='<b>League Suite</b><small>Private league management & EA testing</small>';leagueMenu.append(link);
-    if(suiteEntry?.isConnected){suiteEntry.innerHTML='<a class="card" href="/league-suite"><div><span class="section-kicker">Private league management</span><h2>League Suite</h2><p>Open your leagues, manage fixtures and review automatic EA test results.</p></div><strong class="button button-primary">Open League Suite →</strong></a>';suiteEntry.hidden=false;}
+  if(mayAdmin&&leagueMenu){try{const r=await fetch('/api/league-suite/access',{cache:'no-store'}),access=await r.json();if(r.ok&&access.allowed){suiteAllowed=window.UFLUX?.syncLeagueSuiteMenu(state,true)===true;
+    if(suiteAllowed&&suiteEntry?.isConnected){suiteEntry.innerHTML='<a class="card" href="/league-suite"><div><span class="section-kicker">Private league management</span><h2>League Suite</h2><p>Open your leagues, manage fixtures and review automatic EA test results.</p></div><strong class="button button-primary">Open League Suite →</strong></a>';suiteEntry.hidden=false;}
   }}catch{}}
   suiteAllowed=Boolean(document.querySelector('[data-league-suite-link]'));
   let adminNav = document.querySelector('#admin-nav');
