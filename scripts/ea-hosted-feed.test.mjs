@@ -3,6 +3,7 @@ import {collectionPlan} from '../league-suite-runtime/league-collection-policy.j
 import {requestHostedFriendly} from '../league-suite-runtime/functions/_lib/ea-bot-feed.js';
 import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import fs from 'node:fs';
 import {hostedFetchPlan,hostedFeedApi,readCollectedMatchType} from '../league-suite-runtime/functions/_lib/ea-hosted-feed.js';
+import {collectionWindow} from '../league-suite-runtime/league-collection-window.js';
 import {collectHosted,monitorHosted,hostedMonitorDeadline} from './collect-ea-hosted.mjs';
 import {buildLeagueSchedule} from '../league-suite-runtime/league-engine.js';import {eaTrialSettings} from '../league-suite-runtime/league-ea-trial.js';import {eaTenTrialSettings} from '../league-suite-runtime/league-ea-ten-trial.js';
 import {collectLeagues} from '../league-suite-runtime/functions/_lib/league-collector.js';
@@ -15,6 +16,36 @@ function setup(settings=eaTrialSettings()){
  return {sqlite,db,draft,f,now,game,env:{DB:db,EA_FEED_INGEST_KEY:key,LEAGUE_FORMAT:settings.format}};
 }
 const request=(path,body,credential=key)=>new Request('https://worker.test'+path,{method:body?'POST':'GET',headers:{authorization:'Bearer '+credential,...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+
+test('feed planning never transfers archived player evidence from D1 into the Worker',async()=>{
+ const s=setup(),saved={...s.draft,acceptedResults:[{fixtureId:s.f.id,appearances:[{raw:'private-evidence-'.repeat(100000)}]}]};
+ s.sqlite.prepare('UPDATE preview_league_results SET draft_json=?').run(JSON.stringify(saved));
+ let transferred=0;const db={prepare(sql){const statement=s.db.prepare(sql);return {...statement,async all(){const rows=await statement.all();transferred+=JSON.stringify(rows).length;assert(!JSON.stringify(rows).includes('private-evidence-'));return rows;}};}};
+ assert((await hostedFetchPlan(db,s.now)).clubs.length>0);assert(transferred<50000);s.sqlite.close();
+});
+
+for(const settings of [eaTrialSettings,eaTenTrialSettings])test(`${settings().format}: optimized planning preserves live and seven-day catch-up boundaries`,async()=>{
+ const s=setup(settings()),draft={...s.draft,acceptedResults:[{fixtureId:s.f.id}],pendingResults:[{fixtureId:s.draft.fixtures[1].id,staffReviewRequired:true}]};
+ s.sqlite.prepare('UPDATE preview_league_results SET draft_json=?').run(JSON.stringify(draft));
+ const w=collectionWindow(draft,s.f);
+ for(const now of [w.from-1,w.from,w.to,w.to+1,s.f.startsAt+7*86400000,s.f.startsAt+7*86400000+1]){
+  const expected=new Set();for(const f of draft.fixtures){const window=collectionWindow(draft,f),live=now>=window.from&&now<=window.to,missed=f.id!==s.f.id&&f.id!==draft.pendingResults[0].fixtureId&&f.startsAt<=now&&now-f.startsAt<=7*86400000;if(live||missed)for(const t of [f.home,f.away])if(/^\d{1,20}$/.test(t.eaClubId||''))expected.add(t.eaClubId);}
+  assert.deepEqual((await hostedFetchPlan(s.db,now)).clubs,[...expected]);
+ }s.sqlite.close();
+});
+
+test('cached schedules immediately observe accepted results, staff holds, relinks, disables and independent databases',async()=>{
+ const s=setup(),now=s.f.startsAt+4*3600000,base={...s.draft,acceptedResults:s.draft.fixtures.slice(1).map(f=>({fixtureId:f.id})),pendingResults:[]};
+ const save=d=>s.sqlite.prepare('UPDATE preview_league_results SET draft_json=?').run(JSON.stringify(d));save(base);
+ assert.deepEqual((await hostedFetchPlan(s.db,now)).clubs,[s.f.home.eaClubId,s.f.away.eaClubId]);
+ save({...base,pendingResults:[{fixtureId:s.f.id,staffReviewRequired:true}]});assert.deepEqual((await hostedFetchPlan(s.db,now)).clubs,[]);
+ save({...base,pendingResults:[{fixtureId:s.f.id,staffReviewRequired:1}]});assert.equal((await hostedFetchPlan(s.db,now)).clubs.length,2);
+ save({...base,acceptedResults:[...base.acceptedResults,{fixtureId:s.f.id}]});assert.deepEqual((await hostedFetchPlan(s.db,now)).clubs,[]);
+ const relinked={...base,settings:{...base.settings,teams:base.settings.teams.map(t=>t.id===s.f.home.id?{...t,eaClubId:'999888777'}:t)}};save(relinked);assert((await hostedFetchPlan(s.db,now)).clubs.includes('999888777'));
+ const other=setup();assert(!(await hostedFetchPlan(other.db,other.now)).clubs.includes('999888777'));other.sqlite.close();
+ s.sqlite.prepare('UPDATE preview_league_results SET enabled=0').run();assert.deepEqual((await hostedFetchPlan(s.db,now)).clubs,[]);
+ s.sqlite.prepare('UPDATE preview_league_results SET enabled=1').run();save(base);assert((await hostedFetchPlan(s.db,now)).clubs.includes(s.f.home.eaClubId));s.sqlite.close();
+});
 
 test('machine feed is authenticated, scoped, fresh, and never writes scores directly',async()=>{
  const s=setup(),body={clubId:s.f.home.eaClubId,type:'friendly',fetchedAt:new Date(s.now).toISOString(),matches:[s.game]};

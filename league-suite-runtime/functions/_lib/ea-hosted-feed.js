@@ -2,10 +2,29 @@ import {buildLeagueSchedule} from '../../league-engine.js';
 import {collectionWindow} from '../../league-collection-window.js';
 import {readMatchType} from './ea-match-feed.js';
 const MAX_AGE=15*60000;
+const scheduleCaches=new WeakMap();
 export async function hostedFetchPlan(db,now=Date.now()){
- const rows=await db.prepare('SELECT id,draft_json FROM preview_league_results WHERE enabled=1').all(),clubs=new Set();
- for(const row of rows.results){const saved=JSON.parse(row.draft_json),draft=buildLeagueSchedule(saved.settings),accepted=new Set((saved.acceptedResults||[]).map(r=>r.fixtureId)),held=new Set((saved.pendingResults||[]).filter(p=>p.staffReviewRequired===true).map(p=>p.fixtureId));
-  for(const f of draft.fixtures){const window=collectionWindow(draft,f),live=now>=window.from&&now<=window.to,missed=!accepted.has(f.id)&&!held.has(f.id)&&f.startsAt<=now&&now-f.startsAt<=7*86400000;if(live||missed)for(const t of [f.home,f.away])if(/^\d{1,20}$/.test(t.eaClubId||''))clubs.add(t.eaClubId);}
+ // Project only plan inputs in D1. Player statistics and raw evidence never need
+ // to cross the Worker boundary just to authorize a club feed.
+ const rows=await db.prepare(`SELECT id,json_extract(draft_json,'$.settings') AS settings_json,
+  (SELECT json_group_array(json_extract(value,'$.fixtureId')) FROM json_each(draft_json,'$.acceptedResults')) AS accepted_json,
+  (SELECT json_group_array(json_extract(value,'$.fixtureId')) FROM json_each(draft_json,'$.pendingResults') WHERE json_type(value,'$.staffReviewRequired')='true') AS held_json
+  FROM preview_league_results WHERE enabled=1`).all(),clubs=new Set();
+ let schedules=scheduleCaches.get(db);if(!schedules){schedules=new Map();scheduleCaches.set(db,schedules);}
+ const enabled=new Set(rows.results.map(row=>row.id));for(const id of schedules.keys())if(!enabled.has(id))schedules.delete(id);
+ for(const row of rows.results){
+  let entry=schedules.get(row.id);
+  if(!entry||entry.settings!==row.settings_json){
+   const draft=buildLeagueSchedule(JSON.parse(row.settings_json)),windows=new Map();
+   for(const fixture of draft.fixtures)if(!windows.has(fixture.date))windows.set(fixture.date,collectionWindow(draft,fixture));
+   entry={settings:row.settings_json,draft,windows};
+   // Bound retained schedules even if additional workshop leagues are enabled.
+   if(schedules.size>=100)schedules.delete(schedules.keys().next().value);
+   schedules.set(row.id,entry);
+  }
+  // Acceptance, staff holds and bot requests are read fresh on every request.
+  const accepted=new Set(JSON.parse(row.accepted_json)),held=new Set(JSON.parse(row.held_json));
+  for(const f of entry.draft.fixtures){const window=entry.windows.get(f.date),live=now>=window.from&&now<=window.to,missed=!accepted.has(f.id)&&!held.has(f.id)&&f.startsAt<=now&&now-f.startsAt<=7*86400000;if(live||missed)for(const t of [f.home,f.away])if(/^\d{1,20}$/.test(t.eaClubId||''))clubs.add(t.eaClubId);}
  }
  const requests=await db.prepare('SELECT club_id FROM preview_ea_feed_requests WHERE requested_until>? ORDER BY requested_until DESC LIMIT 50').bind(new Date(now).toISOString()).all();
  for(const request of requests.results)if(/^\d{1,20}$/.test(request.club_id))clubs.add(request.club_id);

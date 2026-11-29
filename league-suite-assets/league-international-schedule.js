@@ -1,7 +1,12 @@
 export const INTERNATIONAL_TRACKER_ID='ufl-internationals-ea-test-20261112';
 export const INTERNATIONAL_COLLECTOR_RELEASE='international-tracker-20261112-v1';
 export const INTERNATIONAL_COUNTRIES=['ARG','BRA','CAN','ENG','ESP','FRA','GER','ITA','MEX','USA'];
-const localDate=(stamp,zone)=>new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(stamp);
+const dateFormatters=new Map();
+const localDate=(stamp,zone)=>{
+ let formatter=dateFormatters.get(zone);
+ if(!formatter){formatter=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});if(dateFormatters.size>=16)dateFormatters.delete(dateFormatters.keys().next().value);dateFormatters.set(zone,formatter);}
+ return formatter.format(stamp);
+};
 export function buildInternationalSchedule(settings){
  const calendar=settings.internationalSchedule,teams=new Map(settings.teams.map(t=>[t.id,t]));
  if(settings.serverLeagueId!==INTERNATIONAL_TRACKER_ID||settings.format!=='6v6'||calendar?.version!==1||calendar.competitionId!=='ufl-internationals'||teams.size!==10||INTERNATIONAL_COUNTRIES.some(id=>!teams.has(id))||!Array.isArray(calendar.fixtures)||!calendar.fixtures.length||calendar.fixtures.length>45)throw Error('Invalid international test calendar.');

@@ -106,6 +106,14 @@ The EaFeedService RPC entrypoint exposes friendlyFeed only through a configured 
 Apply migrations/0003_ea_feed_requests.sql before deploying the RPC build. It only creates a request table with club IDs and expiration timestamps. Bind the bot's EA_FEED_SERVICE to ufl-preview-league-collector, entrypoint EaFeedService. The existing dispatch credential remains on the coordinator. The bot does not receive that credential or broad D1 access to League Suite.
 
 
+## Hosted plan resource reduction (November 29, 2026)
+
+Run 904 stored all 18 club feeds in 16 polling cycles before its last two collection-plan requests returned HTTP 503 with Cloudflare error 1102 (Worker resource exhaustion). The Node.js action deprecation warning was unrelated. Later independently dispatched jobs stored all 18 feeds again; recovery does not remove the need to reduce the resource-heavy route.
+
+Feed authorization now projects only settings, accepted fixture IDs and explicit staff-held fixture IDs in D1. It no longer transfers or parses player appearances and archived evidence for every plan or submission. Schedule reconstruction is cached by database, league ID and exact settings JSON, with bounded storage and immediate invalidation on calendar/team-link changes or disabled leagues. Acceptance, staff holds and bot request expiration remain fresh on every request. Night windows are computed once per date, and bounded timezone formatters are reused in both server and browser schedule modules. No results, evidence, credentials, schemas, collection windows or acceptance rules are changed.
+
+Regression coverage checks a large archived-evidence payload, both formats' exact live/seven-day boundaries, updated acceptance and staff holds, club relinking, league disable/re-enable, separate databases, authentication, bot requests and result/stat preservation. Deploy only the merged commit's immutable collector artifact after CI, preserve existing variables/secrets with --keep-vars, and verify real hosted receipts plus scheduled collector health. Cloudflare invocation-log API access was unavailable during diagnosis; the observed 1102 identifies resource exhaustion but does not independently distinguish CPU from memory.
+
 ## Hosted transport recovery (November 26, 2026)
 
 Run 656 collected 65 cycles, 40 fully successful, then ended on Cloudflare collection-plan HTTP 503 responses. Some earlier storage submissions also returned 503. This was not caused by the Node.js action deprecation warning. A later one-cycle run also saw temporary EA-direct timeouts; rerunning it successfully stored all 14 required club feeds. Recent successful runs are recovery evidence, not a guarantee that upstream outages cannot happen.
