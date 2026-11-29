@@ -336,7 +336,7 @@ async function refreshPublicScheduleSnapshot(path, overviewDivision) {
   if(previous&&Date.now()-previous.loadedAt<300000){leagueLiveRefreshTimer=setTimeout(refreshLeagueFeed,300000-(Date.now()-previous.loadedAt));return;}
   leagueLivePending.add(key);
   try {
-    const response=await fetch('/pickems-app/seasons/'+seasonKey+'.json',{cache:'no-store'});
+    const response=await fetch('/api/league/approved?competition='+encodeURIComponent(seasonKey),{cache:'no-store'});
     if(!response.ok)throw Error('Schedule snapshot unavailable');
     const data=await response.json();
     if(data.key!==seasonKey||data.division!==division||data.uflSeason!==2||data.competitionId!==(division==='10v10'?3:1)||data.seasonId!==(division==='10v10'?5:2)||!Array.isArray(data.weeks)||!data.weeks.length||!data.teams)throw Error('Wrong schedule snapshot');

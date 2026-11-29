@@ -18,6 +18,7 @@ export function renderMatchManagement(host,draft,onCorrect,onReport){
 
  const groups=workshopMatchdays(draft),now=Date.now(),current=groups.find(g=>Math.max(...g.fixtures.map(x=>x.fixture.startsAt))+7200000>=now)||groups.at(-1);
  const key=draft.settings.workspaceId||draft.settings.trialSchedule||draft.settings.league,view=managementViews.get(key)||{status:'',query:'',open:null};
+ const requested=new URLSearchParams(location.search),target=draft.fixtures.find(f=>f.id===requested.get('fixture'));if(target&&!managementViews.has(key))view.open=new Set([target.date]);
  const attention=groups.reduce((n,g)=>n+g.missing+g.review,0),section=document.createElement('section');section.className='match-management';
  section.innerHTML='<h3>Match centre & corrections</h3><p>Choose a matchnight, then open a fixture to inspect or edit its score and human-player stats. EA originals and protected manual corrections are retained.</p><div class="management-quick-actions"><button type="button" data-current-night>Current / next matchnight</button><button type="button" data-missing-matches>Missing results ('+attention+')</button><button type="button" data-all-nights>All matchnights</button></div><nav class="management-date-shortcuts" aria-label="Workshop schedule dates"></nav><div class="management-filters"><label>Find a match<input type="search" placeholder="Team name" data-find-match></label><label>Results<select data-management-status><option value="">All matches</option><option value="missing">Missing / needs review</option><option value="review">Needs review</option><option value="played">Completed</option><option value="upcoming">Upcoming / in progress</option></select></label></div><p data-management-count role="status"></p><div data-match-list></div>';
  const containers=new Map(),statuses=new Map(),cards=new Map(),list=section.querySelector('[data-match-list]'),dateNav=section.querySelector('.management-date-shortcuts');
@@ -55,4 +56,5 @@ export function renderMatchManagement(host,draft,onCorrect,onReport){
  section.querySelector('[data-missing-matches]').onclick=()=>{status.value='missing';apply();[...containers.values()].find(g=>!g.hidden)?.scrollIntoView({block:'start',behavior:'smooth'});};
  section.querySelector('[data-all-nights]').onclick=()=>{status.value='';search.value='';for(const group of containers.values())group.open=false;apply();};
  apply();host.prepend(section);
+ if(target&&!section.dataset.deepLinkApplied){const card=cards.get(target.id);if(card){card.open=true;requestAnimationFrame(()=>card.scrollIntoView({block:"start"}));}section.dataset.deepLinkApplied="true";}
 }

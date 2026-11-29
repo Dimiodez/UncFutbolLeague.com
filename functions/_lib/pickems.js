@@ -1,4 +1,5 @@
 import { INTERNATIONAL_PICKEM_KEY, loadInternationalPickemSeason } from './international-pickems.js';
+import {loadApprovedSeason} from './approved-results.js';
 
 export const PICKEM_COMPETITIONS = new Set(['s1-6v6', 's2-6v6', 's2-10v10', INTERNATIONAL_PICKEM_KEY]);
 
@@ -15,6 +16,9 @@ export async function syncPickemMatchesFromAsset(request, env, competition) {
     } catch {
       return { available: false, matches: 0 };
     }
+  } else if (competition === 's2-6v6' || competition === 's2-10v10') {
+    try { season = await loadApprovedSeason(env, competition); }
+    catch { return { available: false, matches: 0 }; }
   } else {
     const response = await env.ASSETS.fetch(new URL(`/pickems-app/seasons/${competition}.json`, request.url));
     if (!response.ok) return { available: false, matches: 0 };

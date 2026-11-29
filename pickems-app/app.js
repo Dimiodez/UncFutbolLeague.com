@@ -383,17 +383,17 @@ async function renderCompetition(requestedWeek){
   pane.hidden = future.hidden = true;
   loading.hidden = false;
   loading.textContent = 'Loading your matchday…';
-  if (international) {
+  if (international || !config.archived) {
     try {
-      const response = await fetch('/api/pickems/internationals');
-      if (!response.ok) throw new Error('International Pick’ems unavailable');
+      const response = await fetch('/api/league/approved?competition='+encodeURIComponent(competition));
+      if (!response.ok) throw new Error('Approved Pick’ems unavailable');
       const snapshot = await response.json();
       if (renderId !== competitionRender) return;
       seasonData[competition] = snapshot;
       useCompetition(competition, requestedWeek);
     } catch {
       if (renderId === competitionRender) {
-        loading.replaceChildren(document.createTextNode('International Pick’ems is temporarily unavailable. '));
+        loading.replaceChildren(document.createTextNode('Approved matchday data is temporarily unavailable. '));
         const retry = document.createElement('button');
         retry.type = 'button';
         retry.textContent = 'Try again';

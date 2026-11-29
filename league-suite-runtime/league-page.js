@@ -8,7 +8,7 @@ import {renderSeasonCalendar} from './league-season-tools.js';
 import {renderCupPlanner} from './league-cup-planner.js';
 import {renderRegistrationInvites,renderSharedRoster} from './league-registration-invites.js';
 import {renderSeasonRollover} from './league-season-rollover.js';
-import {renderMatchManagement} from './league-match-management.js?v=20261106-agenda1';
+import {renderMatchManagement} from './league-match-management.js?v=20261129-control1';
 import {visibleStatColumns} from './league-stat-columns.js';
 import {renderTeamClubLinks} from './league-team-search.js?v=20261112-link1';
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
