@@ -15,7 +15,7 @@ function featuredClubSelection(now = new Date()) {
   return entries.length?entries[turn%entries.length]:null;
 }
 
-function featuredClubSection(now = new Date()) {
+function featuredClubSection(now = new Date(), compact = false) {
   const selected=featuredClubSelection(now);
   if(!selected) return '';
   const context=leagueViewContext(new URLSearchParams({season:featuredClubConfig.season,division:selected.division}));
@@ -27,6 +27,7 @@ function featuredClubSection(now = new Date()) {
   // A zero-game registration table is not yet a meaningful league ranking.
   const ranked=!!row&&context.season.standings.some(item=>item[1]>0);
   const played=row?.[1]??null;
+  if(compact)return `<section class="section home-spotlight" aria-labelledby="featured-club-title"><article class="home-spotlight-card"><div class="home-spotlight-art"><img ${leagueClubArtworkAttributes(club.image,'featured')} alt="${escapeHtml(club.name)} stadium artwork"></div><div class="home-spotlight-info"><span class="section-kicker">Club of the week · ${selected.division}</span><h2 id="featured-club-title"><img src="${escapeHtml(club.logo)}" alt="">${escapeHtml(club.name)}</h2><p>${ranked?'#'+(context.season.standings.indexOf(row)+1)+' in the table · '+row[8]+' points · ':''}${roster.length} squad members</p><div class="home-spotlight-links"><a href="${leagueViewLink('/clubs/'+selected.key,context)}" data-link>Explore the club</a><a href="${leagueViewLink('/players',context,'&club='+selected.key)}" data-link>Meet the squad</a></div></div></article></section>`;
   const fixtures=(context.season?.weeks||[]).flatMap(week=>(week.matches||[]).filter(match=>match[1]===selected.key||match[2]===selected.key).map(match=>({match,at:week.scheduledAt,date:week.date})));
   const results=fixtures.filter(({match})=>Number.isFinite(match[3])&&Number.isFinite(match[4])).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,3);
   const recent=results.length?`<ul>${results.map(({match})=>`<li>${escapeHtml(leagueTeam(match[1],context.season)[0])} <b>${match[3]}–${match[4]}</b> ${escapeHtml(leagueTeam(match[2],context.season)[0])}</li>`).join('')}</ul>`:'<p>Awaiting published results.</p>';

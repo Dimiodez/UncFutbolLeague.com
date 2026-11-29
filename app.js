@@ -208,13 +208,12 @@ async function hydrateHouseClub(slug,month='all',fresh=false){
 }
 
 function homePage() {
-  return `<section class="hero"><div class="hero-inner"><p class="eyebrow">Est. 2026 · EA FC Community League</p><h1>Football for <em>the seasoned.</em></h1><p class="hero-copy">A Discord-born league where football IQ beats pace abuse, the banter stays elite, and every match deserves a post-game story.</p><div class="button-row"><a class="button button-primary" href="/contact" data-link>Request an invite →</a><a class="button button-secondary" href="/schedules" data-link>View schedules</a></div></div><div class="ticker"><span>6v6 League</span><span>10v10 League</span><span>House Teams</span><span>Community Cups</span><span>Pick’ems</span><span>No pace merchants*</span></div></section>
-  <section class="section home-calendar" id="home-calendar" aria-labelledby="home-calendar-title"><span class="section-kicker">Matchday essentials</span><h2 id="home-calendar-title">This week in UFL</h2><nav class="home-quick-links" aria-label="Matchday shortcuts"><a href="/schedules?season=2&type=6v6" data-link>6v6 fixtures</a><a href="/schedules?season=2&type=10v10" data-link>10v10 fixtures</a><a href="/internationals/schedules">International fixtures</a><a href="/pickems" data-link>Make your picks</a><a href="/clubs" data-link>Find your team</a><a href="/standings" data-link>Standings</a></nav><div class="home-calendar-grid"><p role="status">Checking the schedule…</p></div></section>
-  ${featuredClubSection()}
-  ${uflHomeCompetitions()}
-  <section class="section home-playground"><span class="section-kicker">Around the clubhouse</span><h2>More than match night.</h2><p class="section-intro">Make your picks, build a novelty player card, or let the wheel settle the argument nobody else wants to settle.</p><div class="cards"><article class="card"><span class="num">P</span><h3>UFL Pick’ems</h3><p>Save predictions to your Discord account and climb the shared weekly and season leaderboards.</p><a href="/pickems" data-link>Make your picks →</a></article><article class="card"><span class="num">F</span><h3>FUNC Card Studio</h3><p>Create a Futbol Unc Novelty Card with your face, club crest, position, and custom attributes.</p><a href="/func" data-link>Build your card →</a></article><article class="card"><span class="num">W</span><h3>The Unc Wheel</h3><p>Draft teams, randomize a cup night, and leave the difficult decisions to suspiciously dramatic chance.</p><a href="/wheel" data-link>Spin the wheel →</a></article></div></section>
-  <section class="dark-section"><div class="section feature-grid"><div><span class="section-kicker">Built for the group chat</span><h2>Serious matches.<br>Unserious people.</h2><p class="section-intro">Fixtures, tables, rules, predictions, and the legendary Unc Wheel—all under one crest. Competitive enough to matter. Relaxed enough to come back next week.</p><div class="stat-row"><div class="stat"><strong>6v6</strong><span>Quick & technical</span></div><div class="stat"><strong>10v10</strong><span>Full-club football</span></div><div class="stat"><strong>∞</strong><span>Post-match excuses</span></div></div></div><div class="crest-stage"><img src="/assets/ufl-animated.webp" alt="Animated UNC Futbol League crest" decoding="async"></div></div></section>`;
+  return `<section class="hero home-hero"><div class="hero-inner"><div><p class="eyebrow">UNC Futbol League · FC27</p><h1>Football for <em>the seasoned.</em></h1><p class="hero-copy">Your competitions, your club, your next match.</p></div><div class="button-row"><a class="button button-primary" href="/season" data-link>Competitions</a><a class="button button-secondary" href="/contact" data-link>Join UFL</a></div></div></section>
+  ${homeOverviewPage()}
+  ${featuredClubSection(new Date(),true)}
+  <section class="section home-explore" aria-labelledby="home-explore-title"><h2 id="home-explore-title">Around the clubhouse</h2><nav aria-label="Explore more UFL"><a href="/fun" data-link><strong>Fun</strong><span>Pick’ems, player cards and arcade</span></a><a href="/utility" data-link><strong>Utility</strong><span>Wheels, drafts and brackets</span></a><a href="/coaching" data-link><strong>Coaching</strong><span>Guides and community playbooks</span></a><a href="/teams?division=house" data-link><strong>House teams</strong><span>Community clubs and pickup football</span></a></nav></section>`;
 }
+
 
 const hubCard = ({mark,title,copy,href,label,status='',native=false}) => `<a class="hub-card" href="${href}" ${native?'':'data-link'}><span class="hub-card-mark">${mark}</span><div>${status?`<span class="season-chip season-chip-live">${status}</span>`:''}<h2>${title}</h2><p>${copy}</p><strong>${label} <i aria-hidden="true">→</i></strong></div></a>`;
 
@@ -1137,6 +1136,7 @@ async function hydrateAccount() {
     adminNav = document.querySelector('#admin-nav');
   } else if (!mayAdmin) adminNav?.remove();
   adminNav?.classList.toggle('active', window.location.pathname === '/admin');
+  const homeHub=document.querySelector('[data-home-team-hub]');if(homeHub)homeHub.hidden=!state.authenticated;
   window.UFLUX?.session?.(state); const accountRoot = document.querySelector('#account-root');
   if (accountRoot) {
     if(window.UFLUX?.completeLoginReturn(state))return;
@@ -1347,7 +1347,7 @@ function render() {
   hydrateAccount();
   hydratePublishedEvents();
   if(path==='/season')hydrateUflSeasonPage();
-  if(path==='/')hydrateUflHomeCompetitions();
+  hydrateHomeOverview();
   if(path.startsWith('/competitions/'))hydrateCompetitionOverview();
   hydrateByotPage();
   renderAggregateByotBoard();

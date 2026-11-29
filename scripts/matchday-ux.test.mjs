@@ -39,7 +39,7 @@ test('schedules default to the next or in-progress matchday, not the first stale
 test('priority UX resources are published and preserve security boundaries',()=>{
  const html=read('index.html'),hub=read('team-hub.html'),app=read('app.js');
  assert.match(html,/navigation-ux\.js/);assert.match(html,/matchday-ux\.css/);
- assert.ok(app.indexOf('This week in UFL')<app.indexOf('featuredClubSection()}'));
+ assert.ok(app.indexOf('homeOverviewPage()}')<app.indexOf('featuredClubSection(new Date(),true)}'));
  assert.match(app,/schedule-mobile-matches/);assert.match(app,/schedule-desktop-table/);
  assert.match(app,/name="team"/);assert.match(app,/Whole season/);assert.match(app,/Jump to today/);
  assert.match(hub,/class="site-header"/);assert.match(hub,/data-standalone-navigation="true"/);
