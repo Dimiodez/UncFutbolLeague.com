@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>EA Clubs · UFL Preview</title><link rel="icon" href="/assets/ufl-mark.png"><script src="/time-preference.js?v=20261022-flow1"></script><script src="/theme-init.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700&family=Inter:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/styles.css?v=20261129-league-navigation"><link rel="stylesheet" href="/league-suite-assets/preview.css"><link rel="stylesheet" href="/league-suite-assets/league-workshop.css"><script type="module" src="/league-suite-assets/league-workspace-ea.js"></script><script src="/league-suite-assets/preview-ea.js" defer></script><link rel="stylesheet" href="/league-suite-assets/league-workshop-ux.css?v=20261016-layout2"><link rel="stylesheet" href="/league-suite-assets/league-workshop-brand.css?v=20261022-flow1"><link rel="stylesheet" href="/league-suite-assets/league-workspace-navigation.css?v=20261022-flow1"><script src="/navigation-ux.js?v=20261129-league-navigation" defer></script></head>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>EA Clubs · UFL Preview</title><link rel="icon" href="/assets/ufl-mark.png"><script src="/time-preference.js?v=20261022-flow1"></script><script src="/theme-init.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700&family=Inter:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/styles.css?v=20261129-simplified-flow"><link rel="stylesheet" href="/league-suite-assets/preview.css"><link rel="stylesheet" href="/league-suite-assets/league-workshop.css"><script type="module" src="/league-suite-assets/league-workspace-ea.js"></script><script src="/league-suite-assets/preview-ea.js" defer></script><link rel="stylesheet" href="/league-suite-assets/league-workshop-ux.css?v=20261129-simplified-flow"><link rel="stylesheet" href="/league-suite-assets/league-workshop-brand.css?v=20261022-flow1"><link rel="stylesheet" href="/league-suite-assets/league-workspace-navigation.css?v=20261022-flow1"><script src="/navigation-ux.js?v=20261129-simplified-flow" defer></script></head>
 <body data-standalone-navigation="true">
 <a class="skip-link" href="#workshop-main">Skip to content</a>
 <header class="site-header">
@@ -42,17 +42,11 @@
             </div>
           </div>
         </div>
-        <div class="nav-actions">
-          <a href="/rules" data-link>Rules</a>
-          <a href="/users" data-link>Users</a>
-          <a href="/account" data-link id="account-nav">Sign in</a>
-          <div class="theme-switcher" role="group" aria-label="Choose site theme">
+        <div class="nav-actions"><a href="/account" data-link id="account-nav">Sign in</a><details class="account-more"><summary>More <span aria-hidden="true">⌄</span></summary><div class="account-more-panel"><a href="/account" data-link>My profile</a><a href="/my-teams" data-account-teams hidden>My teams</a><a href="/rules" data-link>Rules</a><a href="/users" data-link>Members</a><div class="theme-switcher" role="group" aria-label="Choose site theme">
             <button type="button" data-theme-choice="classic" title="Classic red, white, and blue"><i></i><span>Classic</span></button>
             <button type="button" data-theme-choice="dark" title="Dark navy theme"><i></i><span>Dark</span></button>
             <button type="button" data-theme-choice="vintage" title="Vintage beige theme"><i></i><span>Vintage</span></button>
-          </div>
-          <a class="nav-cta" href="/contact" data-link>Request invite</a>
-        </div>
+          </div><button type="button" data-account-signout hidden>Sign out</button><p role="status" data-account-status></p></div></details><a class="nav-cta" href="/contact" data-link data-member-cta>Request invite</a></div>
       </nav>
     </header>
 <main class="preview-ea" id="workshop-main" tabindex="-1"><a href="/">Back to UFL preview</a><h1>EA Clubs connection</h1><p>Search EA clubs and inspect available match results. These games do not count toward league standings or awards.</p><p id="ea-account">Checking Discord sign-in…</p><form id="ea-search"><label>In-game club name<input name="name" minlength="2" maxlength="80" placeholder="FC Mountains" required></label><button type="submit">Search EA</button></form><p id="ea-status" role="status" aria-live="polite"></p><section id="ea-results" aria-label="Club search results"></section><section id="ea-matches" aria-label="EA match results"></section></main><aside class="preview-notice">UFL preview · Separate test database · Live player images remain untouched</aside></body></html>

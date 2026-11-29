@@ -47,7 +47,7 @@ test('league surfaces expose season-first navigation', async () => {
     readFile(new URL('../pickems-app/index.html', import.meta.url), 'utf8')
   ]);
   assert.match(siteApp, /leagueSeasonTabs\('\/teams'/);
-  assert.match(siteApp, /leagueSeasonTabs\('\/schedules'/);
+  assert.match(siteApp, /leagueViewNavigation\('\/schedules'/);
   assert.match(siteApp, /leagueSeasonTabs\('\/standings'/);
   assert.match(pickemsMarkup, /data-pickem-season="1"/);
   assert.match(pickemsMarkup, /data-pickem-division="10v10"/);

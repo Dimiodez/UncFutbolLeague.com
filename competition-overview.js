@@ -24,7 +24,7 @@ function competitionFixture(match, context, recent = false) {
 }
 
 function competitionOverviewPage(division, params = new URLSearchParams()) {
-  const context = leagueViewContext(new URLSearchParams({season:'2',division}));
+  const context = leagueViewContext(new URLSearchParams({season:selectedLeagueSeason(params).id,division}));
   const season = context.season;
   const weeks = season?.weeks || [];
   const night = defaultScheduleWeek(weeks, Date.now(), false);
@@ -33,7 +33,7 @@ function competitionOverviewPage(division, params = new URLSearchParams()) {
     .sort((a, b) => (b.match[5] || b.day.scheduledAt) - (a.match[5] || a.day.scheduledAt) || b.match[0] - a.match[0]);
   const latestWeek = played[0]?.day.week;
   const base = '/competitions/' + division;
-  const schedule = '/schedules?season=2&type=' + division;
+  const schedule = '/schedules?season='+context.selected.id+'&type=' + division;
   const roundNumbers = [...new Set([
     ...(night?.rounds || []).map(round => round.round),
     ...(night?.matches || []).map(match => match[6] || 1),
@@ -52,7 +52,7 @@ function competitionOverviewPage(division, params = new URLSearchParams()) {
       </header>
       <nav class="competition-rounds" aria-label="Match night rounds">${roundNumbers.map(round => {
         const stamp = night.rounds?.find(entry => entry.round === round)?.scheduledAt || night.scheduledAt;
-        return `<a href="${base}?round=${round}" data-link ${round === selectedRound ? 'aria-current="page"' : ''}>
+        return `<a href="${base}?season=${context.selected.id}&round=${round}" data-link ${round === selectedRound ? 'aria-current="page"' : ''}>
           <strong>Round ${round}</strong><span>${escapeHtml(competitionKickoff(stamp))}</span>
         </a>`;
       }).join('')}</nav>
@@ -61,7 +61,7 @@ function competitionOverviewPage(division, params = new URLSearchParams()) {
         ${byes.map(bye => `<p class="competition-bye">${competitionTeamLink(bye.team, context)}<span>BYE · Round ${selectedRound}</span></p>`).join('')}
         ${matches.length || byes.length ? '' : '<p>No fixtures are listed for this round yet.</p>'}
       </div>
-      <a class="competition-picks-link" href="/pickems?season=2&division=${division}&matchday=${night.week}" data-link>
+      <a class="competition-picks-link" href="/pickems?season=${context.selected.id}&division=${division}&matchday=${night.week}" data-link>
         ${night.scheduledAt * 1000 > Date.now() ? 'Make your picks' : 'View this matchday’s picks'} →
       </a>
     </section>` : `<section class="competition-panel" aria-labelledby="competition-next-title">
@@ -77,20 +77,8 @@ function competitionOverviewPage(division, params = new URLSearchParams()) {
   const recent = played.slice(0, 6).map(({match,day}) => competitionFixture(
     [...match.slice(0, 5), match[5] || day.scheduledAt, ...match.slice(6)], context, true)).join('');
   return `<section class="section competition-overview" data-competition-overview="${division}">
-    <nav class="home-competition-grid" aria-label="Current competitions">${uflCompetitionCards(division)}</nav>
-    <header class="competition-heading">
-      <p class="section-kicker">FC27 · UFL Season 2</p>
-      <h1>UNC Fútbol League ${division}</h1>
-    </header>
-    <nav class="competition-links" aria-label="${division} competition pages">
-      <a href="/clubs?season=2&division=${division}" data-link>Clubs</a>
-      <a href="/players?season=2&division=${division}" data-link>Players</a>
-      <a href="${schedule}" data-link>Fixtures</a>
-      <a href="/standings?season=2&division=${division}" data-link>Standings</a>
-      <a href="/stats?season=2&division=${division}" data-link>Stats</a>
-      <a href="/totw?season=2${latestWeek ? '&week=' + latestWeek : ''}#award-${division}" data-link>TOTW</a>
-      <a href="/pickems?season=2&division=${division}" data-link>Pick’ems</a>
-    </nav>
+    ${leagueViewNavigation(base,context)}
+    <h1 class="competition-page-title">UNC Fútbol League ${division}</h1>
     <div class="competition-layout">
       <div class="competition-main">${next}
         <section class="competition-panel" aria-labelledby="competition-recent-title">
@@ -101,7 +89,7 @@ function competitionOverviewPage(division, params = new URLSearchParams()) {
       </div>
       <aside class="competition-panel" aria-labelledby="competition-standings-title">
         <header class="competition-panel-header"><h2 id="competition-standings-title">Standings</h2></header>
-        ${standings}<a class="competition-table-link" href="/standings?season=2&division=${division}" data-link>Full table →</a>
+        ${standings}<a class="competition-table-link" href="/standings?season=${context.selected.id}&division=${division}" data-link>Full table →</a>
       </aside>
     </div>
     ${season?.syncedAt ? `<p class="competition-update">Last published update ${escapeHtml(new Date(season.syncedAt).toLocaleString())}</p>` : ''}

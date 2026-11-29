@@ -39,6 +39,7 @@
 
   nav?.classList.remove('open');
   document.querySelectorAll('.league-nav-section[open]').forEach(section=>section.open=false);
+  const accountMenu=document.activeElement?.closest('.account-more[open]');document.querySelectorAll('.account-more[open]').forEach(menu=>menu.open=false);
   menu?.setAttribute('aria-expanded', 'false');
   syncOverlay();
   for (const group of openGroups) {
@@ -50,6 +51,7 @@
     menu?.focus();
     return;
   }
+  if(accountMenu){accountMenu.querySelector('summary')?.focus();return;}
   if (returnToGroup?.matches(':hover')) {
     returnToGroup.classList.add('nav-dismissed');
     returnToGroup.addEventListener('mouseleave', () => returnToGroup.classList.remove('nav-dismissed'), {once: true});
@@ -115,6 +117,11 @@
   search.oninput=()=>list.querySelectorAll('a').forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(search.value.toLowerCase()));
   (main.querySelector('.page-context')||main.firstElementChild).after(panel);
  }
+ function syncAccountMenu(state){
+  const signed=!!state?.authenticated;
+  document.querySelectorAll('[data-account-teams],[data-account-signout]').forEach(el=>el.hidden=!signed);
+  document.querySelectorAll('[data-member-cta],[data-home-join]').forEach(el=>{el.textContent=signed?'My teams':el.hasAttribute('data-home-join')?'Join UFL':'Request invite';el.href=signed?'/my-teams':'/contact';if(signed)el.removeAttribute('data-link');else el.setAttribute('data-link','');});
+ }
  function session(state){const note=document.querySelector('.arcade-signup-note');if(note&&state.authenticated){note.replaceChildren();const strong=document.createElement('strong');strong.textContent='Signed in as '+state.user.displayName;note.append(strong,' · Your eligible personal bests can appear on the leaderboard.');}}
  function syncLeagueSuiteMenu(state,allowed){
   document.querySelectorAll('[data-league-suite-link]').forEach(link=>link.remove());
@@ -129,6 +136,7 @@
    try{
     const response=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});if(!response.ok)return;const state=await response.json(),account=document.querySelector('#account-nav');
     if(account)account.textContent=state.authenticated?state.user.displayName:'Sign in';
+    syncAccountMenu(state);
     syncLeagueSuiteMenu(state,false);
     const staff=!!state.authenticated&&['owner','admin'].includes(state.user?.role);if(!staff)return;
     if(account&&!document.querySelector('#admin-nav')){const admin=document.createElement('a');admin.href='/admin';admin.id='admin-nav';admin.textContent='Admin';account.before(admin);}
@@ -136,7 +144,7 @@
    }catch{/* Public navigation remains usable when account status is unavailable. */}
   })();return standaloneAccount;
  }
- window.UFLUX={safeReturn,rememberReturn,completeLoginReturn,closeMenus,afterRender,enhancePage,installGuideNavigation,session,syncLeagueSuiteMenu,hydrateLeagueNavigationAccount};
+ window.UFLUX={safeReturn,rememberReturn,completeLoginReturn,closeMenus,afterRender,enhancePage,installGuideNavigation,session,syncAccountMenu,syncLeagueSuiteMenu,hydrateLeagueNavigationAccount};
  if(typeof document==='undefined')return;
  if('scrollRestoration'in history)history.scrollRestoration='manual';
  document.addEventListener('click',event=>{
@@ -180,6 +188,10 @@
  window.addEventListener('resize',syncOverlay);
  document.addEventListener('click',event=>{if(!event.target.closest('.site-header'))closeMenus();});
  function init(){
+  document.addEventListener('change',event=>{if(event.target.matches('[data-competition-season]')){const url=new URL(event.target.value,location.origin);if(url.origin===location.origin)location.assign(url.pathname+url.search+url.hash);}});
+  document.querySelector('[data-account-signout]')?.addEventListener('click',async event=>{const button=event.currentTarget,note=document.querySelector('[data-account-status]');button.disabled=true;try{const response=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'});if(!response.ok)throw Error();location.assign('/account');}catch{if(note)note.textContent='Could not sign out. Please try again.';button.disabled=false;}});
+  document.addEventListener('click',event=>{document.querySelectorAll('.account-more[open]').forEach(menu=>{if(!menu.contains(event.target))menu.open=false;});});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'){const menu=document.querySelector('.account-more[open]');if(menu){menu.open=false;menu.querySelector('summary').focus();event.preventDefault();}}});
   const sections=[...document.querySelectorAll('.league-nav-section')];
   for(const section of sections)section.addEventListener('toggle',()=>{if(section.open)for(const other of sections)if(other!==section)other.open=false;});
   const watchedNav=document.querySelector('.main-nav');

@@ -12,7 +12,9 @@ export function installWorkspaceNavigation(main=document.querySelector('main.wor
  let nav=main.querySelector('.workshop-nav');
  if(!nav){nav=document.createElement('nav');main.querySelector('header')?.after(nav);}
  nav.className='workshop-nav';nav.setAttribute('aria-label','League Suite');nav.replaceChildren();
- for(const [href,label] of destinations){const link=document.createElement('a');link.href=href;link.textContent=label;if(path===href.split('?')[0])link.setAttribute('aria-current','page');nav.append(link);}
+ const more=document.createElement('details');more.className='workspace-more';more.innerHTML='<summary>More tools</summary><div></div>';
+ for(const [href,label] of destinations){const link=document.createElement('a');link.href=href;link.textContent=label;if(path===href.split('?')[0])link.setAttribute('aria-current','page');if(destinations.findIndex(d=>d[0]===href)<3)nav.append(link);else{more.querySelector('div').append(link);if(path===href.split('?')[0])more.open=true;}}
+ nav.append(more);
  const existingBack=main.querySelector('[data-workspace-back]');
  if(path==='/league-suite')existingBack?.remove();
  else if(!existingBack){const back=document.createElement('a');back.href='/league-suite';back.dataset.workspaceBack='';back.className='workspace-back';back.textContent='← League Suite overview';nav.before(back);}

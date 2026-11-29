@@ -31,7 +31,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/league-suite-assets/styles.css?v=20261129-league-navigation" />
+    <link rel="stylesheet" href="/league-suite-assets/styles.css?v=20261129-simplified-flow" />
     <link rel="stylesheet" href="/league-suite-assets/league-pages.css?v=20261002-dual-teams" />
   </head>
   <body>
@@ -77,17 +77,11 @@
             </div>
           </div>
         </div>
-        <div class="nav-actions">
-          <a href="/rules" data-link>Rules</a>
-          <a href="/users" data-link>Users</a>
-          <a href="/account" data-link id="account-nav">Sign in</a>
-          <div class="theme-switcher" role="group" aria-label="Choose site theme">
+        <div class="nav-actions"><a href="/account" data-link id="account-nav">Sign in</a><details class="account-more"><summary>More <span aria-hidden="true">⌄</span></summary><div class="account-more-panel"><a href="/account" data-link>My profile</a><a href="/my-teams" data-account-teams hidden>My teams</a><a href="/rules" data-link>Rules</a><a href="/users" data-link>Members</a><div class="theme-switcher" role="group" aria-label="Choose site theme">
             <button type="button" data-theme-choice="classic" title="Classic red, white, and blue"><i></i><span>Classic</span></button>
             <button type="button" data-theme-choice="dark" title="Dark navy theme"><i></i><span>Dark</span></button>
             <button type="button" data-theme-choice="vintage" title="Vintage beige theme"><i></i><span>Vintage</span></button>
-          </div>
-          <a class="nav-cta" href="/contact" data-link>Request invite</a>
-        </div>
+          </div><button type="button" data-account-signout hidden>Sign out</button><p role="status" data-account-status></p></div></details><a class="nav-cta" href="/contact" data-link data-member-cta>Request invite</a></div>
       </nav>
     </header>
     <main id="main" tabindex="-1"></main>
@@ -112,11 +106,11 @@
     <script src="/league-suite-assets/player-photo-review.js?v=20261003" defer></script>
     <link rel="stylesheet" href="/league-suite-assets/league-roster-admin.css?v=20261003-merges" />
     <script src="/league-suite-assets/league-roster-admin.js?v=20261003-merges" defer></script>
-    <script src="/league-suite-assets/league-pages.js?v=20261003-player-merges" defer></script>
+    <script src="/league-suite-assets/league-pages.js?v=20261129-simplified-flow" defer></script>
     <script src="/league-suite-assets/featured-club.js?v=20261002-alternating" defer></script>
     <link rel="stylesheet" href="/league-suite-assets/sound-page.css?v=20261011-youtube" />
     <script src="/league-suite-assets/sound-page.js?v=20261011-youtube-only" defer></script>
-    <script src="/league-suite-assets/app.js?v=20261011-sound-preview" defer></script>
+    <script src="/league-suite-assets/app.js?v=20261129-simplified-flow" defer></script>
     <script type="module" src="/league-suite-assets/league-workspace-navigation.js"></script>
     <script type="module" src="/league-suite-assets/team-hub-entry.js"></script>
   </body>

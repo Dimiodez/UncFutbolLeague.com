@@ -25,7 +25,7 @@ export async function liveTeamHub(request,env){
  const id=request.method==='GET'?new URL(request.url).searchParams.get('team'):input.teamId;
  if(!id&&request.method==='GET'){
   const catalog=await accessTeams(env),assigned=await userAssignments(env,actor.discord_id,catalog),teams=[];
-  for(const team of catalog){const role=assigned.find(a=>a.teamId===team.id)?.role;if(role||actor.role==='owner'||team.kind==='member'&&actor.role==='admin')teams.push({...team,...(team.kind==='member'?{memberTeam:true}:{}),allowed:true,canEdit:role==='manager',isOwner:actor.role==='owner'});}
+  for(const team of catalog){const role=assigned.find(a=>a.teamId===team.id)?.role;if(role||actor.role==='owner'||team.kind==='member'&&actor.role==='admin')teams.push({...team,...(team.kind==='member'?{memberTeam:true}:{}),allowed:true,membershipRole:role||'inspection',canEdit:role==='manager',isOwner:actor.role==='owner'});}
   return json({teams,accountId:actor.discord_id,canAssign:['owner','admin'].includes(actor.role)});
  }
  if(typeof id==='string'&&id.startsWith('member:'))return memberTeamHub(request,env,actor,id,input);

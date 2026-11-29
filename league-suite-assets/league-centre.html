@@ -7,10 +7,10 @@
  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap">
  <script src="/theme-init.js"></script>
- <link rel="stylesheet" href="/styles.css?v=20261129-league-navigation">
+ <link rel="stylesheet" href="/styles.css?v=20261129-simplified-flow">
  <link rel="stylesheet" href="/league-suite-assets/league-centre.css?v=20261028-2">
  <script src="/time-preference.js"></script>
- <script src="/navigation-ux.js?v=20261129-league-navigation" defer></script>
+ <script src="/navigation-ux.js?v=20261129-simplified-flow" defer></script>
  <script src="/league-suite-assets/league-centre.js?v=20261129-control1" type="module"></script>
 </head>
 <body data-standalone-navigation="true" class="league-centre-page">
@@ -55,17 +55,11 @@
             </div>
           </div>
         </div>
-        <div class="nav-actions">
-          <a href="/rules" data-link>Rules</a>
-          <a href="/users" data-link>Users</a>
-          <a href="/account" data-link id="account-nav">Sign in</a>
-          <div class="theme-switcher" role="group" aria-label="Choose site theme">
+        <div class="nav-actions"><a href="/account" data-link id="account-nav">Sign in</a><details class="account-more"><summary>More <span aria-hidden="true">⌄</span></summary><div class="account-more-panel"><a href="/account" data-link>My profile</a><a href="/my-teams" data-account-teams hidden>My teams</a><a href="/rules" data-link>Rules</a><a href="/users" data-link>Members</a><div class="theme-switcher" role="group" aria-label="Choose site theme">
             <button type="button" data-theme-choice="classic" title="Classic red, white, and blue"><i></i><span>Classic</span></button>
             <button type="button" data-theme-choice="dark" title="Dark navy theme"><i></i><span>Dark</span></button>
             <button type="button" data-theme-choice="vintage" title="Vintage beige theme"><i></i><span>Vintage</span></button>
-          </div>
-          <a class="nav-cta" href="/contact" data-link>Request invite</a>
-        </div>
+          </div><button type="button" data-account-signout hidden>Sign out</button><p role="status" data-account-status></p></div></details><a class="nav-cta" href="/contact" data-link data-member-cta>Request invite</a></div>
       </nav>
     </header>
  <main id="main" class="league-centre" tabindex="-1">

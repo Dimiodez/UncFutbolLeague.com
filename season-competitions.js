@@ -1,7 +1,7 @@
 const uflSeasonCards = [
   {id:'6v6',overview:'/competitions/6v6',name:'UNC Fútbol League 6v6',label:'6v6 · Season 2',schedule:'/schedules?season=2&type=6v6',table:'/standings?season=2&division=6v6',official:'https://ufl.virtualarena.app/competitions/1/seasons/2'},
   {id:'10v10',overview:'/competitions/10v10',name:'UNC Fútbol League 10v10',label:'10v10 · UFL Season 2',providerSeason:'Virtual Arena Season 1',schedule:'/schedules?season=2&type=10v10',table:'/standings?season=2&division=10v10',official:'https://ufl.virtualarena.app/competitions/3/seasons/5'},
-  {id:'international',name:'UFL Intercontinental Cup',label:'Internationals · Season 1',schedule:'/internationals/schedules',table:'/internationals/standings',official:'https://ufl.virtualarena.app/competitions/4/seasons/6'},
+  {id:'international',overview:'/internationals',name:'UFL Intercontinental Cup',label:'Internationals · Season 1',schedule:'/internationals/schedules',table:'/internationals/standings',official:'https://ufl.virtualarena.app/competitions/4/seasons/6'},
 ];
 const uflSeasonStatuses = {registration:'Registrations open',ongoing:'In progress',upcoming:'Upcoming',complete:'Completed'};
 
@@ -48,8 +48,8 @@ async function hydrateUflHomeCompetitions() {
 }
 
 function uflSeasonPage() {
-  return pageHero('UFL · League','Current season','Find the competitions, registration status, fixtures and standings for the UFL season.')+
-    '<section class="section"><div class="season-board" aria-label="Current competitions" data-season-board></div><div data-season-cups></div></section>';
+  return pageHero('UFL · League','Competitions','Choose a competition for its clubs, players, schedule and results.')+
+    '<section class="section"><div class="season-board" aria-label="Current competitions" data-season-board></div><div data-season-cups></div><nav class="directory-extras" aria-label="More league information"><a href="/schedules/community-events" data-link>Events</a><a href="/teams?division=house" data-link>House teams</a><a href="/coaching" data-link>Coaching</a><a href="/standings?season=1&division=6v6" data-link>Season 1 archive</a><a href="/rules" data-link>Rules</a></nav><div class="league-suite-entry" data-league-suite-entry hidden></div></section>';
 }
 
 async function hydrateUflSeasonPage() {
@@ -86,7 +86,7 @@ async function hydrateUflSeasonPage() {
         '<span class="season-state" data-state="'+escapeHtml(status||'unknown')+'">'+escapeHtml(uflSeasonStatuses[status]||'Status unavailable')+'</span>'+
         (note?'<p>'+escapeHtml(note)+'</p>':'')+
         (card.providerSeason?'<p class="season-provider-label">'+escapeHtml(card.providerSeason)+'</p>':'')+
-        '<div class="season-card-links">'+(card.overview?'<a href="'+card.overview+'" data-link>Overview</a>':'')+'<a href="'+card.schedule+'"'+(card.id==='international'?'':' data-link')+'>Fixtures</a><a href="'+card.table+'"'+(card.id==='international'?'':' data-link')+'>Standings</a>'+(card.id==='international'?'<a href="/pickems?competition=s1-internationals" data-link>Pick’ems</a>':'')+'<a href="'+card.official+'" rel="noopener noreferrer" target="_blank">'+(registration?'Registration on VA ↗':'Official competition ↗')+'</a></div></article>';
+        '<div class="season-card-links">'+(card.overview?'<a href="'+card.overview+'"'+(card.id==='international'?'':' data-link')+'>Overview</a>':'')+'<a href="'+card.schedule+'"'+(card.id==='international'?'':' data-link')+'>Schedule</a><a href="'+card.table+'"'+(card.id==='international'?'':' data-link')+'>Standings</a>'+(card.id==='international'?'<a href="/pickems?competition=s1-internationals" data-link>Pick’ems</a>':'')+'<a href="'+card.official+'" rel="noopener noreferrer" target="_blank">'+(registration?'Registration on VA ↗':'Official competition ↗')+'</a></div></article>';
     }).join('');
   }
   board.textContent='Loading competitions…';

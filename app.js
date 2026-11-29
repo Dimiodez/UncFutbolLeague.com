@@ -208,7 +208,7 @@ async function hydrateHouseClub(slug,month='all',fresh=false){
 }
 
 function homePage() {
-  return `<section class="hero home-hero"><div class="hero-inner"><div><p class="eyebrow">UNC Futbol League · FC27</p><h1>Football for <em>the seasoned.</em></h1><p class="hero-copy">Your competitions, your club, your next match.</p></div><div class="button-row"><a class="button button-primary" href="/season" data-link>Competitions</a><a class="button button-secondary" href="/contact" data-link>Join UFL</a></div></div></section>
+  return `<section class="hero home-hero"><div class="hero-inner"><div><p class="eyebrow">UNC Futbol League · FC27</p><h1>Football for <em>the seasoned.</em></h1><p class="hero-copy">Your competitions, your club, your next match.</p></div><div class="button-row"><a class="button button-primary" href="/season" data-link>Competitions</a><a class="button button-secondary" href="/contact" data-link data-home-join>Join UFL</a></div></div></section>
   ${homeOverviewPage()}
   ${featuredClubSection(new Date(),true)}
   <section class="section home-explore" aria-labelledby="home-explore-title"><h2 id="home-explore-title">Around the clubhouse</h2><nav aria-label="Explore more UFL"><a href="/fun" data-link><strong>Fun</strong><span>Pick’ems, player cards and arcade</span></a><a href="/utility" data-link><strong>Utility</strong><span>Wheels, drafts and brackets</span></a><a href="/coaching" data-link><strong>Coaching</strong><span>Guides and community playbooks</span></a><a href="/teams?division=house" data-link><strong>House teams</strong><span>Community clubs and pickup football</span></a></nav></section>`;
@@ -236,20 +236,7 @@ function funPage() {
     ].map(hubCard).join('')}</div></section>`;
 }
 
-function leaguePage() {
-  return pageHero('UFL · League', 'The official match centre', 'Teams, fixtures, tables, rules and every route to a UFL trophy.') +
-    `<section class="section hub-section"><div class="hub-intro"><span class="hub-letter">L</span><div><span class="section-kicker">League</span><h2>Follow the whole season.</h2><p class="section-intro">Start with the current competition or move directly into the part of league operations you need.</p></div></div><div class="league-quick-links"><a href="/teams?season=2&division=6v6" data-link><b>6v6</b><span>Teams and club pages</span></a><a href="/teams?season=2&division=10v10" data-link><b>10v10</b><span>Teams and club pages</span></a><a href="/teams?season=2&division=house" data-link><b>House</b><span>Community pickup teams</span></a></div><div class="league-suite-entry" data-league-suite-entry hidden></div><div class="hub-card-grid hub-card-grid-league">${[
-      {mark:'S2',title:'Current season',copy:'See competitions, registration status, fixtures and standings.',href:'/season',label:'View the season'},
-      {mark:'T',title:'Clubs',copy:'Explore club identities, stadium artwork and squads across current and archived seasons.',href:'/clubs?season=2&division=6v6',label:'Browse clubs'},
-      {mark:'INT',title:'UFL Internationals',copy:'Represent your nation. National squads, international fixtures, standings, stats and TOTW.',href:'/internationals',label:'Explore Internationals',native:true},
-      {mark:'P',title:'Players',copy:'Find a teammate and explore the faces behind each club.',href:'/players',label:'Meet the players'},
-      {mark:'XI',title:'TOTW / TOTS',copy:'Celebrate the official 6v6 and 10v10 selections, grouped by gameweek and season.',href:'/totw',label:'See the selections'},
-      {mark:'C',title:'Coaching',copy:'Formation guides and practical tips from the people you play with.',href:'/coaching',label:'Read the playbook'},
-      {mark:'ST',title:'Stats',copy:'Goals, assists, G+A, tackles, shutouts and the MVP race. Updated from official Virtual Arena results.',href:'/stats',label:'Explore the numbers'},
-      {mark:'S',title:'Schedules',copy:'Find league matchweeks, cups, BYOT tournaments, community events and published results.',href:'/schedules',label:'View fixtures'},
-      {mark:'#',title:'Standings',copy:'Track the official 6v6 and 10v10 tables or revisit a completed season.',href:'/standings?season=2&division=6v6',label:'Open tables'}
-    ].map(hubCard).join('')}</div></section>`;
-}
+function leaguePage() { return uflSeasonPage(); }
 
 function rulesPage() {
   const rules = [
@@ -354,7 +341,7 @@ function schedulesPage(params) {
   const agendaKey=new URLSearchParams({season:selectedSeason.id,type,matchday:requestedDay||'',team:team||'',status}).toString(),remembered=schedulesPage.openState?.get(agendaKey);
   const destination=day=>'/schedules?'+new URLSearchParams({season:selectedSeason.id,type,matchday:String(day),...(team?{team}:{}),...(status?{status}:{})});
   const currentIndex=allWeeks.indexOf(current);
-  const navigation='<div class="league-tab-stack">'+leagueSeasonTabs('/schedules',selectedSeason.id,'type',type)+scheduleLandingTabs(type,selectedSeason.id)+'</div>';
+  const navigation=leagueViewNavigation('/schedules',context);
   const missingCount=allWeeks.reduce((n,w)=>n+w.matches.filter(m=>(!team||m[1]===team||m[2]===team)&&scheduleMatchState(m,season)==='missing').length,0);
   const filterLink=(mode,day='all')=>'/schedules?'+new URLSearchParams({season:selectedSeason.id,type,matchday:day,...(team?{team}:{}),...(mode?{status:mode}:{})});
   const dateShortcuts = allWeeks.filter(week => !status || week.matches.some(match =>
@@ -981,7 +968,8 @@ function pickemsPage() {
     options.set('division', requested.get('division') === '10v10' ? '10v10' : '6v6');
     options.set('season', requested.get('season') === '1' ? '1' : '2');
   }
-  return `<section class="integrated-app pickems-host" aria-label="UFL Pick’ems"><iframe class="integrated-app-frame" src="/pickems-app/?${escapeHtml(options)}" title="UFL Pick’ems application" scrolling="no"></iframe></section>`;
+  const contextNav=requested.get('competition')==='s1-internationals'?'<header class="competition-context"><div class="competition-context-heading"><strong>UFL Internationals</strong><small>FC27 · International calendar</small></div><nav class="competition-context-tabs" aria-label="Internationals sections">'+[['/internationals','Overview'],['/internationals/teams','Nations'],['/internationals/standings','Standings'],['/internationals/schedules','Schedule'],['/internationals/results','Results'],['/internationals/stats','Stats'],['/internationals/totw','TOTW'],['/pickems?competition=s1-internationals','Pick’ems']].map(([href,label])=>'<a href="'+href+'" '+(label==='Pick’ems'?'aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav></header>':leagueViewNavigation('/pickems',leagueViewContext(requested));
+  return `<section class="section competition-picks-context">${contextNav}</section><section class="integrated-app pickems-host" aria-label="UFL Pick’ems"><iframe class="integrated-app-frame" src="/pickems-app/?${escapeHtml(options)}" title="UFL Pick’ems application" scrolling="no"></iframe></section>`;
 
 }
 
@@ -1137,12 +1125,12 @@ async function hydrateAccount() {
   } else if (!mayAdmin) adminNav?.remove();
   adminNav?.classList.toggle('active', window.location.pathname === '/admin');
   const homeHub=document.querySelector('[data-home-team-hub]');if(homeHub)homeHub.hidden=!state.authenticated;
-  window.UFLUX?.session?.(state); const accountRoot = document.querySelector('#account-root');
+  window.UFLUX?.syncAccountMenu?.(state); window.UFLUX?.session?.(state); const accountRoot = document.querySelector('#account-root');
   if (accountRoot) {
     if(window.UFLUX?.completeLoginReturn(state))return;
     if (!state.configured) accountRoot.innerHTML = `<h2>Discord login setup</h2><p>The secure login code is ready. Connect the Cloudflare database and Discord application secrets to activate registration.</p>`;
     else if (!state.authenticated) accountRoot.innerHTML = `<h2>Join with Discord</h2><p>We request only your Discord ID, username, display name, and avatar. We do not request your email or messages. If you enter Pick’ems, your display name and avatar may appear on the public leaderboard.</p><p class="privacy-note">By continuing, you acknowledge the <a href="/privacy" data-link>UFL privacy notice</a>.</p><a class="button discord-button" href="/api/auth/discord">Continue with Discord →</a>`;
-    else accountRoot.innerHTML = `${userCard(state.user)}<p class="button-row"><a class="button button-primary" href="/my-teams">My teams · Create or register →</a><a class="button button-secondary" href="/team-hub">My team hubs →</a></p><div class="button-row">${['owner','admin'].includes(state.user.role)?'<a class="button button-primary" href="/admin" data-link>Open admin clubhouse →</a>':''}<button class="button button-secondary" id="logout-button" type="button">Sign out</button></div>`;
+    else accountRoot.innerHTML = `${userCard(state.user)}<p class="button-row"><a class="button button-primary" href="/my-teams">My teams →</a></p><div class="button-row">${['owner','admin'].includes(state.user.role)?'<a class="button button-primary" href="/admin" data-link>Open admin clubhouse →</a>':''}<button class="button button-secondary" id="logout-button" type="button">Sign out</button></div>`;
   }
   if(suiteAllowed)accountRoot?.insertAdjacentHTML('beforeend','<p><a class="button button-primary" href="/league-suite">League Suite · Test leagues & EA results →</a></p>');
   document.querySelector('#logout-button')?.addEventListener('click', async () => {
@@ -1346,7 +1334,7 @@ function render() {
   if(typeof hydrateTeamMedia==='function')hydrateTeamMedia();
   hydrateAccount();
   hydratePublishedEvents();
-  if(path==='/season')hydrateUflSeasonPage();
+  if(path==='/season'||path==='/league')hydrateUflSeasonPage();
   hydrateHomeOverview();
   if(path.startsWith('/competitions/'))hydrateCompetitionOverview();
   hydrateByotPage();
