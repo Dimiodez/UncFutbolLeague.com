@@ -9,7 +9,10 @@ export async function onRequest({request,env}){
  await ensureHubs(env.DB);await ensureTeamAccess(env.DB);
  if(request.method==='GET'){
   const users=(await env.DB.prepare("SELECT discord_id AS id,username,display_name AS name FROM users WHERE status='active' ORDER BY display_name COLLATE NOCASE").all()).results;
-  const managers=(await env.DB.prepare("SELECT division,team_key,discord_id FROM team_hub_managers WHERE season='2'").all()).results;
+  const legacy=(await env.DB.prepare("SELECT division,team_key,discord_id FROM team_hub_managers WHERE season='2'").all()).results;
+  const assigned=(await env.DB.prepare('SELECT team_id,user_id,role,active FROM team_access_memberships').all()).results;
+  const direct=assigned.filter(a=>a.active&&a.role==='manager').flatMap(a=>{const team=hubTeams().find(t=>t.id===a.team_id);return team?[{division:team.division,team_key:team.key,discord_id:a.user_id}]:[];});
+  const managers=[...legacy.filter(g=>!assigned.some(a=>a.team_id===g.division+':'+g.team_key&&a.user_id===g.discord_id)),...direct];
   const links=(await env.DB.prepare('SELECT discord_id,player_id FROM team_hub_accounts').all()).results;
   return json({accountId:actor.discord_id,teams:hubTeams(),users,managers,links,players:(await rosterSnapshot(env)).people});
  }

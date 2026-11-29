@@ -164,7 +164,7 @@ export function installClubHub(root,context,board){
   season.href='/my-teams';season.textContent='League entries →';
   const registration=root.querySelector('.hub-meta a');if(registration)registration.textContent='Team registration →';
   overview.querySelector('[data-hub-matchday]').innerHTML='<section class="club-dash-panel"><h3>Accepted league entries</h3><p>'+esc(team.league)+'</p><p>Your team hub is ready. Fixtures and league records will appear when staff publish the season.</p></section>';
-  settings.innerHTML='<section class="club-dash-panel"><h3>Team & manager</h3><p>Manager: '+esc(team.managerName)+'</p><p>'+esc(team.eaClubName)+' · EA '+esc(team.eaClubId)+'</p><a href="/my-teams">Team details, applications & manager assignments →</a></section>';
+  settings.innerHTML='<section class="club-dash-panel"><h3>Team details</h3><p>Registration contact: '+esc(team.managerName)+'</p><p>'+esc(team.eaClubName)+' · EA '+esc(team.eaClubId)+'</p><a href="/my-teams">Team details, applications & manager assignments →</a></section>';
   squad.querySelector('[data-squad-note]').textContent=roster.length?'Registered team accounts.':'No registered players yet.';
   return;
  }
