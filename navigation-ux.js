@@ -38,6 +38,7 @@
   const returnToGroup = openGroups.includes(focusedGroup) || focusedDropdown ? focusedGroup : null;
 
   nav?.classList.remove('open');
+  document.querySelectorAll('.league-nav-section[open]').forEach(section=>section.open=false);
   menu?.setAttribute('aria-expanded', 'false');
   syncOverlay();
   for (const group of openGroups) {
@@ -115,7 +116,27 @@
   (main.querySelector('.page-context')||main.firstElementChild).after(panel);
  }
  function session(state){const note=document.querySelector('.arcade-signup-note');if(note&&state.authenticated){note.replaceChildren();const strong=document.createElement('strong');strong.textContent='Signed in as '+state.user.displayName;note.append(strong,' · Your eligible personal bests can appear on the leaderboard.');}}
- window.UFLUX={safeReturn,rememberReturn,completeLoginReturn,closeMenus,afterRender,enhancePage,installGuideNavigation,session};
+ function syncLeagueSuiteMenu(state,allowed){
+  document.querySelectorAll('[data-league-suite-link]').forEach(link=>link.remove());
+  const staff=!!state?.authenticated&&['owner','admin'].includes(state.user?.role),menu=document.querySelector('[data-nav-hub="league"] .nav-menu');
+  if(!staff||!allowed||!menu)return false;
+  const link=document.createElement('a');link.href='/league-suite';link.dataset.leagueSuiteLink='';link.innerHTML='<b>League Suite</b><small>Private league management</small>';menu.append(link);return true;
+ }
+ let standaloneAccount;
+ function hydrateLeagueNavigationAccount(){
+  if(standaloneAccount)return standaloneAccount;
+  standaloneAccount=(async()=>{
+   try{
+    const response=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});if(!response.ok)return;const state=await response.json(),account=document.querySelector('#account-nav');
+    if(account)account.textContent=state.authenticated?state.user.displayName:'Sign in';
+    syncLeagueSuiteMenu(state,false);
+    const staff=!!state.authenticated&&['owner','admin'].includes(state.user?.role);if(!staff)return;
+    if(account&&!document.querySelector('#admin-nav')){const admin=document.createElement('a');admin.href='/admin';admin.id='admin-nav';admin.textContent='Admin';account.before(admin);}
+    const accessResponse=await fetch('/api/league-suite/access',{cache:'no-store'});if(!accessResponse.ok)return;const access=await accessResponse.json();syncLeagueSuiteMenu(state,access.allowed===true);
+   }catch{/* Public navigation remains usable when account status is unavailable. */}
+  })();return standaloneAccount;
+ }
+ window.UFLUX={safeReturn,rememberReturn,completeLoginReturn,closeMenus,afterRender,enhancePage,installGuideNavigation,session,syncLeagueSuiteMenu,hydrateLeagueNavigationAccount};
  if(typeof document==='undefined')return;
  if('scrollRestoration'in history)history.scrollRestoration='manual';
  document.addEventListener('click',event=>{
@@ -145,9 +166,13 @@
   }else{for(const [el,inert] of obscured)el.inert=inert;obscured.clear();}
  }
  document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'){closeMenus(true);return;}
+  if(event.key==='Escape'){
+   const section=document.activeElement?.closest('.league-nav-section[open]');
+   if(section){event.preventDefault();section.open=false;section.querySelector('summary')?.focus();return;}
+   closeMenus(true);return;
+  }
   if(event.key!=='Tab'||!overlayOpen())return;
-  const items=[...document.querySelectorAll('.site-header a[href], .site-header button:not([disabled]), .site-header select')].filter(el=>el.getClientRects().length&&!el.closest('[hidden]'));
+  const items=[...document.querySelectorAll('.site-header a[href], .site-header button:not([disabled]), .site-header select, .site-header summary')].filter(el=>el.getClientRects().length&&!el.closest('[hidden]'));
   const first=items[0],last=items.at(-1);if(!first)return;
   if(event.shiftKey&&(document.activeElement===first||!document.activeElement.closest('.site-header'))){event.preventDefault();last.focus();}
   else if(!event.shiftKey&&(document.activeElement===last||!document.activeElement.closest('.site-header'))){event.preventDefault();first.focus();}
@@ -155,6 +180,8 @@
  window.addEventListener('resize',syncOverlay);
  document.addEventListener('click',event=>{if(!event.target.closest('.site-header'))closeMenus();});
  function init(){
+  const sections=[...document.querySelectorAll('.league-nav-section')];
+  for(const section of sections)section.addEventListener('toggle',()=>{if(section.open)for(const other of sections)if(other!==section)other.open=false;});
   const watchedNav=document.querySelector('.main-nav');
   if (watchedNav) {
     new MutationObserver(syncOverlay).observe(watchedNav, {attributes: true, attributeFilter: ['class']});
@@ -172,6 +199,7 @@
   }
   if(location.pathname==='/account')rememberReturn(new URLSearchParams(location.search).get('returnTo'));
   if(document.body.dataset.standaloneNavigation!=='true')return;
+  hydrateLeagueNavigationAccount();
   const standaloneMain=document.querySelector('main');if(standaloneMain)enhancePage(standaloneMain);
   const menu=document.querySelector('.menu-button'),nav=document.querySelector('.main-nav');
   menu?.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));});

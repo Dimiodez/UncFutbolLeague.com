@@ -520,3 +520,28 @@ html[data-theme="vintage"] option { background: #f4ead2; color: #30291f; border-
 .team-join-page [data-join-team-root]{min-width:0;overflow-wrap:anywhere}
 .team-join-page [data-join-team-root] h2{font-size:clamp(2rem,5vw,3.5rem);line-height:1.05}
 .team-join-page [data-join-team-root] .button{min-height:44px;max-width:100%;white-space:normal;text-align:center}
+
+/* Competition-first League navigation, shared by public and private shells. */
+.nav-league-menu.nav-competition-menu{width:min(380px,90vw);top:100%;grid-template-columns:minmax(0,1fr);max-height:calc(100dvh - 110px);overflow-y:auto;overscroll-behavior:contain;gap:3px}
+.league-nav-section{min-width:0;border-bottom:1px solid var(--line)}
+.league-nav-section:last-of-type{border-bottom:0}
+.league-nav-section>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:48px;padding:.7rem .8rem;border-radius:.45rem;cursor:pointer;font:800 1.15rem/1.25 "Barlow Condensed",sans-serif;letter-spacing:.025em;text-transform:none}
+.league-nav-section>summary::-webkit-details-marker{display:none}
+.league-nav-section>summary>span{font:700 1rem Inter,sans-serif;transition:transform .15s}
+.league-nav-section[open]>summary{background:var(--navy);color:#fff}
+.league-nav-section[open]>summary>span{transform:rotate(180deg)}
+.league-nav-section>summary:hover{background:color-mix(in srgb,var(--blue) 12%,var(--paper));color:var(--ink)}
+.league-nav-section[open]>.league-nav-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem;padding:.5rem .2rem .7rem}
+.nav-competition-menu .league-nav-links>a{min-height:44px;display:flex;align-items:center;padding:.6rem .65rem;font:600 .9rem/1.4 Inter,sans-serif;letter-spacing:0;text-transform:none;white-space:normal;overflow-wrap:anywhere}
+.nav-competition-menu>[data-league-suite-link]{grid-column:1/-1;border-top:1px solid var(--line);margin-top:.25rem;min-height:48px}
+.nav-competition-menu summary:focus-visible,.nav-competition-menu a:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+@media(max-width:1240px){
+ .nav-hub .nav-competition-menu{grid-template-columns:minmax(0,1fr);width:100%;max-height:none;overflow:visible;padding:.4rem}
+ .nav-competition-menu .league-nav-section{border-color:rgba(255,255,255,.16)}
+ .nav-competition-menu .league-nav-section>summary{font-size:1.2rem;padding:.75rem .6rem}
+ .nav-competition-menu .league-nav-section[open]>summary{background:rgba(255,255,255,.12)}
+ .nav-hub .nav-competition-menu .league-nav-links>a{font-size:.9rem;padding:.65rem .6rem;min-height:44px}
+ .nav-competition-menu summary:focus-visible,.nav-competition-menu a:focus-visible{outline-color:var(--sky)}
+}
+@media(prefers-reduced-motion:reduce){.league-nav-section>summary>span{transition:none}}
+@media(min-width:1241px){.site-header{grid-template-columns:auto minmax(0,1fr) auto}.nav-hubs{justify-self:center}#account-nav{max-width:8rem;overflow:hidden;text-overflow:ellipsis}}
