@@ -307,11 +307,36 @@ function teamsPage(params) {
 
 function defaultScheduleWeek(weeks,now=Date.now(),showLatestIfPast=true){
   if(!weeks?.length)return null;
-  return weeks.find(week=>{
+  return [...weeks].sort((a,b)=>(a.scheduledAt||Infinity)-(b.scheduledAt||Infinity)).find(week=>{
     if(week.datePending)return false;
     const ends=Math.max(Number(week.scheduledAt)||0,...(week.rounds||[]).map(round=>Number(round.scheduledAt)||0));
     return ends>0&&ends*1000+7200000>=now;
   })||(showLatestIfPast?weeks.at(-1):null);
+}
+
+const calendarRequests = new Map();
+async function fetchCalendarUpdate(key) {
+  try {
+    const response = await fetch('/api/league/approved?competition=' + key, {cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if (!response.ok) return false;
+    const season = await response.json();
+    if (!season.calendarRevision || season.calendarRevision <= (leagueSeasons[key]?.calendarRevision || 0) || !Array.isArray(season.weeks)) return false;
+    leagueSeasons[key] = season;
+    return true;
+  } catch { return false; }
+}
+async function refreshMatchdayCalendar(path, params) {
+  if (params.get('season') === '1') return;
+  const division = path === '/schedules' ? params.get('type') || '6v6' :
+    path.startsWith('/competitions/') ? path.split('/').at(-1) : params.get('division') || '6v6';
+  const keys = path === '/' || path === '/totw' || path === '/tots' ? ['s2-6v6', 's2-10v10'] :
+    (path === '/schedules' || path.startsWith('/competitions/') || path.startsWith('/clubs/')) && ['6v6', '10v10'].includes(division) ? ['s2-' + division] : [];
+  const url = location.pathname + location.search;
+  const updates = await Promise.all(keys.map(key => {
+    if (!calendarRequests.has(key)) calendarRequests.set(key, fetchCalendarUpdate(key).finally(() => calendarRequests.delete(key)));
+    return calendarRequests.get(key);
+  }));
+  if (updates.some(Boolean) && url === location.pathname + location.search) render(false);
 }
 
 function scheduleMatchState(match,season,now=Date.now()){
@@ -368,7 +393,8 @@ function schedulesPage(params) {
     });
     const byeTable=byes.map(bye=>'<tr class="schedule-bye"><td><strong>Round '+bye.round+'</strong><br><small>'+escapeHtml(bye.date)+'</small></td><td>'+clubLink(bye.team)+'</td><td>BYE</td><td>No match this round</td></tr>').join('');
     const byeCards=byes.map(bye=>'<article class="mobile-fixture schedule-bye"><header><strong>Round '+bye.round+'</strong><span>'+escapeHtml(bye.date)+'</span></header><div>'+clubLink(bye.team)+'</div><p>BYE · No match this round</p></article>').join('');
-    return '<details class="schedule-week" id="matchday-'+week.week+'" '+(opened?'open':'')+'><summary class="schedule-week-head"><span class="section-kicker">Matchday</span><h2 id="matchday-title-'+week.week+'">Matchday '+week.week+'</h2><p>'+escapeHtml(week.rounds?.map(r=>'Round '+r.round+' · '+(week.datePending?week.date:window.UFLTime?.format(r.scheduledAt*1000)||r.date)).join(' / ')||week.date)+'</p><small class="schedule-day-counts">'+complete+' final · '+missing+' missing · '+upcoming+' upcoming'+(byes.length?' · '+byes.length+' BYEs':'')+'</small></summary>'+(rows.length||byes.length?'<div class="schedule-desktop-table table-wrap"><table><caption class="sr-only">Matchday '+week.week+' fixtures and results</caption><thead><tr><th>Round / kickoff</th><th>Home</th><th>Away</th><th>Result</th></tr></thead><tbody>'+rows.map(r=>r.table).join('')+byeTable+'</tbody></table></div><div class="schedule-mobile-matches">'+rows.map(r=>r.card).join('')+byeCards+'</div>':'<p class="matchday-empty">No fixtures for this team on this matchday. Try another matchday or select All teams.</p>')+'</details>';
+    const changeNote=week.calendarOverride&&week.scheduleReason?'<p class="sync-note">'+escapeHtml(week.scheduleReason)+'</p>':'';
+    return '<details class="schedule-week" id="matchday-'+week.week+'" '+(opened?'open':'')+'><summary class="schedule-week-head"><span class="section-kicker">Matchday</span><h2 id="matchday-title-'+week.week+'">Matchday '+week.week+'</h2><p>'+escapeHtml(week.rounds?.map(r=>'Round '+r.round+' · '+(week.datePending?week.date:window.UFLTime?.format(r.scheduledAt*1000)||r.date)).join(' / ')||week.date)+'</p><small class="schedule-day-counts">'+complete+' final · '+missing+' missing · '+upcoming+' upcoming'+(byes.length?' · '+byes.length+' BYEs':'')+'</small></summary>'+changeNote+(rows.length||byes.length?'<div class="schedule-desktop-table table-wrap"><table><caption class="sr-only">Matchday '+week.week+' fixtures and results</caption><thead><tr><th>Round / kickoff</th><th>Home</th><th>Away</th><th>Result</th></tr></thead><tbody>'+rows.map(r=>r.table).join('')+byeTable+'</tbody></table></div><div class="schedule-mobile-matches">'+rows.map(r=>r.card).join('')+byeCards+'</div>':'<p class="matchday-empty">No fixtures for this team on this matchday. Try another matchday or select All teams.</p>')+'</details>';
   }).join('');
   const unavailable=selectedSeason.archived&&!selectedSeason.divisions[type];
   const empty=emptyState(unavailable?type+' was not contested in '+selectedSeason.label:'No published fixtures yet',unavailable?'There is no official schedule for this division and season.':'Fixtures will appear as Virtual Arena publishes them.');
@@ -1261,7 +1287,7 @@ async function hydrateAccount() {
   document.querySelector('#refresh-admin-chat')?.addEventListener('click',hydrateAccount);
 }
 
-function render() {
+function render(refreshCalendar=true) {
   // Keep the viewport steady while replacing route content. The old DOM can
   // temporarily shorten the page, so capture the position before changing it.
   const scrollPosition = { left: window.scrollX, top: window.scrollY };
@@ -1271,6 +1297,7 @@ function render() {
     path = '/wheel/aggregate-byot';
   }
   const params = new URLSearchParams(window.location.search);
+  if(refreshCalendar)refreshMatchdayCalendar(path,params);
   document.body.classList.toggle('matchday-route',path==='/schedules'&&['6v6','10v10'].includes(params.get('type')));
   document.body.classList.toggle('aggregate-embed', path === '/wheel/aggregate-byot' && params.get('embed') === '1');
   const main = document.querySelector('main');
@@ -1350,6 +1377,9 @@ function render() {
 }
 
 window.addEventListener?.('ufl-timezone-change',()=>{if(location.pathname==='/'||location.pathname==='/schedules'||location.pathname.startsWith('/competitions/'))render();});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)refreshMatchdayCalendar(location.pathname.replace(/\/$/,'')||'/',new URLSearchParams(location.search));
+});
 
 function randomLocation() { return locations[Math.floor(Math.random() * locations.length)]; }
 function setLocation() {

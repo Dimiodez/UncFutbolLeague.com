@@ -35,7 +35,7 @@ test('approved public feed validates source identity, keeps round-two metadata a
  const season=await loadApprovedSeason(env,'s2-6v6');assert.equal(season.weeks[0].matches[0].length,7);assert.deepEqual(season.standings,body.standings);assert(!JSON.stringify(season).includes('PRIVATE'));
  for(const key of ['https://evil.test','s1-6v6','__proto__'])assert.equal((await approvedResultsApi(new Request('https://site.test/api/league/approved?competition='+encodeURIComponent(key)),env)).status,400);
  assert.equal((await approvedResultsApi(new Request('https://site.test/api/league/approved?competition=s2-6v6',{method:'POST'}),env)).status,405);
- const r=await approvedResultsApi(new Request('https://site.test/api/league/approved?competition=s2-6v6'),env);assert.equal(r.status,200);assert.equal((await r.json()).publication.source,'published-va');assert.match(r.headers.get('cache-control'),/max-age=30/);
+ const r=await approvedResultsApi(new Request('https://site.test/api/league/approved?competition=s2-6v6'),env);assert.equal(r.status,200);assert.equal((await r.json()).publication.source,'published-va');assert.match(r.headers.get('cache-control'),/must-revalidate/);
  assert.throws(()=>validateApprovedSeason({...body,seasonId:5},'s2-6v6'),/identity/);const duplicate=structuredClone(body);duplicate.weeks[0].matches.push(duplicate.weeks[0].matches[0]);assert.throws(()=>validateApprovedSeason(duplicate,'s2-6v6'),/fixture/);
 });
 test('public outage fails visibly without returning a successful empty competition',async()=>{

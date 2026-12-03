@@ -7,12 +7,15 @@ import {previewAwardsApi} from '../../../league-suite-runtime/functions/_lib/pre
 import {previewTeamHubApi} from '../../../league-suite-runtime/functions/_lib/preview-team-hub.js';
 import {leagueCentreApi} from '../../_lib/league-centre.js';
 import {matchdayControlApi} from '../../_lib/matchday-control.js';
+import {matchdayCalendarApi} from '../../_lib/matchday-calendar.js';
+import {loadApprovedSeason} from '../../_lib/approved-results.js';
 import {internationalTeamLinksApi} from '../../_lib/international-team-links.js';
 import {internationalTrackerApi} from '../../_lib/international-tracker.js';
 export async function onRequest({request,env}){
  const url=new URL(request.url),path=url.pathname.replace('/api/league-suite/','');
  if(path==='access')return suiteAccessApi(request,env);
  const access=await suiteAccess(request,env);if(!access.allowed)return suiteDenied(access);
+ if(path==='matchday-calendar')return privateSuiteResponse(await matchdayCalendarApi(request,{...env,SUITE_ACTOR:access.user},(scoped,key)=>loadApprovedSeason(scoped,key,{applyCalendar:false})));
  if(path==='international-setup')return privateSuiteResponse(await internationalTeamLinksApi(request,{...env,SUITE_ACTOR:access.user}));
  if(path==='international-tracker')return privateSuiteResponse(await internationalTrackerApi(request,{...env,SUITE_ACTOR:access.user}));
  if(!env.LEAGUE_SUITE_DB)return new Response('Suite test storage unavailable',{status:503});

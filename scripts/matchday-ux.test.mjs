@@ -50,7 +50,7 @@ test('priority UX resources are published and preserve security boundaries',()=>
 
 test('Pick’ems has a compact matchday selector and visible deadline and progress near the ballot',()=>{
  const app=read('pickems-app/app.js'),html=read('pickems-app/index.html');
- assert.match(app,/id="pickem-matchday"/);assert.match(app,/Date\.now\(\)>=week\.scheduledAt/);
+ assert.match(app,/id="pickem-matchday"/);assert.match(app,/Date\.now\(\)>=\(week\.pickemLocksAt\?\?week\.scheduledAt\)/);
  assert.ok(html.indexOf('id="ballot-deadline"')<html.indexOf('id="simple-fixtures"'));
  assert.ok(html.indexOf('id="progress-top"')<html.indexOf('id="simple-fixtures"'));
  assert.match(app,/rememberDraft\(\);window\.top\.location\.assign\(loginDestination\(\)\)/);
