@@ -51,7 +51,7 @@ export function importVaSchedule(draft,props,{now=Date.now()}={}){
  for(const old of draft.fixtures||[])if(accepted.has(old.id)&&!usedOld.has(old.id))throw Error('VA calendar would remove an accepted fixture; keeping the saved schedule.');
  fixtures.sort((a,b)=>a.startsAt-b.startsAt||a.id.localeCompare(b.id));
  const calendarDates=[...new Set(fixtures.map(f=>f.date))].sort();for(const f of fixtures)f.week=calendarDates.indexOf(f.date)+1;
- const vaSchedule={version:1,...source,source:`https://ufl.virtualarena.app/competitions/${source.competitionId}/seasons/${source.seasonId}/matches`,checkedAt:new Date(now).toISOString(),fixtures};
+ const vaSchedule={version:1,...source,source:`https://ufl.virtualarena.app/competitions/${source.competitionId}/seasons/${source.seasonId}/matches`,checkedAt:new Date(now).toISOString(),fixtures,...(settings.vaSchedule?.uflKickoffs?{uflKickoffs:settings.vaSchedule.uflKickoffs}:{})};
  const updated={...draft,settings:{...settings,vaSchedule,collectionEnabled:true,scoringMode:'standard'}};
  return {...updated,...buildVaSchedule(updated.settings),acceptedResults:draft.acceptedResults||[],pendingResults:draft.pendingResults||[]};
 }
@@ -64,11 +64,14 @@ export function buildVaSchedule(settings){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(replacement.from)||!/^\d+$/.test(replacement.previousId)||typeof replacement.name!=='string'||replacement.name.length>80)throw Error('Invalid EA club replacement.');
   return date<replacement.from?{...team,eaClubId:replacement.previousId}:{...team,name:replacement.name,eaClubId:team.eaClubId===replacement.previousId?'':team.eaClubId};
  };
- const fixtures=calendar.fixtures.map(f=>{
+ const fixtures=calendar.fixtures.map(savedFixture=>{
+  const override=calendar.uflKickoffs?.[savedFixture.vaMatchId];
+  const f=Number.isSafeInteger(override)?{...savedFixture,startsAt:override,date:localDate(override,settings.timeZone)}:savedFixture;
+  const datePending=override===null;
   const home=fixtureTeam(teams.get(f.homeId),f.date),away=fixtureTeam(teams.get(f.awayId),f.date);
   if(!home||!away||home.id===away.id||typeof f.id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(f.id)||ids.has(f.id)||!/^\d+$/.test(f.vaMatchId)||vaIds.has(f.vaMatchId)||!Number.isSafeInteger(f.startsAt)||localDate(f.startsAt,settings.timeZone)!==f.date||!Number.isInteger(f.round)||f.round<1||!Number.isInteger(f.week)||f.week<1)throw Error('Invalid saved VA fixture.');
-  ids.add(f.id);vaIds.add(f.vaMatchId);for(const team of [home,away]){const key=`${f.startsAt}:${team.id}`;if(slots.has(key))throw Error('Team appears twice at one kickoff.');slots.add(key);}
-  return {...f,home,away,status:'scheduled'};
+  ids.add(f.id);vaIds.add(f.vaMatchId);if(!datePending)for(const team of [home,away]){const key=`${f.startsAt}:${team.id}`;if(slots.has(key))throw Error('Team appears twice at one kickoff.');slots.add(key);}
+  return {...f,home,away,status:'scheduled',...(datePending?{datePending:true}:{})};
  }).sort((a,b)=>a.startsAt-b.startsAt||a.id.localeCompare(b.id));
  const dates=[...new Set(fixtures.map(f=>f.date))].sort(),nights=dates.map((date,i)=>{const games=fixtures.filter(f=>f.date===date);return {week:i+1,date,fixtures:games,byes:settings.teams.filter(t=>!games.some(f=>f.home.id===t.id||f.away.id===t.id))};});
  return {settings,registrationOpen:false,scheduleGenerated:true,fixtures,nights,skippedDates:[],warnings:['EA-only test results. Full VA fixture calendar saved; scores and player stats are not imported from VA. Calendar refreshes automatically; accepted results and corrections remain protected.']};
