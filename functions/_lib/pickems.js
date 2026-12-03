@@ -28,7 +28,7 @@ export async function syncPickemMatchesFromAsset(request, env, competition) {
     id: Number(id),
     week: Number(week.week),
     // One complete matchday ballot locks at the first round, including round two.
-    scheduledAt: week.datePending || !(Number(week.scheduledAt)>0) ? null : Number(week.scheduledAt),
+    scheduledAt: week.datePending || !(Number(week.scheduledAt)>0) ? null : Number(week.pickemLocksAt ?? week.scheduledAt),
     datePending: week.datePending === true || !(Number(week.scheduledAt)>0),
     home,
     away,

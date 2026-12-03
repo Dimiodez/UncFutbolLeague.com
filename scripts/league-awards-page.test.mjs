@@ -20,6 +20,14 @@ test('two raw rounds on one date merge; next date is a new gameweek regardless o
  const days=gameweeks({weeks:[{week:1,scheduledAt:1792116000,matches:[[1,'a','b',null,null,1792116000,1]]},{week:2,scheduledAt:1792117800,matches:[[2,'c','d',null,null,1792117800,2]]},{week:3,scheduledAt:1792548000,matches:[[3,'a','d',null,null,1792548000,3]]}]});
  assert.equal(days.length,2);assert.equal(days[0].fixtureCount,2);assert.equal(days[0].roundCount,2);assert.equal(days[1].number,2);
 });
+test('official matchdays sharing a night remain separate gameweeks for awards',()=>{
+ const season=structuredClone(seasons['s2-6v6']);
+ season.weeks[8].scheduledAt=season.weeks[7].scheduledAt+3600;
+ const days=gameweeks(season);
+ assert.equal(days.length,9);
+ assert.equal(days[7].date,days[8].date);
+ assert.deepEqual(Array.from(days.slice(-2),day=>[day.number,day.fixtureCount]),[[8,10],[9,10]]);
+});
 test('public landing has same-gameweek divisions, no draft data or publication controls',()=>{
  const html=page(new URLSearchParams('season=2&week=2'));
  assert.match(html,/Gameweek 2/);assert.match(html,/6v6 · Season 2/);assert.match(html,/10v10 · Season 2/);assert.equal((html.match(/Not announced yet/g)||[]).length,2);

@@ -1,5 +1,6 @@
 import {internationalData} from './internationals.js';
 import {internationalPickemSeason} from './international-pickems.js';
+import {applyMatchdayCalendar,readMatchdayCalendar} from './matchday-calendar.js';
 
 export const APPROVED_COMPETITIONS={
  's2-6v6':{name:'UFL 6v6',division:'6v6',competitionId:1,seasonId:2,leagueId:'ufl-6v6-20261015',url:'/schedules?season=2&type=6v6'},
@@ -17,7 +18,7 @@ export function validateApprovedSeason(value,key){
  for(const r of value.standings)if(!Array.isArray(r)||r.length!==9||!Object.hasOwn(value.teams,r[0])||r.slice(1).some(n=>!Number.isFinite(n)))throw Error('Invalid published standings.');
  return value;
 }
-export async function loadApprovedSeason(env,key){
+export async function loadApprovedSeason(env,key,{applyCalendar=true}={}){
  const config=APPROVED_COMPETITIONS[key];if(!config)throw Error('Unknown competition.');
  if(key==='s1-internationals'){
   const data=await internationalData({...env,DB:env.PUBLIC_DB||env.DB});
@@ -34,10 +35,11 @@ export async function loadApprovedSeason(env,key){
  if(!r.ok||!(r.headers.get('content-type')||'').includes('application/json'))throw Error('Published league snapshot is unavailable.');
  const value=validateApprovedSeason(await r.json(),key);
  const fields=['key','division','uflSeason','game','status','competitionId','seasonId','seriesSource','source','standingsSource','teamsSource','statsSource','statsFetchedAt','statsStatus','syncedAt','teams','teamDetails','standings','weeks','scheduleFormat','leaderboards','resultOverrides','ownerOverridesAffectStandings'];
- return {...Object.fromEntries(fields.filter(k=>value[k]!==undefined).map(k=>[k,value[k]])),schemaVersion:1,publication:{source:'published-va',url:config.url}};
+ const season = {...Object.fromEntries(fields.filter(k=>value[k]!==undefined).map(k=>[k,value[k]])),schemaVersion:1,publication:{source:'published-va',url:config.url}};
+ return applyCalendar ? applyMatchdayCalendar(season,await readMatchdayCalendar(env.PUBLIC_DB||env.DB,key)) : season;
 }
 export async function approvedResultsApi(request,env){
- const headers={'cache-control':'public, max-age=30, s-maxage=30','content-type':'application/json; charset=utf-8'};
+ const headers={'cache-control':'no-cache, max-age=0, must-revalidate','content-type':'application/json; charset=utf-8'};
  if(!['GET','HEAD'].includes(request.method))return Response.json({error:'Read-only feed.'},{status:405,headers:{'cache-control':'no-store',allow:'GET, HEAD'}});
  const key=new URL(request.url).searchParams.get('competition');if(!Object.hasOwn(APPROVED_COMPETITIONS,key))return Response.json({error:'Choose a supported competition.'},{status:400,headers:{'cache-control':'no-store'}});
  try{const season=await loadApprovedSeason(env,key);return new Response(request.method==='HEAD'?null:JSON.stringify(season),{headers});}catch{return Response.json({error:'Approved results are temporarily unavailable. Saved scores have not been changed.'},{status:503,headers:{'cache-control':'no-store'}});}

@@ -7,16 +7,17 @@
   '10v10':'https://ufl.virtualarena.app/competitions/3/seasons/5/squads'
  })});
  function gameweeks(season){
-  const days=new Map();
+  const days=new Map(), numbered=season?.scheduleFormat==='matchdays-v1';
   for(const week of season?.weeks||[]){
    const stamp=Number(week.scheduledAt||week.matches?.find(m=>m[5])?.[5]);
    const date=stamp?new Intl.DateTimeFormat('en-CA',{timeZone:season.timeZone||'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(stamp*1000):`week-${week.week}`;
-   if(!days.has(date))days.set(date,{date,stamp,label:week.date||'',matches:new Map(),rounds:new Set()});
-   const day=days.get(date);
+   const key=numbered?week.week:date;
+   if(!days.has(key))days.set(key,{date,stamp,number:week.week,label:week.date||'',matches:new Map(),rounds:new Set()});
+   const day=days.get(key);
    for(const match of week.matches||[])day.matches.set(String(match[0]),match);
    for(const round of week.rounds||[])day.rounds.add(round.round);
   }
-  return [...days.values()].sort((a,b)=>(a.stamp||Infinity)-(b.stamp||Infinity)).map((day,index)=>({...day,number:index+1,fixtureCount:day.matches.size,roundCount:day.rounds.size||new Set([...day.matches.values()].map(m=>m[6]).filter(Boolean)).size}));
+  return [...days.values()].sort((a,b)=>numbered?a.number-b.number:(a.stamp||Infinity)-(b.stamp||Infinity)).map((day,index)=>({...day,number:numbered?day.number:index+1,fixtureCount:day.matches.size,roundCount:day.rounds.size||new Set([...day.matches.values()].map(m=>m[6]).filter(Boolean)).size}));
  }
  // This catalog stays empty until approved official awards are supplied.
  // Future shared publishing must supply public records, not private draft state.

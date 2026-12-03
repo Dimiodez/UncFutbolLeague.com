@@ -1,5 +1,7 @@
 import {installWorkshopBrand} from './league-workshop-brand.js';
+import {mountMatchdayCalendar} from './matchday-calendar.js?v=20261202-reschedule';
 installWorkshopBrand();
+mountMatchdayCalendar(document.querySelector('.mc-page > header'));
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),time=s=>s?(window.UFLTime?.format?.(Date.parse(s))||new Date(s).toLocaleString()):'Not recorded';
 const names={scheduled:'Scheduled',awaiting:'Awaiting EA',collected:'Collected',review:'Needs review',accepted:'Accepted · unpublished',published:'Published',difference:'Score difference',mapping:'Check mapping'};
 const params=new URLSearchParams(location.search),state={leagues:[],id:params.get('league'),date:params.get('date'),status:params.get('status')||'',search:params.get('q')||'',loading:false,lastLoaded:null};
