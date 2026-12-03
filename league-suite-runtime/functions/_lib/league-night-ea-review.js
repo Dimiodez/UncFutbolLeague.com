@@ -2,7 +2,7 @@ import {fixtureCandidates,zonedTimestamp} from '../../league-engine.js';
 import {collectionWindow} from '../../league-collection-window.js';
 import {fixtureResultFromEA,standardTrial} from '../../league-results.js';
 import {needsResultReview,correctFixture} from '../../league-result-corrections.js';
-import {archiveMatches,preferredMatch} from './ea-match-archive.js';
+import {archiveMatches,preferredMatch,eaPayloadHash} from './ea-match-archive.js';
 import {readCollectedMatchType} from './ea-hosted-feed.js';
 import {readMatchType} from './ea-match-feed.js';
 
@@ -26,7 +26,7 @@ function belongsToNight(game, fixture, window) {
     Number.isFinite(played) && played >= window.from && played <= window.to;
 }
 
-export function leagueNightCandidates(draft, fixture, games) {
+export function leagueNightCandidates(draft, fixture, games, {preferredHashes=new Map(),observations=[]}={}) {
   const night = reviewWindow(draft, fixture);
   const used = new Map((draft.acceptedResults || []).map(result => [String(result.matchId),result.fixtureId]));
   const unique = new Map();
@@ -35,14 +35,22 @@ export function leagueNightCandidates(draft, fixture, games) {
     const id = String(game.matchId ?? game.id);
     unique.set(id, preferredMatch(unique.get(id), game));
   }
-  const normal = new Set(fixtureCandidates(fixture, [...unique.values()], {timeZone:draft.settings.timeZone}).candidates.map(game => String(game.matchId ?? game.id)));
   const canDraw = standardTrial(draft);
-  const candidates = [];
-  for (const game of unique.values()) {
+  const candidates = [],seen = new Set();
+  const gamesToReview = [...Array.from(unique,([id,game])=>({game,hash:preferredHashes.get(id)})),...observations];
+  for (const {game,hash,observedAt} of gamesToReview) {
+    if(!belongsToNight(game,fixture,night))continue;
     try {
       const result = fixtureResultFromEA(fixture, game, canDraw ? 'standard' : 'regular', canDraw);
+      const flagged=needsResultReview(game);
+      const appearances=[...result.appearances].sort((a,b)=>(a.teamId+'/'+a.playerId).localeCompare(b.teamId+'/'+b.playerId));
+      const signature=JSON.stringify([result.matchId,result.timestamp,result.homeScore,result.awayScore,flagged,appearances]);
+      if(seen.has(signature))continue;
+      seen.add(signature);
       const usedBy = used.get(result.matchId) || null;
-      candidates.push({...result, usedBy, outsideKickoff:!normal.has(result.matchId), flagged:needsResultReview(game)});
+      const playerCounts=[fixture.home,fixture.away].map(team=>appearances.filter(player=>player.teamId===team.id).length);
+      const outsideKickoff=!fixtureCandidates(fixture,[game],{timeZone:draft.settings.timeZone}).candidates.length;
+      candidates.push({...result,reviewKey:hash?`${result.matchId}:${hash}`:result.matchId,observedAt:observedAt||null,playerCounts,usedBy,outsideKickoff,flagged});
     } catch { /* Incomplete EA scores cannot fill a review ballot. */ }
   }
   return candidates.sort((a,b) => a.timestamp - b.timestamp || a.matchId.localeCompare(b.matchId));
@@ -66,18 +74,27 @@ export async function readLeagueNightGames(env, leagueId, draft, fixture, {refre
     const archived = await readLeagueNightGames(env,leagueId,draft,fixture);
     return {...archived, feedsChecked:feeds.filter(feed => feed.available).length};
   }
-  const rows = await env.DB.prepare(`SELECT game_json FROM preview_ea_match_archive WHERE league_id=?
+  const rows = await env.DB.prepare(`SELECT match_id,game_json FROM preview_ea_match_archive WHERE league_id=?
     AND json_type(game_json,?) IS NOT NULL AND json_type(game_json,?) IS NOT NULL
     AND CAST(json_extract(game_json,'$.timestamp') AS INTEGER) BETWEEN ? AND ?`)
     .bind(leagueId,'$.clubs."'+home+'"','$.clubs."'+away+'"',Math.floor(window.from/1000),Math.floor(window.to/1000)).all();
-  return {candidates:leagueNightCandidates(draft,fixture,rows.results.map(row => JSON.parse(row.game_json)))};
+  const games=rows.results.map(row=>JSON.parse(row.game_json));
+  if(!games.length)return {candidates:[]};
+  const ids=rows.results.map(row=>row.match_id);
+  const batches=[];
+  for(let i=0;i<ids.length;i+=70)batches.push(ids.slice(i,i+70));
+  const results=await Promise.all(batches.map(batch=>env.DB.prepare(`SELECT payload_hash,observed_at,game_json FROM preview_ea_match_observations
+    WHERE league_id=? AND match_id IN (${batch.map(()=>'?').join(',')}) ORDER BY observed_at DESC`).bind(leagueId,...batch).all()));
+  const observations=results.flatMap(result=>result.results.map(row=>({game:JSON.parse(row.game_json),hash:row.payload_hash,observedAt:row.observed_at})));
+  const preferredHashes=new Map(await Promise.all(games.map(async game=>[String(game.matchId??game.id),await eaPayloadHash(game)])));
+  return {candidates:leagueNightCandidates(draft,fixture,games,{preferredHashes,observations})};
 }
 
 export function acceptLeagueNightCandidate(draft, fixture, candidates, matchId, values, options) {
   if ((draft.acceptedResults || []).some(result => result.fixtureId === fixture.id)) throw Error('This fixture already has an accepted result. Refresh before reviewing.');
-  const selected = candidates.find(candidate => candidate.matchId === String(matchId));
+  const selected = candidates.find(candidate => candidate.matchId === String(matchId) && (!options?.reviewKey || candidate.reviewKey === options.reviewKey));
   if (!selected || selected.usedBy) throw Error('This EA record is unavailable or already assigned to a fixture. Refresh the review list.');
-  const {usedBy,outsideKickoff,flagged,...candidate} = selected;
+  const {usedBy,outsideKickoff,flagged,reviewKey,observedAt,playerCounts,...candidate} = selected;
   const corrected = correctFixture({...draft,acceptedResults:[...(draft.acceptedResults || []),candidate]},fixture.id,values,options);
   return {...corrected,pendingResults:(draft.pendingResults || []).filter(result => result.fixtureId !== fixture.id)};
 }

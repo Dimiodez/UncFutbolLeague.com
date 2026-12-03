@@ -24,13 +24,18 @@ export function preferredMatch(previous,incoming){
  return next.players>=old.players&&next.ratings>=old.ratings&&next.fields>=old.fields?incoming:previous;
 }
 function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value;}
+export async function eaPayloadHash(game){
+ const {timeAgo,...stable}=game;
+ const bytes=new TextEncoder().encode(JSON.stringify(canonical(stable)));
+ return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
 export async function archiveMatches(db,leagueId,games,{now=new Date().toISOString()}={}){
  const existing=await db.prepare('SELECT match_id,game_json FROM preview_ea_match_archive WHERE league_id=?').bind(leagueId).all();
  const current=new Map(existing.results.map(r=>[String(r.match_id),JSON.parse(r.game_json)])),statements=[];
  async function observation(game){
   const matchId=identity(game);if(!matchId)throw Error('Missing EA match identity.');
   // Ignore the changing relative time label when identifying repeated payloads.
-  const {timeAgo,...stable}=game,bytes=new TextEncoder().encode(JSON.stringify(canonical(stable))),hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const hash=await eaPayloadHash(game);
   statements.push(db.prepare('INSERT OR IGNORE INTO preview_ea_match_observations(league_id,match_id,payload_hash,game_json,observed_at) VALUES(?,?,?,?,?)').bind(leagueId,matchId,hash,JSON.stringify(game),now));
  }
  const touched=new Set();

@@ -1,5 +1,6 @@
 import {buildLeagueSchedule} from '../../league-engine.js';
 import {collectionWindow} from '../../league-collection-window.js';
+import {LEGACY_EA_RECHECK_REASON} from '../../league-collection-policy.js';
 import {readMatchType} from './ea-match-feed.js';
 const MAX_AGE=15*60000;
 const scheduleCaches=new WeakMap();
@@ -8,8 +9,9 @@ export async function hostedFetchPlan(db,now=Date.now()){
  // to cross the Worker boundary just to authorize a club feed.
  const rows=await db.prepare(`SELECT id,json_extract(draft_json,'$.settings') AS settings_json,
   (SELECT json_group_array(json_extract(value,'$.fixtureId')) FROM json_each(draft_json,'$.acceptedResults')) AS accepted_json,
-  (SELECT json_group_array(json_extract(value,'$.fixtureId')) FROM json_each(draft_json,'$.pendingResults') WHERE json_type(value,'$.staffReviewRequired')='true') AS held_json
-  FROM preview_league_results WHERE enabled=1`).all(),clubs=new Set();
+  (SELECT json_group_array(json_extract(value,'$.fixtureId')) FROM json_each(draft_json,'$.pendingResults') WHERE json_type(value,'$.staffReviewRequired')='true'
+  AND COALESCE(json_type(value,'$.eaRecheck'),'false')!='true' AND COALESCE(json_extract(value,'$.reason'),'')!=?) AS held_json
+  FROM preview_league_results WHERE enabled=1`).bind(LEGACY_EA_RECHECK_REASON).all(),clubs=new Set();
  let schedules=scheduleCaches.get(db);if(!schedules){schedules=new Map();scheduleCaches.set(db,schedules);}
  const enabled=new Set(rows.results.map(row=>row.id));for(const id of schedules.keys())if(!enabled.has(id))schedules.delete(id);
  for(const row of rows.results){

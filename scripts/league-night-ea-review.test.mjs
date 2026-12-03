@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {acceptLeagueNightCandidate,leagueNightCandidates,readLeagueNightGames} from '../league-suite-runtime/functions/_lib/league-night-ea-review.js';
 import {fixtureCandidates} from '../league-suite-runtime/league-engine.js';
+import {collectionClubBatch,collectionPlan,LEGACY_EA_RECHECK_REASON} from '../league-suite-runtime/league-collection-policy.js';
 
 const fixture={id:'f1',date:'2026-12-03',startsAt:Date.parse('2026-12-04T04:00:00Z'),home:{id:'home',name:'Home',eaClubId:'20'},away:{id:'away',name:'Away',eaClubId:'33'}};
 const draft={fixtures:[fixture,{...fixture,id:'f2',startsAt:Date.parse('2026-12-04T04:30:00Z')}],settings:{timeZone:'America/New_York',collectionEnabled:true,scoringMode:'standard'},acceptedResults:[{fixtureId:'f2',matchId:'4'}],pendingResults:[{fixtureId:'f1'}]};
@@ -42,4 +43,31 @@ test('manual check reads both registered club IDs and preserves matching records
   const later=await readLeagueNightGames({DB},'test',draft,fixture,{refresh:true,readFeed:async()=>({available:false,matches:[]})});
   assert.equal(later.feedsChecked,0);
   assert.deepEqual(later.candidates,result.candidates);
+});
+
+test('different EA responses for one match ID can be selected separately, but repeated payloads appear once',()=>{
+  const corrupt=game('9','2026-12-04T04:17:00Z');
+  corrupt.clubs['20'].goals='0';corrupt.clubs['33'].goals='3';
+  const corrected=structuredClone(corrupt);corrected.clubs['33'].goals='0';
+  const candidates=leagueNightCandidates(draft,fixture,[corrupt],{preferredHashes:new Map([['9','first']]),observations:[
+    {game:structuredClone(corrupt),hash:'repeated',observedAt:'2026-12-04T04:22:00Z'},
+    {game:corrected,hash:'second',observedAt:'2026-12-04T04:25:00Z'},
+  ]});
+  assert.deepEqual(candidates.map(c=>[c.matchId,c.reviewKey,c.homeScore,c.awayScore]),[['9','9:first',0,3],['9','9:second',0,0]]);
+  const values={homeScore:0,awayScore:0,reason:'Verified regulation score'};
+  const next=acceptLeagueNightCandidate(draft,fixture,candidates,'9',values,{reviewKey:'9:second'});
+  assert.equal(next.acceptedResults.at(-1).eaOriginal.awayScore,0);
+  assert.throws(()=>acceptLeagueNightCandidate(draft,fixture,candidates,'9',values,{reviewKey:'9:unknown'}),/unavailable/);
+});
+
+test('a suspicious EA result held by staff still receives a bounded recheck from both registered IDs',()=>{
+  const night={...draft,pendingResults:[{fixtureId:'f1',staffReviewRequired:true,reason:LEGACY_EA_RECHECK_REASON}]};
+  const now=fixture.startsAt+6*3600000;
+  const plan=collectionPlan(night,{},now);
+  assert.equal(plan.mode,'catchup');
+  assert.deepEqual(collectionClubBatch(night,plan.fixtures,plan.mode,now),['20','33']);
+  assert.equal(collectionPlan(night,{lastCatchupCheck:new Date(now-60000).toISOString()},now).mode,'idle');
+  assert.equal(collectionPlan(night,{},now+7*86400000).mode,'idle');
+  const manuallyHeld={...draft,pendingResults:[{fixtureId:'f1',staffReviewRequired:true,reason:'Staff is investigating an unrelated dispute.'}]};
+  assert.equal(collectionPlan(manuallyHeld,{},now).mode,'idle');
 });

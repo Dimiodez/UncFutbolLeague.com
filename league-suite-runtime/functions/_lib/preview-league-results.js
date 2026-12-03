@@ -51,7 +51,7 @@ export async function previewLeagueResultsApi(request,env){
   let corrected;
   if(payload.operation==='accept-night'){
    const {candidates}=await readLeagueNightGames(env,id,draft,fixture);
-   corrected=acceptLeagueNightCandidate(draft,fixture,candidates,payload.matchId,payload.values,options);
+   corrected=acceptLeagueNightCandidate(draft,fixture,candidates,payload.matchId,payload.values,{...options,reviewKey:payload.reviewKey});
   }else if(payload.operation==='accept-pending'){
    corrected=acceptPendingResult(draft,payload.fixtureId,payload.matchId,payload.values,options);
   }else corrected=correctFixture(draft,payload.fixtureId,payload.values,options);

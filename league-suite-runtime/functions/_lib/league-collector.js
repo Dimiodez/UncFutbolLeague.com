@@ -3,7 +3,7 @@ import {importAutomaticTrial} from '../../league-ea-auto.js';
 import {MATCH_TYPES} from './ea-match-feed.js';
 import {readCollectedMatchType} from './ea-hosted-feed.js';
 import {collectionWindow} from '../../league-collection-window.js';
-import {collectionPlan} from '../../league-collection-policy.js';
+import {collectionClubBatch,collectionPlan} from '../../league-collection-policy.js';
 import {stagePendingResults} from '../../league-pending-results.js';
 import {VA_TEST_SOURCES,fetchVaSchedule,importVaSchedule} from '../../league-va-schedule.js';
 import {archiveMatches} from './ea-match-archive.js';
@@ -24,7 +24,7 @@ export async function collectLeagues(env,{now=Date.now(),readFeed,readCalendar=f
     catch(error){calendarWarning=`Calendar refresh failed; using saved fixtures: ${error.message}`;}
    }
    const plan=collectionPlan(draft,previous,now),due=plan.fixtures;mode=plan.mode;
-   const ids=[...new Set(due.flatMap(f=>[f.home.eaClubId,f.away.eaClubId]).filter(Boolean))],size=mode==='catchup'?10:6,offset=ids.length?(Math.floor(now/300000)*size)%ids.length:0,batchIds=[...ids.slice(offset),...ids.slice(0,offset)].slice(0,size);
+   const batchIds=collectionClubBatch(draft,due,mode,now);
    for(const id of batchIds){const fetched=await Promise.all(MATCH_TYPES.map(([type,ea])=>pullFeed(id,type,ea)));for(const feed of fetched){games.push(...feed.matches);feeds.push({clubId:String(id),type:feed.type,available:feed.available,source:feed.source||null,matches:feed.matches.length,attempts:feed.attempts||[],fetchedAt:feed.fetchedAt||checkedAt});if(!feed.available)notes.push(`${id} ${feed.type}: ${feed.attempts.join('; ')}`);}}
    const failures=feeds.filter(f=>f.type==='friendly'&&!f.available),successful=batchIds.length>0&&!failures.length;
    const matching=games.filter(g=>draft.fixtures.some(f=>Object.keys(g.clubs||{}).includes(String(f.home.eaClubId))&&Object.keys(g.clubs||{}).includes(String(f.away.eaClubId))));
