@@ -2201,8 +2201,8 @@ window.UFL_SEASONS = {
       },
       {
         "week": 6,
-        "date": "Thu 26 Nov, 9:00 PM EST",
-        "scheduledAt": 1795744800,
+        "date": "Thu, Dec 3, 9:00 PM EST",
+        "scheduledAt": 1796349600,
         "matches": [
           [
             152,
@@ -2210,7 +2210,7 @@ window.UFL_SEASONS = {
             "TLC",
             null,
             null,
-            1795744800,
+            1796349600,
             11
           ],
           [
@@ -2219,7 +2219,7 @@ window.UFL_SEASONS = {
             "TEN",
             null,
             null,
-            1795744800,
+            1796349600,
             11
           ],
           [
@@ -2228,7 +2228,7 @@ window.UFL_SEASONS = {
             "PHN",
             null,
             null,
-            1795744800,
+            1796349600,
             11
           ],
           [
@@ -2237,7 +2237,7 @@ window.UFL_SEASONS = {
             "DRU",
             null,
             null,
-            1795744800,
+            1796349600,
             11
           ],
           [
@@ -2246,7 +2246,7 @@ window.UFL_SEASONS = {
             "PUM",
             null,
             null,
-            1795744800,
+            1796349600,
             11
           ],
           [
@@ -2255,7 +2255,7 @@ window.UFL_SEASONS = {
             "ARS",
             null,
             null,
-            1795746600,
+            1796351400,
             12
           ],
           [
@@ -2264,7 +2264,7 @@ window.UFL_SEASONS = {
             "TK",
             null,
             null,
-            1795746600,
+            1796351400,
             12
           ],
           [
@@ -2273,7 +2273,7 @@ window.UFL_SEASONS = {
             "LA",
             null,
             null,
-            1795746600,
+            1796351400,
             12
           ],
           [
@@ -2282,7 +2282,7 @@ window.UFL_SEASONS = {
             "ROM",
             null,
             null,
-            1795746600,
+            1796351400,
             12
           ],
           [
@@ -2291,7 +2291,7 @@ window.UFL_SEASONS = {
             "PUM",
             null,
             null,
-            1795746600,
+            1796351400,
             12
           ]
         ],
@@ -2299,22 +2299,29 @@ window.UFL_SEASONS = {
           {
             "round": 11,
             "roundId": 35,
-            "date": "Thu 26 Nov, 9:00 PM EST",
-            "scheduledAt": 1795744800
+            "date": "Thu, Dec 3, 9:00 PM EST",
+            "scheduledAt": 1796349600,
+            "providerScheduledAt": 1795744800,
+            "datePending": false
           },
           {
             "round": 12,
             "roundId": 36,
-            "date": "Thu 26 Nov, 9:30 PM EST",
-            "scheduledAt": 1795746600
+            "date": "Thu, Dec 3, 9:30 PM EST",
+            "scheduledAt": 1796351400,
+            "providerScheduledAt": 1795746600,
+            "datePending": false
           }
         ],
-        "byes": []
+        "byes": [],
+        "providerScheduledAt": 1795744800,
+        "datePending": false,
+        "scheduleReason": "Owner confirmed the revised calendar after international breaks."
       },
       {
         "week": 7,
-        "date": "Thu 03 Dec, 9:00 PM EST",
-        "scheduledAt": 1796349600,
+        "date": "Thu, Dec 10, 9:00 PM EST",
+        "scheduledAt": 1796954400,
         "matches": [
           [
             162,
@@ -2322,7 +2329,7 @@ window.UFL_SEASONS = {
             "TLC",
             null,
             null,
-            1796349600,
+            1796954400,
             13
           ],
           [
@@ -2331,7 +2338,7 @@ window.UFL_SEASONS = {
             "ARS",
             null,
             null,
-            1796349600,
+            1796954400,
             13
           ],
           [
@@ -2340,7 +2347,7 @@ window.UFL_SEASONS = {
             "FCB",
             null,
             null,
-            1796349600,
+            1796954400,
             13
           ],
           [
@@ -2349,7 +2356,7 @@ window.UFL_SEASONS = {
             "TEN",
             null,
             null,
-            1796349600,
+            1796954400,
             13
           ],
           [
@@ -2358,7 +2365,7 @@ window.UFL_SEASONS = {
             "PHN",
             null,
             null,
-            1796349600,
+            1796954400,
             13
           ],
           [
@@ -2367,7 +2374,7 @@ window.UFL_SEASONS = {
             "LA",
             null,
             null,
-            1796351400,
+            1796956200,
             14
           ],
           [
@@ -2376,7 +2383,7 @@ window.UFL_SEASONS = {
             "ROM",
             null,
             null,
-            1796351400,
+            1796956200,
             14
           ],
           [
@@ -2385,7 +2392,7 @@ window.UFL_SEASONS = {
             "PUM",
             null,
             null,
-            1796351400,
+            1796956200,
             14
           ],
           [
@@ -2394,7 +2401,7 @@ window.UFL_SEASONS = {
             "DRU",
             null,
             null,
-            1796351400,
+            1796956200,
             14
           ],
           [
@@ -2403,7 +2410,7 @@ window.UFL_SEASONS = {
             "PHN",
             null,
             null,
-            1796351400,
+            1796956200,
             14
           ]
         ],
@@ -2411,22 +2418,29 @@ window.UFL_SEASONS = {
           {
             "round": 13,
             "roundId": 37,
-            "date": "Thu 03 Dec, 9:00 PM EST",
-            "scheduledAt": 1796349600
+            "date": "Thu, Dec 10, 9:00 PM EST",
+            "scheduledAt": 1796954400,
+            "providerScheduledAt": 1796349600,
+            "datePending": false
           },
           {
             "round": 14,
             "roundId": 38,
-            "date": "Thu 03 Dec, 9:30 PM EST",
-            "scheduledAt": 1796351400
+            "date": "Thu, Dec 10, 9:30 PM EST",
+            "scheduledAt": 1796956200,
+            "providerScheduledAt": 1796351400,
+            "datePending": false
           }
         ],
-        "byes": []
+        "byes": [],
+        "providerScheduledAt": 1796349600,
+        "datePending": false,
+        "scheduleReason": "Owner confirmed the revised calendar after international breaks."
       },
       {
         "week": 8,
-        "date": "Thu 10 Dec, 9:00 PM EST",
-        "scheduledAt": 1796954400,
+        "date": "Thu, Dec 17, 9:00 PM EST",
+        "scheduledAt": 1797559200,
         "matches": [
           [
             172,
@@ -2434,7 +2448,7 @@ window.UFL_SEASONS = {
             "TLC",
             null,
             null,
-            1796954400,
+            1797559200,
             15
           ],
           [
@@ -2443,7 +2457,7 @@ window.UFL_SEASONS = {
             "LA",
             null,
             null,
-            1796954400,
+            1797559200,
             15
           ],
           [
@@ -2452,7 +2466,7 @@ window.UFL_SEASONS = {
             "TK",
             null,
             null,
-            1796954400,
+            1797559200,
             15
           ],
           [
@@ -2461,7 +2475,7 @@ window.UFL_SEASONS = {
             "ARS",
             null,
             null,
-            1796954400,
+            1797559200,
             15
           ],
           [
@@ -2470,7 +2484,7 @@ window.UFL_SEASONS = {
             "FCB",
             null,
             null,
-            1796954400,
+            1797559200,
             15
           ],
           [
@@ -2479,7 +2493,7 @@ window.UFL_SEASONS = {
             "PUM",
             null,
             null,
-            1796956200,
+            1797561000,
             16
           ],
           [
@@ -2488,7 +2502,7 @@ window.UFL_SEASONS = {
             "DRU",
             null,
             null,
-            1796956200,
+            1797561000,
             16
           ],
           [
@@ -2497,7 +2511,7 @@ window.UFL_SEASONS = {
             "PHN",
             null,
             null,
-            1796956200,
+            1797561000,
             16
           ],
           [
@@ -2506,7 +2520,7 @@ window.UFL_SEASONS = {
             "TEN",
             null,
             null,
-            1796956200,
+            1797561000,
             16
           ],
           [
@@ -2515,7 +2529,7 @@ window.UFL_SEASONS = {
             "FCB",
             null,
             null,
-            1796956200,
+            1797561000,
             16
           ]
         ],
@@ -2523,22 +2537,29 @@ window.UFL_SEASONS = {
           {
             "round": 15,
             "roundId": 39,
-            "date": "Thu 10 Dec, 9:00 PM EST",
-            "scheduledAt": 1796954400
+            "date": "Thu, Dec 17, 9:00 PM EST",
+            "scheduledAt": 1797559200,
+            "providerScheduledAt": 1796954400,
+            "datePending": false
           },
           {
             "round": 16,
             "roundId": 40,
-            "date": "Thu 10 Dec, 9:30 PM EST",
-            "scheduledAt": 1796956200
+            "date": "Thu, Dec 17, 9:30 PM EST",
+            "scheduledAt": 1797561000,
+            "providerScheduledAt": 1796956200,
+            "datePending": false
           }
         ],
-        "byes": []
+        "byes": [],
+        "providerScheduledAt": 1796954400,
+        "datePending": false,
+        "scheduleReason": "Owner confirmed the revised calendar after international breaks."
       },
       {
         "week": 9,
-        "date": "Thu 17 Dec, 9:00 PM EST",
-        "scheduledAt": 1797559200,
+        "date": "Holiday break · date to be confirmed",
+        "scheduledAt": null,
         "matches": [
           [
             182,
@@ -2546,7 +2567,7 @@ window.UFL_SEASONS = {
             "TLC",
             null,
             null,
-            1797559200,
+            null,
             17
           ],
           [
@@ -2555,7 +2576,7 @@ window.UFL_SEASONS = {
             "PUM",
             null,
             null,
-            1797559200,
+            null,
             17
           ],
           [
@@ -2564,7 +2585,7 @@ window.UFL_SEASONS = {
             "ROM",
             null,
             null,
-            1797559200,
+            null,
             17
           ],
           [
@@ -2573,7 +2594,7 @@ window.UFL_SEASONS = {
             "LA",
             null,
             null,
-            1797559200,
+            null,
             17
           ],
           [
@@ -2582,7 +2603,7 @@ window.UFL_SEASONS = {
             "TK",
             null,
             null,
-            1797559200,
+            null,
             17
           ],
           [
@@ -2591,7 +2612,7 @@ window.UFL_SEASONS = {
             "PHN",
             null,
             null,
-            1797561000,
+            null,
             18
           ],
           [
@@ -2600,7 +2621,7 @@ window.UFL_SEASONS = {
             "TEN",
             null,
             null,
-            1797561000,
+            null,
             18
           ],
           [
@@ -2609,7 +2630,7 @@ window.UFL_SEASONS = {
             "FCB",
             null,
             null,
-            1797561000,
+            null,
             18
           ],
           [
@@ -2618,7 +2639,7 @@ window.UFL_SEASONS = {
             "ARS",
             null,
             null,
-            1797561000,
+            null,
             18
           ],
           [
@@ -2627,7 +2648,7 @@ window.UFL_SEASONS = {
             "TK",
             null,
             null,
-            1797561000,
+            null,
             18
           ]
         ],
@@ -2635,17 +2656,24 @@ window.UFL_SEASONS = {
           {
             "round": 17,
             "roundId": 41,
-            "date": "Thu 17 Dec, 9:00 PM EST",
-            "scheduledAt": 1797559200
+            "date": "Holiday break · date to be confirmed",
+            "scheduledAt": null,
+            "providerScheduledAt": 1797559200,
+            "datePending": true
           },
           {
             "round": 18,
             "roundId": 42,
-            "date": "Thu 17 Dec, 9:30 PM EST",
-            "scheduledAt": 1797561000
+            "date": "Holiday break · date to be confirmed",
+            "scheduledAt": null,
+            "providerScheduledAt": 1797561000,
+            "datePending": true
           }
         ],
-        "byes": []
+        "byes": [],
+        "providerScheduledAt": 1797559200,
+        "datePending": true,
+        "scheduleReason": "Owner confirmed a holiday break; final date to be confirmed."
       }
     ],
     "scheduleFormat": "matchdays-v1",
@@ -4352,8 +4380,8 @@ window.UFL_SEASONS = {
       },
       {
         "week": 6,
-        "date": "Tue 24 Nov, 10:00 PM EST",
-        "scheduledAt": 1795575600,
+        "date": "Tue, Dec 1, 10:00 PM EST",
+        "scheduledAt": 1796180400,
         "matches": [
           [
             316,
@@ -4361,7 +4389,7 @@ window.UFL_SEASONS = {
             "MAY",
             1,
             0,
-            1795575600,
+            1796180400,
             11
           ],
           [
@@ -4370,7 +4398,7 @@ window.UFL_SEASONS = {
             "RM",
             1,
             3,
-            1795575600,
+            1796180400,
             11
           ],
           [
@@ -4379,7 +4407,7 @@ window.UFL_SEASONS = {
             "TFC",
             1,
             5,
-            1795575600,
+            1796180400,
             11
           ],
           [
@@ -4388,7 +4416,7 @@ window.UFL_SEASONS = {
             "NSH",
             1,
             0,
-            1795575600,
+            1796180400,
             11
           ],
           [
@@ -4397,7 +4425,7 @@ window.UFL_SEASONS = {
             "TK",
             10,
             0,
-            1795577400,
+            1796182200,
             12
           ],
           [
@@ -4406,7 +4434,7 @@ window.UFL_SEASONS = {
             "PALA",
             0,
             0,
-            1795577400,
+            1796182200,
             12
           ],
           [
@@ -4415,7 +4443,7 @@ window.UFL_SEASONS = {
             "NOB",
             4,
             2,
-            1795577400,
+            1796182200,
             12
           ],
           [
@@ -4424,7 +4452,7 @@ window.UFL_SEASONS = {
             "NSH",
             2,
             0,
-            1795577400,
+            1796182200,
             12
           ]
         ],
@@ -4432,22 +4460,29 @@ window.UFL_SEASONS = {
           {
             "round": 11,
             "roundId": 81,
-            "date": "Tue 24 Nov, 10:00 PM EST",
-            "scheduledAt": 1795575600
+            "date": "Tue, Dec 1, 10:00 PM EST",
+            "scheduledAt": 1796180400,
+            "providerScheduledAt": 1795575600,
+            "datePending": false
           },
           {
             "round": 12,
             "roundId": 82,
-            "date": "Tue 24 Nov, 10:30 PM EST",
-            "scheduledAt": 1795577400
+            "date": "Tue, Dec 1, 10:30 PM EST",
+            "scheduledAt": 1796182200,
+            "providerScheduledAt": 1795577400,
+            "datePending": false
           }
         ],
-        "byes": []
+        "byes": [],
+        "providerScheduledAt": 1795575600,
+        "datePending": false,
+        "scheduleReason": "Owner confirmed the revised calendar after international breaks."
       },
       {
         "week": 7,
-        "date": "Tue 01 Dec, 10:00 PM EST",
-        "scheduledAt": 1796180400,
+        "date": "Tue, Dec 8, 10:00 PM EST",
+        "scheduledAt": 1796785200,
         "matches": [
           [
             324,
@@ -4455,7 +4490,7 @@ window.UFL_SEASONS = {
             "MAY",
             null,
             null,
-            1796180400,
+            1796785200,
             13
           ],
           [
@@ -4464,7 +4499,7 @@ window.UFL_SEASONS = {
             "TK",
             null,
             null,
-            1796180400,
+            1796785200,
             13
           ],
           [
@@ -4473,7 +4508,7 @@ window.UFL_SEASONS = {
             "ACM",
             null,
             null,
-            1796180400,
+            1796785200,
             13
           ],
           [
@@ -4482,7 +4517,7 @@ window.UFL_SEASONS = {
             "RM",
             null,
             null,
-            1796180400,
+            1796785200,
             13
           ],
           [
@@ -4491,7 +4526,7 @@ window.UFL_SEASONS = {
             "NOB",
             null,
             null,
-            1796182200,
+            1796787000,
             14
           ],
           [
@@ -4500,7 +4535,7 @@ window.UFL_SEASONS = {
             "NSH",
             null,
             null,
-            1796182200,
+            1796787000,
             14
           ],
           [
@@ -4509,7 +4544,7 @@ window.UFL_SEASONS = {
             "TFC",
             null,
             null,
-            1796182200,
+            1796787000,
             14
           ],
           [
@@ -4518,7 +4553,7 @@ window.UFL_SEASONS = {
             "RM",
             null,
             null,
-            1796182200,
+            1796787000,
             14
           ]
         ],
@@ -4526,17 +4561,24 @@ window.UFL_SEASONS = {
           {
             "round": 13,
             "roundId": 83,
-            "date": "Tue 01 Dec, 10:00 PM EST",
-            "scheduledAt": 1796180400
+            "date": "Tue, Dec 8, 10:00 PM EST",
+            "scheduledAt": 1796785200,
+            "providerScheduledAt": 1796180400,
+            "datePending": false
           },
           {
             "round": 14,
             "roundId": 84,
-            "date": "Tue 01 Dec, 10:30 PM EST",
-            "scheduledAt": 1796182200
+            "date": "Tue, Dec 8, 10:30 PM EST",
+            "scheduledAt": 1796787000,
+            "providerScheduledAt": 1796182200,
+            "datePending": false
           }
         ],
-        "byes": []
+        "byes": [],
+        "providerScheduledAt": 1796180400,
+        "datePending": false,
+        "scheduleReason": "Owner confirmed the revised calendar after international breaks."
       }
     ],
     "scheduleFormat": "matchdays-v1",

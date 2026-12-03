@@ -28,13 +28,15 @@ export async function syncPickemMatchesFromAsset(request, env, competition) {
     id: Number(id),
     week: Number(week.week),
     // One complete matchday ballot locks at the first round, including round two.
-    scheduledAt: Number(week.scheduledAt),
+    scheduledAt: week.datePending || !(Number(week.scheduledAt)>0) ? null : Number(week.scheduledAt),
+    datePending: week.datePending === true || !(Number(week.scheduledAt)>0),
     home,
     away,
     homeScore,
     awayScore
-  }))).filter(match => Number.isInteger(match.id) && match.id > 0 && Number.isInteger(match.week) && match.week > 0 && Number.isFinite(match.scheduledAt));
-  if (matches.length) await env.DB.batch(matches.map(match => env.DB.prepare(`
+  }))).filter(match => Number.isInteger(match.id) && match.id > 0 && Number.isInteger(match.week) && match.week > 0 && (match.datePending || Number.isFinite(match.scheduledAt)));
+  const scheduledMatches = matches.filter(match => !match.datePending);
+  if (scheduledMatches.length) await env.DB.batch(scheduledMatches.map(match => env.DB.prepare(`
     INSERT INTO pickem_matches (id,week,scheduled_at,home_key,away_key,home_score,away_score,competition_key)
     VALUES (?,?,?,?,?,?,?,?)
     ON CONFLICT(id) DO UPDATE SET week=excluded.week,scheduled_at=excluded.scheduled_at,home_key=excluded.home_key,
