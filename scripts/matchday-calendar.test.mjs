@@ -5,6 +5,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {matchdayCalendarApi} from '../functions/_lib/matchday-calendar.js';
 import {loadApprovedSeason} from '../functions/_lib/approved-results.js';
 import {syncPickemMatchesFromAsset} from '../functions/_lib/pickems.js';
+import {proposedKickoff} from '../league-suite-assets/matchday-calendar.js';
 
 const key = 's2-6v6';
 const season = () => JSON.parse(fs.readFileSync(new URL('../pickems-app/seasons/s2-6v6.json', import.meta.url)));
@@ -34,7 +35,12 @@ test('staff can add extra rounds to an existing night without renumbering fixtur
   const {send,form,env,source}=setup();
   const view=await (await send()).json();
   assert.ok(!view.weeks.some(d=>d.week===1));
-  assert.equal((await send(form(view,9,{mode:'move',date:'2026-12-17',time:'21:30'}))).status,409);
+  const week=view.weeks.find(day=>day.week===9);
+  assert.deepEqual(week.rounds.map(round=>[round.number,round.offset,round.fixtures.length]),[[17,0,5],[18,1800,5]]);
+  assert.ok(week.rounds.flatMap(round=>round.fixtures).flat().every(team=>team.startsWith('UFL ')));
+  const overlap=await send(form(view,9,{mode:'move',date:'2026-12-17',time:'21:30'}));
+  assert.equal(overlap.status,409);
+  assert.equal((await overlap.json()).code,'kickoff_overlap');
   const response=await send(form(view,9,{mode:'move',date:'2026-12-17',time:'22:00'}));
   assert.equal(response.status,200);
   const live=await loadApprovedSeason(env,key);
@@ -48,7 +54,16 @@ test('staff can add extra rounds to an existing night without renumbering fixtur
   assert.deepEqual(moved.matches.map(m=>m.slice(0,5)),source.weeks[8].matches.map(m=>m.slice(0,5)));
   assert.deepEqual(live.standings,source.standings);
   assert.doesNotMatch(JSON.stringify(live),/staff-test/);
-  assert.equal((await send(form(view,8,{mode:'postpone'}))).status,409);
+  const stale=await send(form(view,8,{mode:'postpone'}));
+  assert.equal(stale.status,409);
+  assert.equal((await stale.json()).code,'stale_calendar');
+});
+
+test('editor previews the exact Eastern kickoff the server will accept across time changes',()=>{
+  assert.equal(proposedKickoff('2026-12-17','22:00',clock).seconds,Date.parse('2026-12-18T03:00:00Z')/1000);
+  assert.equal(proposedKickoff('2027-03-14','02:30',clock).seconds,null);
+  assert.match(proposedKickoff('2027-03-14','02:30',clock).error,/clocks change/);
+  assert.match(proposedKickoff('2026-12-01','22:00',clock).error,/future/);
 });
 
 test('a last-minute postponement blocks the ballot and moving it later preserves a deadline that already closed',async()=>{

@@ -1,102 +1,267 @@
+import {zonedTimestamp} from './league-engine.js';
+
 const endpoint = '/api/league-suite/matchday-calendar';
+const zone = 'America/New_York';
+const easternDate = new Intl.DateTimeFormat('en-US', {timeZone:zone, weekday:'short', month:'short', day:'numeric', year:'numeric'});
+const easternTime = new Intl.DateTimeFormat('en-US', {timeZone:zone, hour:'numeric', minute:'2-digit', timeZoneName:'short'});
+const weekday = (seconds) => easternDate.format(seconds * 1000);
+const kickoffTime = (seconds) => easternTime.format(seconds * 1000);
+
+export function proposedKickoff(date, time, now = Date.now()) {
+  if (!date || !time) return {seconds:null, error:''};
+  try {
+    const stamp = zonedTimestamp(date, time, zone);
+    if (stamp <= now || stamp > now + 366 * 86400000) return {seconds:null, error:'Choose a future kickoff within the next year.'};
+    return {seconds:stamp / 1000, error:''};
+  } catch (error) {
+    return {seconds:null, error:error.message};
+  }
+}
 
 export function mountMatchdayCalendar(host) {
-  const panel = document.createElement('details');
+  const panel = document.createElement('section');
   panel.className = 'mc-reschedule';
   panel.id = 'reschedule';
-  panel.innerHTML = `<summary>Reschedule a matchday</summary>
-    <p>Publish a new date on the UFL schedule and in Pick’ems. You can add a matchday to an existing night by choosing a free kickoff slot.</p>
-    <form>
-      <div class="mc-reschedule-fields">
-        <label>Competition<select name="competition"><option value="s2-6v6">6v6</option><option value="s2-10v10">10v10</option></select></label>
-        <label>Matchday<select name="week" required></select></label>
-        <label>Change<select name="mode"><option value="move">Set a new kickoff</option><option value="postpone">Postpone · date TBC</option></select></label>
-        <label>New date (Eastern)<input name="date" type="date" required></label>
-        <label>First kickoff (Eastern)<input name="time" type="time" required></label>
-        <label>Reason shown to players<input name="reason" maxlength="180" required placeholder="Example: Holiday schedule change"></label>
+  panel.hidden = true;
+  panel.setAttribute('aria-labelledby', 'mc-calendar-title');
+  panel.innerHTML = `<header class="mc-calendar-head">
+    <div><h2 id="mc-calendar-title" tabindex="-1">Edit public schedule</h2><p>Move a 6v6 or 10v10 matchday, add its rounds to another night, or postpone it.</p></div>
+    <button type="button" class="mc-calendar-quiet" data-calendar-close>Close editor</button>
+  </header>
+  <form>
+    <div class="mc-calendar-grid">
+      <div class="mc-calendar-fields">
+        <div class="mc-calendar-selection">
+          <fieldset class="mc-calendar-options mc-calendar-competition"><legend>Competition</legend>
+            <label><input type="radio" name="competition" value="s2-6v6" checked><span>6v6</span></label>
+            <label><input type="radio" name="competition" value="s2-10v10"><span>10v10</span></label>
+          </fieldset>
+          <label>Matchday<select name="week" required disabled><option value="">Choose a matchday</option></select></label>
+        </div>
+        <p data-calendar-load-status role="status"></p>
+        <button type="button" class="mc-calendar-quiet" data-calendar-retry hidden>Reload matchdays</button>
+        <div data-calendar-change hidden>
+          <fieldset class="mc-calendar-options mc-calendar-modes"><legend>What’s changing?</legend>
+            <label><input type="radio" name="mode" value="move" checked><span>Move kickoff</span></label>
+            <label><input type="radio" name="mode" value="postpone"><span>Postpone · date TBC</span></label>
+          </fieldset>
+          <fieldset class="mc-calendar-datetime"><legend>New first kickoff <small>Eastern Time</small></legend>
+            <label>Date<input name="date" type="date" required aria-describedby="mc-calendar-date-error"></label>
+            <label>Time<input name="time" type="time" required aria-describedby="mc-calendar-date-error"></label>
+            <p id="mc-calendar-date-error" data-calendar-date-error></p>
+          </fieldset>
+          <label>Reason shown to players<input name="reason" maxlength="180" required placeholder="e.g. Holiday weekend" aria-describedby="mc-calendar-reason-help"></label>
+          <small id="mc-calendar-reason-help">This appears on the public schedule.</small>
+        </div>
       </div>
-      <p data-calendar-note></p>
-      <div class="mc-actions"><button type="submit" disabled>Publish schedule change</button><button type="button" data-calendar-reload>Reload matchdays</button><a data-calendar-view hidden>View public schedule →</a></div>
-      <p data-calendar-status role="status" aria-live="polite"></p>
-    </form>`;
-  host.after(panel);
-  const form = panel.querySelector('form');
+      <aside class="mc-calendar-preview" aria-labelledby="mc-calendar-preview-title" hidden>
+        <h3 id="mc-calendar-preview-title" data-calendar-preview-title></h3>
+        <p data-calendar-count></p>
+        <dl class="mc-calendar-comparison">
+          <div><dt>Current schedule</dt><dd data-calendar-current></dd></div>
+          <div><dt>After publishing</dt><dd data-calendar-next></dd></div>
+          <div class="mc-calendar-pickems"><dt>Pick’ems</dt><dd data-calendar-deadline></dd></div>
+        </dl>
+        <details class="mc-calendar-fixtures"><summary data-calendar-fixture-label>View fixtures</summary><div data-calendar-fixtures></div></details>
+      </aside>
+    </div>
+    <footer class="mc-calendar-footer" hidden>
+      <p>Publishes to the UFL schedule and Pick’ems. Update Virtual Arena separately.</p>
+      <button type="submit" class="mc-calendar-primary" disabled>Publish schedule change</button>
+    </footer>
+    <div class="mc-calendar-feedback" hidden tabindex="-1">
+      <p data-calendar-status role="status"></p><a data-calendar-view hidden>View public schedule →</a>
+    </div>
+  </form>`;
+  const intro = host.querySelector('.mc-actions');
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'mc-calendar-primary';
+  trigger.textContent = 'Edit public schedule';
+  trigger.setAttribute('aria-expanded', 'false');
+  trigger.setAttribute('aria-controls', panel.id);
+  intro?.prepend(trigger);
+  const nav = host.parentElement.querySelector('.workshop-nav');
+  (nav || host).after(panel);
+
+  const find = (selector) => panel.querySelector(selector);
+  const form = find('form');
   const fields = form.elements;
-  const status = panel.querySelector('[data-calendar-status]');
-  const note = panel.querySelector('[data-calendar-note]');
-  const submit = form.querySelector('[type="submit"]');
-  const view = panel.querySelector('[data-calendar-view]');
-  let snapshot, requestId = 0, saving = false;
+  const loadStatus = find('[data-calendar-load-status]');
+  const retry = find('[data-calendar-retry]');
+  const dateGroup = find('.mc-calendar-datetime');
+  const preview = find('.mc-calendar-preview');
+  const footer = find('.mc-calendar-footer');
+  const submit = find('[type="submit"]');
+  const feedback = find('.mc-calendar-feedback');
+  const status = find('[data-calendar-status]');
+  const view = find('[data-calendar-view]');
+  let snapshot = null;
+  let requestId = 0;
+  let saving = false;
+  let ready = false;
 
   const selected = () => snapshot?.weeks.find(day => day.week === Number(fields.week.value));
   const url = () => endpoint + '?competition=' + encodeURIComponent(fields.competition.value);
-  function updateFields() {
-    const day = selected();
-    const move = fields.mode.value === 'move';
-    for (const field of [fields.date, fields.time]) {
-      field.closest('label').hidden = !move;
-      field.disabled = !move;
-    }
-    submit.disabled = !day || saving;
-    note.textContent = day ? `${day.fixtureCount} fixtures across ${day.roundCount} rounds move together. ${day.votingLocked ? 'Pick’ems for this matchday have already closed.' : 'Pick’ems will follow the updated kickoff.'}` : '';
+  const report = (message, kind) => {
+    status.textContent = message;
+    feedback.dataset.kind = kind || '';
+    feedback.hidden = !message;
+    view.hidden = true;
+  };
+
+  function datesFor(day, seconds) {
+    if (seconds === null) return 'Date to be confirmed';
+    const times = day.rounds.map(round => `R${round.number} · ${kickoffTime(seconds + round.offset)}`);
+    const days = new Set(day.rounds.map(round => weekday(seconds + round.offset)));
+    return days.size === 1 ? `${weekday(seconds)} · ${times.join(' / ')}` :
+      day.rounds.map(round => `R${round.number} · ${weekday(seconds + round.offset)}, ${kickoffTime(seconds + round.offset)}`).join(' / ');
   }
-  async function load({keepMessage = false, week} = {}) {
+
+  function renderFixtures(day) {
+    find('.mc-calendar-fixtures').open = false;
+    find('[data-calendar-fixture-label]').textContent = `View all ${day.fixtureCount} fixtures`;
+    find('[data-calendar-fixtures]').replaceChildren(...day.rounds.map(round => {
+      const group = document.createElement('div');
+      const title = document.createElement('h4');
+      title.textContent = `Round ${round.number}`;
+      const list = document.createElement('ul');
+      for (const [home, away] of round.fixtures) {
+        const fixture = document.createElement('li');
+        fixture.textContent = `${home} vs ${away}`;
+        list.append(fixture);
+      }
+      group.append(title, list);
+      return group;
+    }));
+  }
+
+  function render() {
+    const day = selected();
+    const postpone = fields.mode.value === 'postpone';
+    const date = postpone ? {seconds:null,error:''} : proposedKickoff(fields.date.value, fields.time.value);
+    find('[data-calendar-change]').hidden = preview.hidden = footer.hidden = !day;
+    dateGroup.hidden = postpone;
+    dateGroup.disabled = postpone || saving;
+    find('[data-calendar-date-error]').textContent = date.error;
+    for (const field of [fields.date, fields.time]) field.setAttribute('aria-invalid', String(Boolean(date.error)));
+    ready = Boolean(day && (postpone || date.seconds !== null) && fields.reason.value.trim());
+    submit.disabled = saving || !ready;
+    submit.textContent = saving ? 'Publishing…' : postpone ? 'Publish postponement' : 'Publish schedule change';
+    if (!day) return;
+    find('[data-calendar-preview-title]').textContent = `${fields.competition.value.slice(3)} · Matchday ${day.week}`;
+    find('[data-calendar-count]').textContent = `${day.fixtureCount} fixtures · ${day.roundCount} rounds`;
+    find('[data-calendar-current]').textContent = datesFor(day, day.scheduledAt);
+    find('[data-calendar-next]').textContent = postpone || date.seconds !== null ? datesFor(day, date.seconds) : 'Choose a new kickoff';
+    find('[data-calendar-deadline]').textContent = day.votingLocked ? 'Voting already closed and will stay closed.' :
+      postpone ? 'Voting pauses until a new date is set.' : date.seconds !== null ? `Voting locks at ${weekday(date.seconds)}, ${kickoffTime(date.seconds)}.` :
+        'Voting locks at the first new kickoff.';
+  }
+
+  async function load({week, preserveFeedback = false} = {}) {
     const request = ++requestId;
     snapshot = null;
+    fields.week.disabled = true;
     fields.week.replaceChildren(new Option('Loading matchdays…', ''));
-    if (!keepMessage) status.textContent = '';
-    updateFields();
+    loadStatus.textContent = '';
+    retry.hidden = true;
+    if (!preserveFeedback) report('');
+    render();
     try {
-      const response = await fetch(url(), {cache: 'no-store'});
+      const response = await fetch(url(), {cache:'no-store', signal:AbortSignal.timeout(12000)});
       if (!response.ok) throw new Error();
       const data = await response.json();
       if (request !== requestId) return;
       snapshot = data;
-      fields.week.replaceChildren(new Option('Choose a matchday', ''), ...data.weeks.map(day => new Option(`Matchday ${day.week} · ${day.date}`, day.week)));
-      if (week) fields.week.value = String(week);
-      if (!data.weeks.length) status.textContent = 'No matchdays without recorded results are available.';
+      const weeks = data.weeks.map(day => new Option(`Matchday ${day.week} · ${day.date}`, day.week));
+      fields.week.replaceChildren(new Option(weeks.length ? 'Choose a matchday' : 'No editable matchdays', ''), ...weeks);
+      fields.week.disabled = !weeks.length;
+      if (week && weeks.some(option => Number(option.value) === week)) fields.week.value = String(week);
+      if (selected()) renderFixtures(selected());
+      if (!weeks.length) loadStatus.textContent = 'Matchdays are editable until a result is recorded.';
     } catch {
       if (request !== requestId) return;
-      fields.week.replaceChildren(new Option('Unavailable', ''));
-      status.textContent = 'Could not load matchdays. Try Reload matchdays.';
+      fields.week.replaceChildren(new Option('Matchdays unavailable', ''));
+      loadStatus.textContent = 'Could not load matchdays. You can retry here.';
+      retry.hidden = false;
     }
-    updateFields();
+    render();
   }
 
-  panel.addEventListener('toggle', () => { if (panel.open && !snapshot && !saving) load(); });
-  fields.competition.addEventListener('change', () => { view.hidden = true; load(); });
-  fields.week.addEventListener('change', updateFields);
-  fields.mode.addEventListener('change', updateFields);
-  panel.querySelector('[data-calendar-reload]').addEventListener('click', () => { if (!saving) load(); });
-  form.addEventListener('submit', async event => {
+  function openEditor() {
+    if (!panel.hidden) return;
+    panel.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    find('h2').focus({preventScroll:true});
+    panel.scrollIntoView({block:'start'});
+    if (!snapshot) load();
+  }
+  trigger.addEventListener('click', () => {
+    if (panel.hidden) history.replaceState(history.state, '', '#reschedule');
+    openEditor();
+    if (!panel.hidden) panel.scrollIntoView({block:'start'});
+  });
+  find('[data-calendar-close]').addEventListener('click', () => {
+    if (saving) return;
+    panel.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    if (location.hash === '#reschedule') history.replaceState(history.state, '', location.pathname + location.search);
+    trigger.focus();
+  });
+  retry.addEventListener('click', () => load());
+  form.addEventListener('change', (event) => {
+    if (event.target.name === 'competition') {
+      fields.date.value = fields.time.value = '';
+      load();
+      return;
+    }
+    if (event.target.name === 'week') {
+      fields.date.value = fields.time.value = '';
+      if (selected()) renderFixtures(selected());
+    }
+    if (!saving) report('');
+    render();
+  });
+  form.addEventListener('input', (event) => {
+    if (!['date','time','reason'].includes(event.target.name)) return;
+    if (!saving) report('');
+    render();
+  });
+
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const day = selected();
-    if (!day || saving) return;
-    const destination = url();
+    if (!day || !ready || saving) return;
     const division = fields.competition.value.slice(3);
-    const body = JSON.stringify({revision: snapshot.revision, week: day.week, identity: day.identity,
-      mode: fields.mode.value, date: fields.date.value, time: fields.time.value, reason: fields.reason.value});
+    const body = JSON.stringify({revision:snapshot.revision, week:day.week, identity:day.identity,
+      mode:fields.mode.value, date:fields.date.value, time:fields.time.value, reason:fields.reason.value});
     saving = true;
-    fields.competition.disabled = fields.week.disabled = true;
-    updateFields();
-    status.textContent = 'Publishing…';
-    view.hidden = true;
+    for (const selector of ['.mc-calendar-competition','.mc-calendar-modes','[name="week"]','[name="reason"]','[data-calendar-close]']) find(selector).disabled = true;
+    render();
+    report('Publishing schedule change…', 'progress');
     try {
-      const response = await fetch(destination, {method: 'POST', headers: {'content-type': 'application/json'}, body});
+      const response = await fetch(url(), {method:'POST', headers:{'content-type':'application/json'}, body});
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      status.textContent = `Matchday ${result.week} published. ${result.date}.`;
+      if (!response.ok) {
+        report(result.error || 'Could not publish the change.', 'error');
+        if (result.code === 'stale_calendar') await load({preserveFeedback:true});
+        return;
+      }
+      report(`Matchday ${result.week} updated. ${result.date}.`, 'success');
       view.href = `/schedules?season=2&type=${division}&matchday=${result.week}`;
       view.hidden = false;
-      fields.reason.value = '';
-      await load({keepMessage: true, week: result.week});
-    } catch (error) {
-      status.textContent = error.message || 'Could not confirm the change. Reload matchdays before retrying.';
+      fields.date.value = fields.time.value = fields.reason.value = '';
+      await load({week:result.week,preserveFeedback:true});
+    } catch {
+      report('Could not confirm the change. Your entries are still here. Check the current schedule before retrying.', 'error');
+      await load({week:day.week,preserveFeedback:true});
     } finally {
       saving = false;
-      fields.competition.disabled = fields.week.disabled = false;
-      updateFields();
+      for (const selector of ['.mc-calendar-competition','.mc-calendar-modes','[name="reason"]','[data-calendar-close]']) find(selector).disabled = false;
+      fields.week.disabled = !snapshot?.weeks.length;
+      render();
+      feedback.focus();
     }
   });
-  if (location.hash === '#reschedule') panel.open = true;
+  if (location.hash === '#reschedule') openEditor();
 }

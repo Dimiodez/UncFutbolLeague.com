@@ -1,5 +1,5 @@
 import {installWorkshopBrand} from './league-workshop-brand.js';
-import {mountMatchdayCalendar} from './matchday-calendar.js?v=20261202-reschedule';
+import {mountMatchdayCalendar} from './matchday-calendar.js?v=20261203-editor';
 installWorkshopBrand();
 mountMatchdayCalendar(document.querySelector('.mc-page > header'));
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),time=s=>s?(window.UFLTime?.format?.(Date.parse(s))||new Date(s).toLocaleString()):'Not recorded';
