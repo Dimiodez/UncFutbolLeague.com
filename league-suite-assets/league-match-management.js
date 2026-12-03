@@ -1,4 +1,4 @@
-import {installLeagueNightPicker} from './league-night-picker.js?v=20261203-night';
+import {installLeagueNightPicker} from './league-night-picker.js?v=20261203-reviewfix';
 import {DETAIL_FIELDS,PLAYER_POSITIONS,numeric} from './league-player-stats.js';
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 
