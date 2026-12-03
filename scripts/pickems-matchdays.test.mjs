@@ -23,6 +23,24 @@ async function setup(){
  return{db,env,season};
 }
 const request=body=>new Request('https://www.uncfutbolleague.com/api/pickems/ballot',{method:'POST',headers:{origin:'https://www.uncfutbolleague.com',cookie:'__Host-ufl_session=test-session','content-type':'application/json'},body:JSON.stringify(body)});
+
+test('a holiday date TBC blocks voting and preserves existing ballots and tiebreakers',async()=>{
+ const {db,env,season}=await setup(),day=season.weeks[0];
+ await syncPickemMatchesFromAsset(request({}),env,'s2-10v10');
+ const picks=Object.fromEntries(day.matches.map(m=>[m[0],'home']));
+ const body={competition:'s2-10v10',week:1,picks,tiebreaker:4};
+ assert.equal((await onRequestPost({request:request(body),env})).status,200);
+ const before=db.prepare('SELECT * FROM picks').all();
+ day.scheduledAt=null;day.datePending=true;
+ const response=await onRequestPost({request:request({...body,tiebreaker:8}),env});
+ assert.equal(response.status,409);assert.match((await response.json()).error,/date is to be confirmed/);
+ assert.deepEqual(db.prepare('SELECT * FROM picks').all(),before);
+ const restored=await onRequestGet({request:new Request('https://www.uncfutbolleague.com/api/pickems/ballot?competition=s2-10v10&week=1',{headers:{cookie:'__Host-ufl_session=test-session'}}),env});
+ assert.deepEqual(await restored.json(),{picks,tiebreaker:4});
+ // Once an actual date is confirmed the same fixture IDs and ballot are usable.
+ day.datePending=false;day.scheduledAt=Math.floor(Date.now()/1000)+86400;
+ assert.equal((await onRequestPost({request:request({...body,tiebreaker:8}),env})).status,200);
+});
 test('both rounds share a ballot and lock, while archived rows and picks remain intact',async()=>{
  const {db,env,season}=await setup();
  db.prepare("INSERT INTO picks(discord_id,match_id,choice) VALUES('qa',77,'home')").run();

@@ -215,7 +215,7 @@ function clubDashboardMatches(key,season) {
     ...(week.byes||[]).filter(bye=>bye.team===key).map(bye=>({
       state:'bye',kickoff:bye.scheduledAt,round:bye.round,week:week.week,date:week.date
     })),
-  ]).sort((a,b)=>(a.kickoff||0)-(b.kickoff||0));
+  ]).sort((a,b)=>(a.kickoff||Infinity)-(b.kickoff||Infinity));
 }
 
 function clubMatchRows(matches,context,empty) {

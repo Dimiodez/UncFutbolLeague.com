@@ -16,7 +16,7 @@
    for(const match of week.matches||[])day.matches.set(String(match[0]),match);
    for(const round of week.rounds||[])day.rounds.add(round.round);
   }
-  return [...days.values()].sort((a,b)=>(a.stamp||0)-(b.stamp||0)).map((day,index)=>({...day,number:index+1,fixtureCount:day.matches.size,roundCount:day.rounds.size||new Set([...day.matches.values()].map(m=>m[6]).filter(Boolean)).size}));
+  return [...days.values()].sort((a,b)=>(a.stamp||Infinity)-(b.stamp||Infinity)).map((day,index)=>({...day,number:index+1,fixtureCount:day.matches.size,roundCount:day.rounds.size||new Set([...day.matches.values()].map(m=>m[6]).filter(Boolean)).size}));
  }
  // This catalog stays empty until approved official awards are supplied.
  // Future shared publishing must supply public records, not private draft state.

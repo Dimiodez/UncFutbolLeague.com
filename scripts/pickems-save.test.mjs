@@ -46,3 +46,10 @@ test('a loaded saved ballot stays saved across renders; an edit is unsaved witho
  c.elements.get('#tiebreaker').value='5';vm.runInContext('updateSaveState();',c.c);
  assert.equal(c.elements.get('#save-simple').disabled,false);assert.match(c.elements.get('#save-status').textContent,/Unsaved changes/);assert.equal(requests,0);
 });
+
+test('a date TBC cannot enable the save button even with a future placeholder kickoff',()=>{
+ const c=context(async()=>Response.json({ok:true}));
+ c.c.weekData=()=>({datePending:true,scheduledAt:Date.now()/1000+86400});
+ vm.runInContext('updateSaveState();',c.c);
+ assert.equal(c.elements.get('#save-simple').disabled,true);
+});

@@ -1023,8 +1023,8 @@
     },
     {
       "week": 6,
-      "date": "Thu 26 Nov, 9:00 PM EST",
-      "scheduledAt": 1795744800,
+      "date": "Thu, Dec 3, 9:00 PM EST",
+      "scheduledAt": 1796349600,
       "matches": [
         [
           152,
@@ -1032,7 +1032,7 @@
           "TLC",
           null,
           null,
-          1795744800,
+          1796349600,
           11
         ],
         [
@@ -1041,7 +1041,7 @@
           "TEN",
           null,
           null,
-          1795744800,
+          1796349600,
           11
         ],
         [
@@ -1050,7 +1050,7 @@
           "PHN",
           null,
           null,
-          1795744800,
+          1796349600,
           11
         ],
         [
@@ -1059,7 +1059,7 @@
           "DRU",
           null,
           null,
-          1795744800,
+          1796349600,
           11
         ],
         [
@@ -1068,7 +1068,7 @@
           "PUM",
           null,
           null,
-          1795744800,
+          1796349600,
           11
         ],
         [
@@ -1077,7 +1077,7 @@
           "ARS",
           null,
           null,
-          1795746600,
+          1796351400,
           12
         ],
         [
@@ -1086,7 +1086,7 @@
           "TK",
           null,
           null,
-          1795746600,
+          1796351400,
           12
         ],
         [
@@ -1095,7 +1095,7 @@
           "LA",
           null,
           null,
-          1795746600,
+          1796351400,
           12
         ],
         [
@@ -1104,7 +1104,7 @@
           "ROM",
           null,
           null,
-          1795746600,
+          1796351400,
           12
         ],
         [
@@ -1113,7 +1113,7 @@
           "PUM",
           null,
           null,
-          1795746600,
+          1796351400,
           12
         ]
       ],
@@ -1121,22 +1121,29 @@
         {
           "round": 11,
           "roundId": 35,
-          "date": "Thu 26 Nov, 9:00 PM EST",
-          "scheduledAt": 1795744800
+          "date": "Thu, Dec 3, 9:00 PM EST",
+          "scheduledAt": 1796349600,
+          "providerScheduledAt": 1795744800,
+          "datePending": false
         },
         {
           "round": 12,
           "roundId": 36,
-          "date": "Thu 26 Nov, 9:30 PM EST",
-          "scheduledAt": 1795746600
+          "date": "Thu, Dec 3, 9:30 PM EST",
+          "scheduledAt": 1796351400,
+          "providerScheduledAt": 1795746600,
+          "datePending": false
         }
       ],
-      "byes": []
+      "byes": [],
+      "providerScheduledAt": 1795744800,
+      "datePending": false,
+      "scheduleReason": "Owner confirmed the revised calendar after international breaks."
     },
     {
       "week": 7,
-      "date": "Thu 03 Dec, 9:00 PM EST",
-      "scheduledAt": 1796349600,
+      "date": "Thu, Dec 10, 9:00 PM EST",
+      "scheduledAt": 1796954400,
       "matches": [
         [
           162,
@@ -1144,7 +1151,7 @@
           "TLC",
           null,
           null,
-          1796349600,
+          1796954400,
           13
         ],
         [
@@ -1153,7 +1160,7 @@
           "ARS",
           null,
           null,
-          1796349600,
+          1796954400,
           13
         ],
         [
@@ -1162,7 +1169,7 @@
           "FCB",
           null,
           null,
-          1796349600,
+          1796954400,
           13
         ],
         [
@@ -1171,7 +1178,7 @@
           "TEN",
           null,
           null,
-          1796349600,
+          1796954400,
           13
         ],
         [
@@ -1180,7 +1187,7 @@
           "PHN",
           null,
           null,
-          1796349600,
+          1796954400,
           13
         ],
         [
@@ -1189,7 +1196,7 @@
           "LA",
           null,
           null,
-          1796351400,
+          1796956200,
           14
         ],
         [
@@ -1198,7 +1205,7 @@
           "ROM",
           null,
           null,
-          1796351400,
+          1796956200,
           14
         ],
         [
@@ -1207,7 +1214,7 @@
           "PUM",
           null,
           null,
-          1796351400,
+          1796956200,
           14
         ],
         [
@@ -1216,7 +1223,7 @@
           "DRU",
           null,
           null,
-          1796351400,
+          1796956200,
           14
         ],
         [
@@ -1225,7 +1232,7 @@
           "PHN",
           null,
           null,
-          1796351400,
+          1796956200,
           14
         ]
       ],
@@ -1233,22 +1240,29 @@
         {
           "round": 13,
           "roundId": 37,
-          "date": "Thu 03 Dec, 9:00 PM EST",
-          "scheduledAt": 1796349600
+          "date": "Thu, Dec 10, 9:00 PM EST",
+          "scheduledAt": 1796954400,
+          "providerScheduledAt": 1796349600,
+          "datePending": false
         },
         {
           "round": 14,
           "roundId": 38,
-          "date": "Thu 03 Dec, 9:30 PM EST",
-          "scheduledAt": 1796351400
+          "date": "Thu, Dec 10, 9:30 PM EST",
+          "scheduledAt": 1796956200,
+          "providerScheduledAt": 1796351400,
+          "datePending": false
         }
       ],
-      "byes": []
+      "byes": [],
+      "providerScheduledAt": 1796349600,
+      "datePending": false,
+      "scheduleReason": "Owner confirmed the revised calendar after international breaks."
     },
     {
       "week": 8,
-      "date": "Thu 10 Dec, 9:00 PM EST",
-      "scheduledAt": 1796954400,
+      "date": "Thu, Dec 17, 9:00 PM EST",
+      "scheduledAt": 1797559200,
       "matches": [
         [
           172,
@@ -1256,7 +1270,7 @@
           "TLC",
           null,
           null,
-          1796954400,
+          1797559200,
           15
         ],
         [
@@ -1265,7 +1279,7 @@
           "LA",
           null,
           null,
-          1796954400,
+          1797559200,
           15
         ],
         [
@@ -1274,7 +1288,7 @@
           "TK",
           null,
           null,
-          1796954400,
+          1797559200,
           15
         ],
         [
@@ -1283,7 +1297,7 @@
           "ARS",
           null,
           null,
-          1796954400,
+          1797559200,
           15
         ],
         [
@@ -1292,7 +1306,7 @@
           "FCB",
           null,
           null,
-          1796954400,
+          1797559200,
           15
         ],
         [
@@ -1301,7 +1315,7 @@
           "PUM",
           null,
           null,
-          1796956200,
+          1797561000,
           16
         ],
         [
@@ -1310,7 +1324,7 @@
           "DRU",
           null,
           null,
-          1796956200,
+          1797561000,
           16
         ],
         [
@@ -1319,7 +1333,7 @@
           "PHN",
           null,
           null,
-          1796956200,
+          1797561000,
           16
         ],
         [
@@ -1328,7 +1342,7 @@
           "TEN",
           null,
           null,
-          1796956200,
+          1797561000,
           16
         ],
         [
@@ -1337,7 +1351,7 @@
           "FCB",
           null,
           null,
-          1796956200,
+          1797561000,
           16
         ]
       ],
@@ -1345,22 +1359,29 @@
         {
           "round": 15,
           "roundId": 39,
-          "date": "Thu 10 Dec, 9:00 PM EST",
-          "scheduledAt": 1796954400
+          "date": "Thu, Dec 17, 9:00 PM EST",
+          "scheduledAt": 1797559200,
+          "providerScheduledAt": 1796954400,
+          "datePending": false
         },
         {
           "round": 16,
           "roundId": 40,
-          "date": "Thu 10 Dec, 9:30 PM EST",
-          "scheduledAt": 1796956200
+          "date": "Thu, Dec 17, 9:30 PM EST",
+          "scheduledAt": 1797561000,
+          "providerScheduledAt": 1796956200,
+          "datePending": false
         }
       ],
-      "byes": []
+      "byes": [],
+      "providerScheduledAt": 1796954400,
+      "datePending": false,
+      "scheduleReason": "Owner confirmed the revised calendar after international breaks."
     },
     {
       "week": 9,
-      "date": "Thu 17 Dec, 9:00 PM EST",
-      "scheduledAt": 1797559200,
+      "date": "Holiday break · date to be confirmed",
+      "scheduledAt": null,
       "matches": [
         [
           182,
@@ -1368,7 +1389,7 @@
           "TLC",
           null,
           null,
-          1797559200,
+          null,
           17
         ],
         [
@@ -1377,7 +1398,7 @@
           "PUM",
           null,
           null,
-          1797559200,
+          null,
           17
         ],
         [
@@ -1386,7 +1407,7 @@
           "ROM",
           null,
           null,
-          1797559200,
+          null,
           17
         ],
         [
@@ -1395,7 +1416,7 @@
           "LA",
           null,
           null,
-          1797559200,
+          null,
           17
         ],
         [
@@ -1404,7 +1425,7 @@
           "TK",
           null,
           null,
-          1797559200,
+          null,
           17
         ],
         [
@@ -1413,7 +1434,7 @@
           "PHN",
           null,
           null,
-          1797561000,
+          null,
           18
         ],
         [
@@ -1422,7 +1443,7 @@
           "TEN",
           null,
           null,
-          1797561000,
+          null,
           18
         ],
         [
@@ -1431,7 +1452,7 @@
           "FCB",
           null,
           null,
-          1797561000,
+          null,
           18
         ],
         [
@@ -1440,7 +1461,7 @@
           "ARS",
           null,
           null,
-          1797561000,
+          null,
           18
         ],
         [
@@ -1449,7 +1470,7 @@
           "TK",
           null,
           null,
-          1797561000,
+          null,
           18
         ]
       ],
@@ -1457,17 +1478,24 @@
         {
           "round": 17,
           "roundId": 41,
-          "date": "Thu 17 Dec, 9:00 PM EST",
-          "scheduledAt": 1797559200
+          "date": "Holiday break · date to be confirmed",
+          "scheduledAt": null,
+          "providerScheduledAt": 1797559200,
+          "datePending": true
         },
         {
           "round": 18,
           "roundId": 42,
-          "date": "Thu 17 Dec, 9:30 PM EST",
-          "scheduledAt": 1797561000
+          "date": "Holiday break · date to be confirmed",
+          "scheduledAt": null,
+          "providerScheduledAt": 1797561000,
+          "datePending": true
         }
       ],
-      "byes": []
+      "byes": [],
+      "providerScheduledAt": 1797559200,
+      "datePending": true,
+      "scheduleReason": "Owner confirmed a holiday break; final date to be confirmed."
     }
   ],
   "scheduleFormat": "matchdays-v1",
