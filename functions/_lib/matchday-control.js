@@ -20,9 +20,9 @@ export function projectMatchdayControl(row,{now=Date.now(),published=null,eviden
  const accepted=new Map((saved.acceptedResults||[]).map(r=>[r.fixtureId,r])),pending=new Map((saved.pendingResults||[]).map(p=>[p.fixtureId,p])),fixtureIds=new Set(draft.fixtures.map(f=>f.id));
  if(accepted.size!==(saved.acceptedResults||[]).length||[...accepted].some(([id,r])=>!fixtureIds.has(id)||![r.homeScore,r.awayScore].every(n=>Number.isInteger(n)&&n>=0)))throw Error('Invalid accepted fixture records.');
  const lastCheck=iso(row.checked_at),late=!!row.enabled&&(!lastCheck||now-Date.parse(lastCheck)>12*60000),publishedRows=published?publishedFixtures(published):null,windows=new Map();
- for(const f of draft.fixtures)if(!windows.has(f.date))windows.set(f.date,collectionWindow(draft,f));
+ for(const f of draft.fixtures)if(!f.datePending&&!windows.has(f.date))windows.set(f.date,collectionWindow(draft,f));
  const failed=health.upstreamStatus==='failed'||!!health.error;
- const fixtures=draft.fixtures.map(f=>{
+ const fixtures=draft.fixtures.filter(f=>!f.datePending).map(f=>{
   const result=accepted.get(f.id),review=pending.get(f.id),pub=publicationFor(f,publishedRows),window=windows.get(f.date),overdue=now>window.to;
   const candidates=evidenceAvailable?fixtureCandidates(f,evidence,{timeZone:draft.settings.timeZone}).candidates:[];
   const collected=!!candidates.length,conflict=!!result&&pub.played&&(pub.homeScore!==result.homeScore||pub.awayScore!==result.awayScore);

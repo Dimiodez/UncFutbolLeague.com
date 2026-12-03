@@ -16,7 +16,7 @@ export async function hostedFetchPlan(db,now=Date.now()){
   let entry=schedules.get(row.id);
   if(!entry||entry.settings!==row.settings_json){
    const draft=buildLeagueSchedule(JSON.parse(row.settings_json)),windows=new Map();
-   for(const fixture of draft.fixtures)if(!windows.has(fixture.date))windows.set(fixture.date,collectionWindow(draft,fixture));
+   for(const fixture of draft.fixtures)if(!fixture.datePending&&!windows.has(fixture.date))windows.set(fixture.date,collectionWindow(draft,fixture));
    entry={settings:row.settings_json,draft,windows};
    // Bound retained schedules even if additional workshop leagues are enabled.
    if(schedules.size>=100)schedules.delete(schedules.keys().next().value);
@@ -24,7 +24,7 @@ export async function hostedFetchPlan(db,now=Date.now()){
   }
   // Acceptance, staff holds and bot requests are read fresh on every request.
   const accepted=new Set(JSON.parse(row.accepted_json)),held=new Set(JSON.parse(row.held_json));
-  for(const f of entry.draft.fixtures){const window=entry.windows.get(f.date),live=now>=window.from&&now<=window.to,missed=!accepted.has(f.id)&&!held.has(f.id)&&f.startsAt<=now&&now-f.startsAt<=7*86400000;if(live||missed)for(const t of [f.home,f.away])if(/^\d{1,20}$/.test(t.eaClubId||''))clubs.add(t.eaClubId);}
+  for(const f of entry.draft.fixtures){if(f.datePending)continue;const window=entry.windows.get(f.date),live=now>=window.from&&now<=window.to,missed=!accepted.has(f.id)&&!held.has(f.id)&&f.startsAt<=now&&now-f.startsAt<=7*86400000;if(live||missed)for(const t of [f.home,f.away])if(/^\d{1,20}$/.test(t.eaClubId||''))clubs.add(t.eaClubId);}
  }
  const requests=await db.prepare('SELECT club_id FROM preview_ea_feed_requests WHERE requested_until>? ORDER BY requested_until DESC LIMIT 50').bind(new Date(now).toISOString()).all();
  for(const request of requests.results)if(/^\d{1,20}$/.test(request.club_id))clubs.add(request.club_id);

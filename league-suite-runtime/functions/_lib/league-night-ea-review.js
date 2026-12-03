@@ -7,6 +7,7 @@ import {readCollectedMatchType} from './ea-hosted-feed.js';
 import {readMatchType} from './ea-match-feed.js';
 
 export function reviewWindow(draft, fixture) {
+  if (fixture.datePending) throw Error('Confirm the league night before checking EA.');
   const tomorrow = new Date(fixture.date + 'T12:00:00Z');
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   const zone = draft.settings.timeZone;
