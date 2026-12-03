@@ -15,6 +15,7 @@ export function stagePendingResults(draft,games,now=Date.now()){
 }
 export function acceptPendingResult(draft,fixtureId,matchId,values,options){
  if((draft.acceptedResults||[]).some(r=>r.fixtureId===fixtureId))throw Error('This fixture is already accepted. Refresh before reviewing it.');
+ if((draft.acceptedResults||[]).some(r=>String(r.matchId)===String(matchId)))throw Error('This EA match is already used by another fixture.');
  const candidate=draft.pendingResults?.find(p=>p.fixtureId===fixtureId)?.candidates.find(c=>c.matchId===String(matchId));if(!candidate)throw Error('Pending EA record is no longer available. Refresh the review list.');
  const corrected=correctFixture({...draft,acceptedResults:[...(draft.acceptedResults||[]),candidate]},fixtureId,values,options);
  return {...corrected,pendingResults:(draft.pendingResults||[]).filter(p=>p.fixtureId!==fixtureId)};

@@ -12,15 +12,20 @@ export function acceptFixtureResult(draft,fixtureId,game,finish){
  if(!['regular','extraTime'].includes(finish)&&!((draft.settings.trialSchedule||standardTrial(draft))&&['pending','standard'].includes(finish)))throw Error('Confirm whether the game ended in regular time or extra time.');
  const candidates=fixtureCandidates(fixture,[game],{timeZone:draft.settings.timeZone,acceptedMatchIds:results.map(r=>r.matchId)});
  if(candidates.candidates.length!==1)throw Error('This EA game does not match the scheduled clubs, date and kickoff window, or was already used.');
+ return {...draft,acceptedResults:[...results,fixtureResultFromEA(fixture,game,finish,standardTrial(draft))]};
+}
+
+// Both automatic acceptance and staff review use the same score and player parsing.
+export function fixtureResultFromEA(fixture,game,finish,canDraw){
  const home=game.clubs[fixture.home.eaClubId],away=game.clubs[fixture.away.eaClubId];if(!home||!away)throw Error('Missing EA club data.');
- const homeScore=score(home.goals??home.score),awayScore=score(away.goals??away.score);if(homeScore===awayScore&&!standardTrial(draft))throw Error('No draws allowed. A tied/penalty result needs a separate reviewed winner workflow.');
- const result={fixtureId,matchId:String(game.matchId??game.id),homeScore,awayScore,finish,timestamp:game.playedAt??Number(game.timestamp)*1000,appearances:[]};
+ const homeScore=score(home.goals??home.score),awayScore=score(away.goals??away.score);if(homeScore===awayScore&&!canDraw)throw Error('No draws allowed. A tied/penalty result needs a separate reviewed winner workflow.');
+ const result={fixtureId:fixture.id,matchId:String(game.matchId??game.id),homeScore,awayScore,finish,timestamp:game.playedAt??Number(game.timestamp)*1000,appearances:[]};
  for(const team of [fixture.home,fixture.away])for(const [playerId,player] of clubPlayers(game,team.eaClubId)){
   const name=player.playername??player.name;if(typeof name!=='string'||!name.trim())continue;
   const position=eaPosition(player.position??player.vProPosition??player.pos);
   result.appearances.push({playerId,name,teamId:team.id,teamName:team.name,position,rating:numeric(player.rating),goals:numeric(player.goals),assists:numeric(player.assists),details:detailedStats(player)});
  }
- return {...draft,acceptedResults:[...results,result]};
+ return result;
 }
 // Restore through the same match/duplicate/score gate, not a trusted imported status flag.
 export function restoreAcceptedResults(draft,results=[]){
