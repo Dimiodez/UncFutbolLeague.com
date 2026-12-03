@@ -5,6 +5,11 @@
 .management-date-shortcuts{padding-bottom:16px;border-bottom:1px solid #334b66}
 .management-date-shortcuts button,.management-quick-actions button{min-height:44px;padding:10px 14px;border:1px solid #46617d;border-radius:6px;background:#102944;color:#eef4fc;font:600 .85rem Inter,sans-serif}
 .management-date-shortcuts button:hover,.management-quick-actions button:hover{border-color:#ff3657}
+.league-night-picker{margin:16px 0;padding:14px;border:1px solid #46617d;border-radius:8px;background:#102944}
+.league-night-picker-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.league-night-picker p{margin:5px 0 10px;font-size:.85rem;color:#c7daee}
+.league-night-picker label{display:grid;gap:6px}.league-night-picker label[hidden]{display:none}
+.league-night-picker select{width:100%;min-width:0}.league-night-picker button{min-height:44px}
 .management-filters{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
 .match-management details.management-matchday{padding:0;margin:12px 0;border:1px solid #334b66;border-radius:10px;overflow:hidden;scroll-margin-top:120px}
 .management-matchday>summary{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:18px;min-height:56px;background:#102944;cursor:pointer}
