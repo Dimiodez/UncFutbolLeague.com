@@ -21,13 +21,19 @@ export function installLeagueNightPicker({card, form, fixture, leagueId, accepte
   function showCandidates(archive) {
     const selected = select.value || pendingCandidates[0]?.matchId;
     candidates.clear();
-    for (const result of pendingCandidates) candidates.set(result.matchId,{result, archived:false});
-    for (const result of archive) candidates.set(result.matchId,{result, archived:true});
+    const archivedIds = new Set(archive.map(result=>result.matchId));
+    for (const result of pendingCandidates) if(!archivedIds.has(result.matchId))candidates.set(result.matchId,{result, archived:false});
+    for (const result of archive) candidates.set(result.reviewKey||result.matchId,{result, archived:true});
     select.replaceChildren(new Option('Choose an EA record', ''));
-    for (const {result} of candidates.values()) {
+    const versions=new Map();
+    for (const {result} of candidates.values()) versions.set(result.matchId,(versions.get(result.matchId)||0)+1);
+    for (const [key,{result}] of candidates) {
+      const version=versions.get(result.matchId)>1;
       const notes = [result.outsideKickoff ? 'outside kickoff window' : '', result.flagged ? 'score needs review' : '',
+        result.playerCounts ? `${result.playerCounts.join(' / ')} player rows` : '',
+        version ? result.observedAt ? `EA response ${dateLabel(Date.parse(result.observedAt))}` : 'preferred EA record' : '',
         result.usedBy ? result.usedBy === fixture.id ? 'counted here' : 'used by another fixture' : ''].filter(Boolean);
-      const option = new Option(`${result.homeScore}–${result.awayScore} · ${dateLabel(result.timestamp)} · ${result.matchId}${notes.length ? ' · '+notes.join(', ') : ''}`,result.matchId);
+      const option = new Option(`${result.homeScore}–${result.awayScore} · ${dateLabel(result.timestamp)} · ${result.matchId}${notes.length ? ' · '+notes.join(', ') : ''}`,key);
       option.disabled = Boolean(result.usedBy || accepted);
       select.append(option);
     }
@@ -53,8 +59,9 @@ export function installLeagueNightPicker({card, form, fixture, leagueId, accepte
       loaded = true;
       showCandidates(data.candidates);
       const count = candidates.size;
+      const games=new Set([...candidates.values()].map(entry=>entry.result.matchId)).size;
       const available = refresh ? data.feedsChecked === 2 ? 'EA friendly history available for both clubs.' : data.feedsChecked === 1 ? 'EA history was available for one club.' : 'EA history is unavailable. Showing saved records.' : 'Saved EA archive.';
-      status.textContent = `${available} ${count ? `${count} match record${count===1?'':'s'} for this pair.` : 'No match records found for this pair on the league night.'}`;
+      status.textContent = `${available} ${count ? `${count} distinct EA response${count===1?'':'s'} across ${games} game${games===1?'':'s'}.` : 'No match records found for this pair on the league night.'}`;
     } catch (error) {
       status.textContent = error.message || 'Could not check EA. Try again.';
     } finally {
