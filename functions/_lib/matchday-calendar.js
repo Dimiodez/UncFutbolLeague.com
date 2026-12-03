@@ -76,11 +76,20 @@ export async function matchdayCalendarApi(request, env, loadBase, now = Date.now
   try {
     const [base, calendar] = await Promise.all([loadBase(env, competition), readMatchdayCalendar(db, competition)]);
     const current = applyMatchdayCalendar(base, calendar);
-    if (request.method === 'GET') return reply({revision: calendar.revision, weeks: current.weeks.filter(playable).map(day => ({
-      week: day.week, scheduledAt: day.scheduledAt, date: day.date, roundCount: day.rounds.length,
-      fixtureCount: day.matches.length, identity: identity(day),
-      votingLocked: (day.pickemLocksAt ?? day.scheduledAt) > 0 && (day.pickemLocksAt ?? day.scheduledAt) * 1000 <= now,
-    }))});
+    if (request.method === 'GET') return reply({revision: calendar.revision, weeks: current.weeks.filter(playable).map(day => {
+      const firstKickoff = day.pickemLocksAt ?? day.scheduledAt;
+      const offsets = calendar.overrides[identity(day)]?.offsets ?? slots(day);
+      return {
+        week: day.week, scheduledAt: day.scheduledAt, date: day.date, roundCount: day.rounds.length,
+        fixtureCount: day.matches.length, identity: identity(day),
+        votingLocked: firstKickoff > 0 && firstKickoff * 1000 <= now,
+        rounds: day.rounds.map((round, index) => ({
+          number: round.round, offset: offsets[index], scheduledAt: round.scheduledAt,
+          fixtures: day.matches.filter(match => match[6] === round.round)
+            .map(match => [current.teams[match[1]][0], current.teams[match[2]][0]]),
+        })),
+      };
+    })});
 
     let input;
     try {
@@ -88,9 +97,9 @@ export async function matchdayCalendarApi(request, env, loadBase, now = Date.now
       if (raw.length > 2400) throw new Error();
       input = JSON.parse(raw);
     } catch { return reply({error: 'Invalid calendar update.'}, 400); }
-    if (!input || input.revision !== calendar.revision) return reply({error: 'The schedule changed. Refresh and choose the matchday again.'}, 409);
+    if (!input || input.revision !== calendar.revision) return reply({code:'stale_calendar',error: 'The schedule changed while you were editing. Review the latest dates before publishing.'}, 409);
     const day = current.weeks.find(item => item.week === input.week);
-    if (!day || !playable(day) || input.identity !== identity(day)) return reply({error: 'This matchday has changed or has a recorded result. Refresh the schedule.'}, 409);
+    if (!day || !playable(day) || input.identity !== identity(day)) return reply({code:'stale_calendar',error: 'This matchday changed or has a recorded result. Review the latest dates.'}, 409);
     const reason = typeof input.reason === 'string' ? input.reason.trim() : '';
     if (!reason || reason.length > 180) return reply({error: 'Enter a public reason of 180 characters or fewer.'}, 400);
     let kickoff = null;
@@ -108,7 +117,7 @@ export async function matchdayCalendarApi(request, env, loadBase, now = Date.now
     };
     const next = {revision: calendar.revision + 1, overrides: {...calendar.overrides, [key]: correction}};
     const updated = applyMatchdayCalendar(base, next);
-    if (overlappingFixture(updated, day.week)) return reply({error: 'A team is already scheduled within 30 minutes of one of these kickoffs. Choose another time.'}, 409);
+    if (overlappingFixture(updated, day.week)) return reply({code:'kickoff_overlap',error: 'A team has another game within 30 minutes of one of these kickoffs. Try a later slot or a different date.'}, 409);
 
     await db.prepare(`CREATE TABLE IF NOT EXISTS matchday_calendar (
       competition_key TEXT PRIMARY KEY, revision INTEGER NOT NULL, overrides_json TEXT NOT NULL
@@ -116,7 +125,7 @@ export async function matchdayCalendarApi(request, env, loadBase, now = Date.now
     const saved = await db.prepare(`INSERT INTO matchday_calendar (competition_key, revision, overrides_json) VALUES (?, ?, ?)
       ON CONFLICT(competition_key) DO UPDATE SET revision=excluded.revision, overrides_json=excluded.overrides_json
       WHERE matchday_calendar.revision = ?`).bind(competition, next.revision, JSON.stringify(next.overrides), calendar.revision).run();
-    if (saved.meta.changes !== 1) return reply({error: 'Another staff member changed the schedule. Refresh before trying again.'}, 409);
+    if (saved.meta.changes !== 1) return reply({code:'stale_calendar',error: 'Another staff member changed the schedule. Review the latest dates before publishing.'}, 409);
     return reply({week: day.week, date: dateLabel(kickoff), revision: next.revision});
   } catch {
     return reply({error: 'The calendar is temporarily unavailable. Refresh before trying again.'}, 503);
