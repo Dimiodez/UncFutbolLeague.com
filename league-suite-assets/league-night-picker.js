@@ -13,14 +13,15 @@ export function installLeagueNightPicker({card, form, fixture, leagueId, accepte
   const status = panel.querySelector('[role="status"]');
   const select = panel.querySelector('select');
   const candidates = new Map();
+  const pendingCandidates = pending?.candidates ?? [];
   let loaded = false;
   let running = false;
   const dateLabel = stamp => globalThis.UFLTime?.format(stamp) || new Date(stamp).toLocaleString();
 
   function showCandidates(archive) {
-    const selected = select.value || pending?.candidates[0]?.matchId;
+    const selected = select.value || pendingCandidates[0]?.matchId;
     candidates.clear();
-    for (const result of pending?.candidates || []) candidates.set(result.matchId,{result, archived:false});
+    for (const result of pendingCandidates) candidates.set(result.matchId,{result, archived:false});
     for (const result of archive) candidates.set(result.matchId,{result, archived:true});
     select.replaceChildren(new Option('Choose an EA record', ''));
     for (const {result} of candidates.values()) {
