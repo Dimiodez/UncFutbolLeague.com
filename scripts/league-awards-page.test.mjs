@@ -37,6 +37,14 @@ test('season view, unavailable historical division and malformed query are safe'
  const season=page(new URLSearchParams('season=1&award=tots'));assert.match(season,/Not announced yet/);assert.doesNotMatch(season,/10v10 · Season 1|aria-label="Award gameweek"/);
  const bad=page(new URLSearchParams('week=-1&season=<script>&award=garbage'));assert.match(bad,/Gameweek 1/);assert.doesNotMatch(bad,/<script>/);
 });
+test('each division uses its own matchday choices and carries the division into season awards',()=>{
+ const ten=page(new URLSearchParams('season=2&division=10v10&week=7'));
+ assert.match(ten,/id="award-10v10"/);assert.doesNotMatch(ten,/id="award-6v6"|>Gameweek 8<\/a>/);
+ assert.match(ten,/division=10v10&amp;award=tots/);
+ const six=page(new URLSearchParams('season=2&division=6v6&week=9'));
+ assert.match(six,/id="award-6v6"/);assert.doesNotMatch(six,/id="award-10v10"/);
+ assert.match(six,/Gameweek 9/);
+});
 test('Coaching stays in Utility while awards are nested under each club competition',()=>{
  const html=fs.readFileSync(new URL('index.html',root),'utf8');
  const utility=html.split('data-nav-hub="utility"')[1].split('data-nav-hub="fun"')[0];

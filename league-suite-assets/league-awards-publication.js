@@ -12,9 +12,12 @@ export function validatePublication(payload){
  if(Object.values(board.selections).some(player=>player.id.startsWith('sample-')||player.teamId.startsWith('sample-')))throw Error('Sample players cannot be published.');
  const weekNumber=board.type==='week'?Number(payload.weekNumber):null;
  if(board.type==='week'&&(!Number.isInteger(weekNumber)||weekNumber<1||weekNumber>100))throw Error('Choose a week number from 1 to 100.');
+ if(board.gameweek&&board.gameweek!==weekNumber)throw Error('Publish this selection under its scheduled gameweek.');
  const revision=payload.revision??0;if(!Number.isInteger(revision)||revision<0)throw Error('Invalid publication revision.');
  return {settings,leagueKey,board,weekNumber,revision};
 }
-export const publicationIdentity=p=>JSON.stringify([p.settings.season,p.settings.format,p.leagueKey,p.board.type,p.weekNumber]);
+export const publicationIdentity=p=>p.publicCompetition
+ ?JSON.stringify(['public',p.publicCompetition,p.board.type,p.weekNumber])
+ :JSON.stringify([p.settings.season,p.settings.format,p.leagueKey,p.board.type,p.weekNumber]);
 // AI keeper is presentation-only: never a player award, rating or roster member.
 export const officialAwardPlayers=board=>Object.entries(board.selections).map(([slotId,player])=>({slotId,...player}));

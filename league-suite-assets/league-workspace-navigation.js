@@ -1,5 +1,7 @@
 // One navigation set across the workspace destinations; no production data changes.
-const destinations=[['/league-suite','Suite overview'],['/league-suite/matchday','Matchday control'],['/league-suite/view','League centre'],['/league-suite/ea-clubs','EA club lookup'],['/players?season=2&division=6v6&workspace=1','Player directory'],['/league-suite/dashboard','Test registrations'],['/team-hub','Team hubs']];
+const overview='/league-suite';
+const primary=[[overview,'Overview'],[overview+'#competitions','Competitions'],[overview+'/matchday','Matchday']];
+const tools=[[overview+'/view','League centre'],[overview+'/matchday#reschedule','Edit public schedule'],[overview+'/ea-clubs','EA club lookup'],['/players?season=2&division=6v6&workspace=1','Player directory'],[overview+'/dashboard','Test registrations'],['/team-hub','Team hubs'],[overview+'#suite-tools','Settings, access & backups']];
 function workspacePath(){
  const path=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';
  if(path==='/league-suite-assets/league-workshop')return '/league-suite';
@@ -9,15 +11,30 @@ function workspacePath(){
 }
 export function installWorkspaceNavigation(main=document.querySelector('main.workshop')){
  const path=workspacePath();
+ if(!document.querySelector('#suite-compact-styles')){const css=document.createElement('link');css.id='suite-compact-styles';css.rel='stylesheet';css.href='/league-suite-assets/league-suite-compact.css?v=20261203-suite';document.head.append(css);}
  let nav=main.querySelector('.workshop-nav');
- if(!nav){nav=document.createElement('nav');main.querySelector('header')?.after(nav);}
- nav.className='workshop-nav';nav.setAttribute('aria-label','League Suite');nav.replaceChildren();
- const more=document.createElement('details');more.className='workspace-more';more.innerHTML='<summary>More tools</summary><div></div>';
- for(const [href,label] of destinations){const link=document.createElement('a');link.href=href;link.textContent=label;if(path===href.split('?')[0])link.setAttribute('aria-current','page');if(destinations.findIndex(d=>d[0]===href)<3)nav.append(link);else{more.querySelector('div').append(link);if(path===href.split('?')[0])more.open=true;}}
- nav.append(more);
- const existingBack=main.querySelector('[data-workspace-back]');
- if(path==='/league-suite')existingBack?.remove();
- else if(!existingBack){const back=document.createElement('a');back.href='/league-suite';back.dataset.workspaceBack='';back.className='workspace-back';back.textContent='← League Suite overview';nav.before(back);}
+ if(!nav){
+  nav=document.createElement('nav');const title=main.querySelector(':scope > header');
+  if(title)title.after(nav);else main.prepend(nav);
+ }
+ nav.className='workshop-nav suite-navigation';nav.setAttribute('aria-label','League Suite');nav.replaceChildren();
+ const more=document.createElement('details');more.className='workspace-more';more.innerHTML='<summary>Tools</summary><div></div>';
+ const makeLink=([href,label])=>{const link=document.createElement('a');link.href=href;link.textContent=label;return link;};
+ const links=primary.map(makeLink);
+ function highlight(){
+  const query=new URLSearchParams(location.search);
+  const competition=path===overview&&(query.has('league')||location.hash==='#competitions');
+  const active=path===overview?(competition?1:0):path===overview+'/matchday'?2:-1;
+  links.forEach((link,i)=>{if(i===active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
+ }
+ nav.append(...links,more);
+ for(const [href,label] of tools){const link=makeLink([href,label]);if(path===href.split('?')[0])link.setAttribute('aria-current','page');more.querySelector('div').append(link);}
+ highlight();
+ window.addEventListener('hashchange',highlight);
+ window.addEventListener('popstate',highlight);
+ main.addEventListener('suite-navigation-change',highlight);
+ nav.addEventListener('keydown',event=>{if(event.key==='Escape'&&more.open){more.open=false;more.querySelector('summary').focus();}});
+ nav.addEventListener('click',event=>{if(event.target.closest('a'))more.open=false;});
 }
 
 // The existing player directory uses the public site router. Retain that router,
