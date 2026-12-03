@@ -1,6 +1,8 @@
 import {hydrateSiteHeader} from './league-workshop-brand.js';
+import {installWorkspaceNavigation} from './league-workspace-navigation.js?v=20261203-suite';
 import './league-centre-footer.js';
 hydrateSiteHeader();
+installWorkspaceNavigation(document.querySelector('.league-hero .shell'));
 document.querySelector('[data-nav-hub="league"]')?.classList.add('active');
 document.querySelector('[data-nav-hub="league"] .nav-group-link')?.classList.add('active');
 const $=selector=>document.querySelector(selector);

@@ -1,4 +1,5 @@
 import {zonedTimestamp} from './league-engine.js';
+import {matchingEditableWeek} from './matchday-location.js';
 
 const endpoint = '/api/league-suite/matchday-calendar';
 const zone = 'America/New_York';
@@ -18,7 +19,7 @@ export function proposedKickoff(date, time, now = Date.now()) {
   }
 }
 
-export function mountMatchdayCalendar(host) {
+export function mountMatchdayCalendar(host, {context = () => ({}), onPublished = () => {}} = {}) {
   const panel = document.createElement('section');
   panel.className = 'mc-reschedule';
   panel.id = 'reschedule';
@@ -32,19 +33,14 @@ export function mountMatchdayCalendar(host) {
     <div class="mc-calendar-grid">
       <div class="mc-calendar-fields">
         <div class="mc-calendar-selection">
-          <fieldset class="mc-calendar-options mc-calendar-competition"><legend>Competition</legend>
-            <label><input type="radio" name="competition" value="s2-6v6" checked><span>6v6</span></label>
-            <label><input type="radio" name="competition" value="s2-10v10"><span>10v10</span></label>
-          </fieldset>
+          <label>Competition<select name="competition" class="mc-calendar-competition"><option value="s2-6v6">6v6</option><option value="s2-10v10">10v10</option></select></label>
           <label>Matchday<select name="week" required disabled><option value="">Choose a matchday</option></select></label>
         </div>
         <p data-calendar-load-status role="status"></p>
         <button type="button" class="mc-calendar-quiet" data-calendar-retry hidden>Reload matchdays</button>
         <div data-calendar-change hidden>
-          <fieldset class="mc-calendar-options mc-calendar-modes"><legend>What’s changing?</legend>
-            <label><input type="radio" name="mode" value="move" checked><span>Move kickoff</span></label>
-            <label><input type="radio" name="mode" value="postpone"><span>Postpone · date TBC</span></label>
-          </fieldset>
+          <label>Change type<select class="mc-calendar-modes" name="mode"><option value="move">Move this matchnight</option><option value="add">Add rounds to another night</option><option value="postpone">Postpone · date to be confirmed</option></select></label>
+          <p data-calendar-add-note hidden>Choose a kickoff after the games already scheduled that night.</p>
           <fieldset class="mc-calendar-datetime"><legend>New first kickoff <small>Eastern Time</small></legend>
             <label>Date<input name="date" type="date" required aria-describedby="mc-calendar-date-error"></label>
             <label>Time<input name="time" type="time" required aria-describedby="mc-calendar-date-error"></label>
@@ -100,6 +96,7 @@ export function mountMatchdayCalendar(host) {
   let requestId = 0;
   let saving = false;
   let ready = false;
+  let requested = {};
 
   const selected = () => snapshot?.weeks.find(day => day.week === Number(fields.week.value));
   const url = () => endpoint + '?competition=' + encodeURIComponent(fields.competition.value);
@@ -141,6 +138,7 @@ export function mountMatchdayCalendar(host) {
     const postpone = fields.mode.value === 'postpone';
     const date = postpone ? {seconds:null,error:''} : proposedKickoff(fields.date.value, fields.time.value);
     find('[data-calendar-change]').hidden = preview.hidden = footer.hidden = !day;
+    find('[data-calendar-add-note]').hidden = fields.mode.value !== 'add';
     dateGroup.hidden = postpone;
     dateGroup.disabled = postpone || saving;
     find('[data-calendar-date-error]').textContent = date.error;
@@ -158,7 +156,7 @@ export function mountMatchdayCalendar(host) {
         'Voting locks at the first new kickoff.';
   }
 
-  async function load({week, preserveFeedback = false} = {}) {
+  async function load({week, date, timeZone, preserveFeedback = false} = {}) {
     const request = ++requestId;
     snapshot = null;
     fields.week.disabled = true;
@@ -173,12 +171,14 @@ export function mountMatchdayCalendar(host) {
       const data = await response.json();
       if (request !== requestId) return;
       snapshot = data;
-      const weeks = data.weeks.map(day => new Option(`Matchday ${day.week} · ${day.date}`, day.week));
+      const weeks = data.weeks.map(day => new Option(day.scheduledAt ? `Matchday ${day.week} · ${new Date(day.scheduledAt*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:zone})}` : `Matchday ${day.week} · Date TBC`, day.week));
       fields.week.replaceChildren(new Option(weeks.length ? 'Choose a matchday' : 'No editable matchdays', ''), ...weeks);
       fields.week.disabled = !weeks.length;
+      week ||= matchingEditableWeek(data.weeks,date,timeZone);
       if (week && weeks.some(option => Number(option.value) === week)) fields.week.value = String(week);
       if (selected()) renderFixtures(selected());
       if (!weeks.length) loadStatus.textContent = 'Matchdays are editable until a result is recorded.';
+      else if (date && !selected()) loadStatus.textContent = 'Choose the matchday to edit. This date has several editable matchdays or none.';
     } catch {
       if (request !== requestId) return;
       fields.week.replaceChildren(new Option('Matchdays unavailable', ''));
@@ -190,11 +190,15 @@ export function mountMatchdayCalendar(host) {
 
   function openEditor() {
     if (!panel.hidden) return;
+    requested = context();
+    if (['s2-6v6','s2-10v10'].includes(requested.competition)) fields.competition.value = requested.competition;
+    fields.date.value = fields.time.value = fields.reason.value = '';
+    fields.mode.value = 'move';
     panel.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
     find('h2').focus({preventScroll:true});
     panel.scrollIntoView({block:'start'});
-    if (!snapshot) load();
+    load({date:requested.date,timeZone:requested.timeZone});
   }
   trigger.addEventListener('click', () => {
     if (panel.hidden) history.replaceState(history.state, '', '#reschedule');
@@ -208,10 +212,11 @@ export function mountMatchdayCalendar(host) {
     if (location.hash === '#reschedule') history.replaceState(history.state, '', location.pathname + location.search);
     trigger.focus();
   });
-  retry.addEventListener('click', () => load());
+  retry.addEventListener('click', () => load({date:requested.date,timeZone:requested.timeZone}));
   form.addEventListener('change', (event) => {
     if (event.target.name === 'competition') {
       fields.date.value = fields.time.value = '';
+      requested = {};
       load();
       return;
     }
@@ -234,7 +239,7 @@ export function mountMatchdayCalendar(host) {
     if (!day || !ready || saving) return;
     const division = fields.competition.value.slice(3);
     const body = JSON.stringify({revision:snapshot.revision, week:day.week, identity:day.identity,
-      mode:fields.mode.value, date:fields.date.value, time:fields.time.value, reason:fields.reason.value});
+      mode:fields.mode.value === 'postpone' ? 'postpone' : 'move', date:fields.date.value, time:fields.time.value, reason:fields.reason.value});
     saving = true;
     for (const selector of ['.mc-calendar-competition','.mc-calendar-modes','[name="week"]','[name="reason"]','[data-calendar-close]']) find(selector).disabled = true;
     render();
@@ -252,6 +257,7 @@ export function mountMatchdayCalendar(host) {
       view.hidden = false;
       fields.date.value = fields.time.value = fields.reason.value = '';
       await load({week:result.week,preserveFeedback:true});
+      onPublished();
     } catch {
       report('Could not confirm the change. Your entries are still here. Check the current schedule before retrying.', 'error');
       await load({week:day.week,preserveFeedback:true});
@@ -264,4 +270,6 @@ export function mountMatchdayCalendar(host) {
     }
   });
   if (location.hash === '#reschedule') openEditor();
+  window.addEventListener('hashchange',()=>{if(location.hash==='#reschedule')openEditor();});
+  return {trigger,isOpen:()=>!panel.hidden};
 }

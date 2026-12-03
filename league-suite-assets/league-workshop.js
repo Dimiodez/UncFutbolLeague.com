@@ -8,16 +8,16 @@ import {acceptPendingResult,restorePendingResults} from './league-pending-result
 import {bindTeamRuleControls,readTeamRuleControls} from './team-rule-controls.js';
 import {bindMatchnightControls} from './league-matchnight-controls.js';
 import {renderAdministration} from './league-administration.js';
-import {renderLeaguePage} from './league-page.js?v=20261203-versions';
+import {renderLeaguePage} from './league-page.js?v=20261203-gameweeks';
 import {linkDraftTeamClub} from './league-team-linking.js';
 import {eaClubRequest,mountTeamClubSearch} from './league-team-search.js?v=20261112-link1';
 import {installInternationalTeamSetup} from './league-international-setup.js?v=20261112-link1';
 import {editDraftTeam,removeDraftTeam,updatePageSettings} from './league-page-model.js';
 import {acceptFixtureResult,restoreAcceptedResults} from './league-results.js?v=20261016-suite1';
 import {importAutomaticTrial} from './league-ea-auto.js?v=20261016-suite1';
-import {enhanceLeagueWorkshop} from './league-workshop-ux.js?v=20261129-simplified-flow';
+import {enhanceLeagueWorkshop} from './league-workshop-ux.js?v=20261203-suite';
 import {registrationRequest} from './league-registration-invites.js';
-import {installWorkshopBrand} from './league-workshop-brand.js';
+import {installWorkshopBrand} from './league-workshop-brand.js?v=20261203-suite';
 import {watchUnsaved} from './league-workspace-status.js';
 import {installAccountDrafts} from './league-account-drafts.js';
 import {installEaTestLab} from './league-ea-test.js?v=20261015-ux1';
@@ -124,7 +124,7 @@ function renderDrafts({sectionOnly=false}={}){
  if(activeLeague!==null){
   const index=activeLeague;
   renderLeaguePage({host:pageHost,card:root.querySelector(`#league-${index}`),draft:drafts[index],allDrafts:drafts,index,tab:activeTab,
-   onTab:tab=>{if(tab===activeTab)return;navigateWorkspace(activeLeague,tab,true);const panel=pageHost.querySelector('[role="tabpanel"]');panel.scrollIntoView({block:'start'});const selected=pageHost.querySelector(`[data-tab="${tab}"]`);selected.scrollIntoView({block:'nearest',inline:'nearest'});selected.focus({preventScroll:true});},onClose:()=>{navigateWorkspace(null);document.querySelector('.league-library-heading').scrollIntoView({block:'start'});document.querySelector('[data-new-league]').focus({preventScroll:true});},
+   onTab:tab=>{if(tab===activeTab)return;navigateWorkspace(activeLeague,tab,true);const panel=pageHost.querySelector('[role="tabpanel"]');panel.scrollIntoView({block:'start'});const compact=pageHost.querySelector("[data-league-section]"),selected=compact?.offsetWidth?compact:pageHost.querySelector(`[data-tab="${tab}"]`);selected.scrollIntoView({block:'nearest',inline:'nearest'});selected.focus({preventScroll:true});},onClose:()=>{navigateWorkspace(null);document.querySelector('.league-library-heading').scrollIntoView({block:'start'});document.querySelector('[data-new-league]').focus({preventScroll:true});},
    onSettings:settings=>{updateLeague(index,settings);persistDrafts();},
    onCorrect:async(fixtureId,values,destination)=>{if(destination==='online'){const id=drafts[index].settings.serverLeagueId||drafts[index].settings.trialSchedule,row=sharedLeagues.get(id);if(!row)throw Error('Enable shared collection for this league first.');const response=await fetch('/api/league-suite/league-results',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,revision:row.revision,fixtureId,values,...(values.acceptNight||values.acceptPending?{operation:values.acceptNight?'accept-night':'accept-pending',matchId:values.eaMatchId,reviewKey:values.reviewKey}:{})})}),data=await response.json();if(!response.ok)throw Error(data.error);await syncSharedResults(true);pageReport('Correction saved online. Future EA checks will not overwrite it.');}else{drafts[index]=values.acceptPending?acceptPendingResult(drafts[index],fixtureId,values.eaMatchId,values):correctFixture(drafts[index],fixtureId,values);drafts[index].acceptedResults.find(r=>r.fixtureId===fixtureId).correction.localOnly=true;persistDrafts();renderDrafts();pageReport('Correction saved on this device only. EA data retained; totals recalculated.');}},
    onRegisterCollection:async()=>{try{const id=drafts[index].settings.serverLeagueId||drafts[index].settings.trialSchedule||crypto.randomUUID(),response=await fetch('/api/league-suite/league-results',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({operation:'register',id,draft:{settings:{...drafts[index].settings,serverLeagueId:id,collectionEnabled:true},acceptedResults:drafts[index].acceptedResults||[]}})}),data=await response.json();if(!response.ok)throw Error(data.error);drafts[index].settings.serverLeagueId=id;drafts[index].settings.collectionEnabled=true;persistDrafts();await syncSharedResults();pageReport('Shared server collection enabled. Browser can be closed.');}catch(error){pageReport(error.message);}},

@@ -42,7 +42,7 @@ export function leaguePlayerIdentity(draft,player){
  const link=draft.internationalBaseline?.playerLinks?.find(link=>link.teamId===player.teamId&&link.eaPlayerId===player.playerId);
  return link?{...player,playerId:link.playerId,name:link.name}:player;
 }
-export function acceptedAppearances(draft){return (draft.acceptedResults||[]).flatMap(result=>result.appearances.map(player=>({...leaguePlayerIdentity(draft,player),matchId:result.matchId,timestamp:result.timestamp,status:'accepted',leagueKey:awardLeagueKey(draft.settings),season:draft.settings.season})));}
+export function acceptedAppearances(draft){return (draft.acceptedResults||[]).flatMap(result=>result.appearances.map(player=>({...leaguePlayerIdentity(draft,player),fixtureId:result.fixtureId,matchId:result.matchId,timestamp:result.timestamp,status:'accepted',statsUnderReview:result.correction?.statsReview===true,leagueKey:awardLeagueKey(draft.settings),season:draft.settings.season})));}
 export function leagueStandings(draft){
  const policy=draft.settings.pageContent?.standings||{},rows=new Map(draft.settings.teams.map(team=>[team.id,{...team,played:0,wins:0,regularWins:0,extraWins:0,extraLosses:0,regularLosses:0,goalsFor:0,goalsAgainst:0,points:0,headToHead:0}]));
  if(standardTrial(draft)){

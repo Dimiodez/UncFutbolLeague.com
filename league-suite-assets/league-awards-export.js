@@ -12,7 +12,7 @@ export async function downloadAwardImage({settings,board,demo=false}){
  const incomplete=!awardComplete(board);
  text(`${demo?'SAMPLE — ':incomplete?'DRAFT — ':''}${board.type==='week'?'TEAM OF THE WEEK':'TEAM OF THE SEASON'}`,800,95,55);
  text(`${settings.league} · ${settings.season}`,800,155,32);const period=awardPeriod(board);
- text(board.type==='week'?`${period.from} – ${period.to} · ${settings.timeZone}`:`Full season · ${settings.format}`,800,205,25,'#b7ccdf');
+ text(board.type==='week'?(board.gameweek?`Gameweek ${board.gameweek} · ${settings.format}`:`${period.from} – ${period.to} · ${settings.timeZone}`):`Full season · ${settings.format}`,800,205,25,'#b7ccdf');
  context.fillStyle='#0c483f';context.fillRect(70,260,1460,1460);context.strokeStyle='#ffffff45';context.lineWidth=4;context.strokeRect(100,290,1400,1400);context.beginPath();context.moveTo(100,990);context.lineTo(1500,990);context.stroke();context.beginPath();context.arc(800,990,160,0,Math.PI*2);context.stroke();context.strokeRect(470,290,660,220);context.strokeRect(470,1470,660,220);
  let missing=0;
  const artwork=await Promise.all(awardSlots(board.formation).map(async slot=>{const player=board.selections[slot.id];return {slot,player,face:player?await loadArtwork(player.portraitUrl):null,badge:player?await loadArtwork(player.badgeUrl):null};}));
@@ -28,5 +28,5 @@ export async function downloadAwardImage({settings,board,demo=false}){
  if(demo)text('SAMPLE PLAYERS / FABRICATED RATINGS — NOT AN OFFICIAL AWARD',800,1845,24,'#f5ce6a');
  else if(incomplete)text(`DRAFT · ten outfield selections required; keeper optional`,800,1845,24,'#f5ce6a');
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('The browser could not generate the image.');
- const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`${demo?'sample-':incomplete?'draft-':''}${settings.format}-${board.type==='week'?`totw-${board.weekDate}`:'tots'}-${settings.league.replace(/[^a-z0-9]+/gi,'-')}.png`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return missing;
+ const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`${demo?'sample-':incomplete?'draft-':''}${settings.format}-${board.type==='week'?`totw-${board.gameweek?'gw'+board.gameweek:board.weekDate}`:'tots'}-${settings.league.replace(/[^a-z0-9]+/gi,'-')}.png`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return missing;
 }

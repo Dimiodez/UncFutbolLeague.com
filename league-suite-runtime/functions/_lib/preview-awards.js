@@ -1,6 +1,6 @@
 import {getSession,json,sameOrigin,sha256} from './auth.js';
 import {validatePublication,publicationIdentity} from '../../league-awards-publication.js';
-export async function previewAwardsApi(request,env){
+export async function previewAwardsApi(request,env,{confirmPublic}={}){
  if(!env.DB)return json({error:'Award archive is not configured.'},503);
  if(!['GET','POST'].includes(request.method))return json({error:'Method not allowed.'},405);
  try{
@@ -13,9 +13,17 @@ export async function previewAwardsApi(request,env){
   if(!actor)return json({error:'Sign in with Discord to publish.'},401);
   if(!['owner','admin'].includes(actor.role))return json({error:'Only a website owner or administrator can publish awards.'},403);
   const raw=await request.text();if(raw.length>64000)return json({error:'Lineup is too large.'},413);
-  let checked;try{checked=validatePublication(JSON.parse(raw));}catch(error){return json({error:error.message},400);}
+  let checked;
+  try{
+   const payload=JSON.parse(raw);
+   checked=validatePublication(payload);
+   if(payload.publicCompetition){
+    if(!confirmPublic)throw Error('Public award publication is unavailable.');
+    checked=await confirmPublic(checked,payload.publicCompetition);
+   }
+  }catch(error){return json({error:error.message},400);}
   const id=await sha256(publicationIdentity(checked));
-  const snapshot=JSON.stringify({settings:checked.settings,leagueKey:checked.leagueKey,board:checked.board,weekNumber:checked.weekNumber});
+  const snapshot=JSON.stringify({settings:checked.settings,leagueKey:checked.leagueKey,board:checked.board,weekNumber:checked.weekNumber,...(checked.publicCompetition?{publicCompetition:checked.publicCompetition}:{})});
   // Compare-and-swap, then preserve this exact successful revision in one transaction.
   const revision=checked.revision+1;
   const result=await env.DB.batch([
