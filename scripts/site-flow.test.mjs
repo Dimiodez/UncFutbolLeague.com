@@ -28,7 +28,7 @@ test('access recovery retains the complete public header, denial status and safe
 });
 test('unknown page URLs receive 404 without intercepting known pages, assets, APIs or private routes',async()=>{
  const env={ASSETS:{fetch:async()=>new Response('public shell',{headers:{'content-type':'text/html'}})}};
- for(const path of ['/','/clubs/ARS','/coaching/example','/arcade/sandy-uppy','/api/auth/session','/league-suite/dashboard','/team-hub','/join-team?invite=test','/my-teams','/func-app/','/styles.css']){
+ for(const path of ['/','/clubs/ARS','/competitions/6v6','/competitions/10v10?season=2&round=13','/competitions/6v6?season=1','/coaching/example','/coaching/8177fa01-9f5d-4ada-8df7-3fb22b8d0401/edit','/arcade/sandy-uppy','/api/auth/session','/league-suite/dashboard','/team-hub','/join-team?invite=test','/my-teams','/func-app/','/styles.css']){
   assert.equal(await pageMiddleware({request:new Request('https://example.com'+path),env,next:()=> 'untouched'}),'untouched',path);
  }
  assert.equal((await pageMiddleware({request:new Request('https://example.com/not-a-page'),env,next(){throw Error('unexpected fallback')}})).status,404);

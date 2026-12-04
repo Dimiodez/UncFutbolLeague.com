@@ -9,10 +9,10 @@ function uxContext(){
  const context=vm.createContext({window:{},location,URL,URLSearchParams,Date,sessionStorage:{setItem:(k,v)=>values.set(k,v),getItem:k=>values.get(k),removeItem:k=>values.delete(k)}});
  vm.runInContext(read('navigation-ux.js'),context);return {ux:context.window.UFLUX,location,values,destinations};
 }
-test('login returns are limited to safe internal member destinations',()=>{
+test('login returns are limited to safe internal member and staff destinations',()=>{
  const {ux}=uxContext();
- for(const path of ['/my-teams','/team-hub?team=6v6%3AARS','/pickems?division=10v10','/coaching','/arcade'])assert.equal(ux.safeReturn(path),path);
- for(const path of ['https://evil.example','//evil.example','/\\evil.example','/api/auth/logout','/admin','/team-hub/../api/auth/logout','/team-hub\n','/%2f%2fevil.example'])assert.equal(ux.safeReturn(path),null);
+ for(const path of ['/my-teams','/team-hub?team=6v6%3AARS','/pickems?division=10v10','/coaching','/arcade','/admin?tab=members','/league-suite/matchday?league=demo'])assert.equal(ux.safeReturn(path),path);
+ for(const path of ['https://evil.example','//evil.example','/\\evil.example','/api/auth/logout','/admin/unknown','/team-hub/../api/auth/logout','/team-hub\n','/%2f%2fevil.example'])assert.equal(ux.safeReturn(path),null);
 });
 test('successful sign-in returns to the selected team without retaining the destination',()=>{
  const {ux,location,values,destinations}=uxContext();

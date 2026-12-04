@@ -5,6 +5,7 @@
   '/team-hub', '/join-team', '/my-teams', '/pickems', '/coaching', '/coaching/new', '/arcade', '/arcade/cleat',
   '/arcade/loosey-goosey', '/arcade/sandy-uppy', '/arcade/mountain-mayhem',
   '/league-suite', '/league-suite/ea-clubs', '/league-suite/dashboard', '/league-suite/join',
+  '/league-suite/view', '/league-suite/matchday', '/league-suite/awards', '/admin',
  ]);
  const guidePath = /^\/coaching\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}(?:\/edit)?$/i;
  const safeReturn = value => {
@@ -12,14 +13,12 @@
   try {
     const url = new URL(value, 'https://www.uncfutbolleague.com');
     if (url.origin !== 'https://www.uncfutbolleague.com') return null;
-    if (returnRoutes.has(url.pathname) || guidePath.test(url.pathname)) return url.pathname + url.search;
+    if (returnRoutes.has(url.pathname) || guidePath.test(url.pathname)) return url.pathname + url.search + url.hash;
   } catch {}
   return null;
  };
  const matchdayFragment = /^#matchday-\d+$/;
- let pending = typeof location !== 'undefined' && location.pathname === '/schedules' && matchdayFragment.test(location.hash)
-   ? {hash: location.hash}
-   : null;
+ let pending = typeof location !== 'undefined' && location.hash ? {hash:location.hash} : null;
  function rememberReturn(value){const path=safeReturn(value);if(!path)return false;try{sessionStorage.setItem('ufl-login-return',JSON.stringify({path,at:Date.now()}));return true;}catch{return false;}}
  function completeLoginReturn(state){
   if(!state?.authenticated||location.pathname!=='/account')return false;
@@ -166,7 +165,7 @@
  },true);
  window.addEventListener('popstate', event => {
   const restore = event.state?.uflScroll;
-  pending = !restore && matchdayFragment.test(location.hash) && location.pathname === '/schedules'
+  pending = !restore && location.hash
     ? {hash: location.hash}
     : {restore: restore || {left: 0, top: 0}};
  });

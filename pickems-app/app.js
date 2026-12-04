@@ -454,9 +454,10 @@ async function initialize(){
  const params=new URLSearchParams(location.search);
  const seasonNumber = params.get('season') === '1' ? 1 : 2;
  const division = params.get('division') === '10v10' ? '10v10' : '6v6';
- selectCompetition(params.get('competition') === internationalKey ? internationalKey : `s${seasonNumber}-${division}`, Number(params.get('matchday')));
+ const requestedWeek=Number(params.get('matchday'));
+ selectCompetition(params.get('competition') === internationalKey ? internationalKey : `s${seasonNumber}-${division}`, requestedWeek);
  await loadAuth();
- await renderCompetition(params.get('competition') === state.competition ? Number(params.get('matchday')) : undefined);
+ await renderCompetition(requestedWeek);
 }
 document.addEventListener('input',event=>{if(event.target.id==='tiebreaker'){if(!saveNotices.get(ballotKey(state.competition,state.simpleWeek))?.blocked)saveNotices.delete(ballotKey(state.competition,state.simpleWeek));rememberDraft();updateSaveState();}});
 window.addEventListener('ufl-timezone-change',()=>{if(season.weeks?.length)renderSimple();});
