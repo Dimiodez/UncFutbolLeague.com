@@ -38,7 +38,7 @@ test('sign-in returns to the same guide or arcade game and rejects unapproved de
   vm.runInContext(navigation, context);
   const ux = context.window.UFLUX;
 
-  for (const route of [guide, game]) {
+  for (const route of [guide,game,'/league-suite/matchday?league=example&fixture=123','/league-suite/view?league=example#matches','/league-suite/awards','/admin?tab=members','/my-teams?league=example#team-applications']) {
     assert.equal(ux.rememberReturn(route), true);
     location.search = '?login=success';
     assert.equal(ux.completeLoginReturn({authenticated: true}), true);

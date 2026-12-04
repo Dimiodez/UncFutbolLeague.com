@@ -355,8 +355,15 @@ function bindScheduleAgenda(){
 function schedulesPage(params) {
   const requestedType=params.get('type');
   if(!requestedType){
-    const destinations=[['6v6','6v6 League','Weekly fixtures and results, organized by matchday.','/schedules?season=2&type=6v6'],['10v10','10v10 League','Official full-squad fixtures and results.','/schedules?season=2&type=10v10'],['events','Community Events','Community nights and special formats.','/schedules/community-events'],['league-cup','League Cup','Official cup fixtures and knockout rounds.','/schedules/league-cup'],['byot','BYOT Tournaments','Recurring bring-your-own-team competitions.','/schedules/byot-tournaments']];
-    return pageHero('Match centre','Schedules','Every league, cup, community event, and BYOT tournament in one place.')+'<section class="section"><div class="schedule-hub">'+destinations.map(([key,title,copy,href])=>'<a class="card schedule-hub-card" href="'+href+'" data-link><span class="num">'+(key==='6v6'?'6V6':key==='10v10'?'10V10':key==='league-cup'?'LC':key==='events'?'CE':'BY')+'</span><h2>'+title+'</h2><p>'+copy+'</p><strong>Open schedule →</strong></a>').join('')+'</div></section>';
+    const destinations=[
+      ['6V6','6v6 League','Weekly fixtures and results, organized by matchday.','/schedules?season=2&type=6v6'],
+      ['10V10','10v10 League','Official full-squad fixtures and results.','/schedules?season=2&type=10v10'],
+      ['INTL','Internationals','National team fixtures across the international breaks.','/internationals/schedules'],
+      ['CE','Community Events','Community nights and special formats.','/schedules/community-events'],
+      ['LC','League Cup','Official cup fixtures and knockout rounds.','/schedules/league-cup'],
+      ['BY','BYOT Tournaments','Recurring bring-your-own-team competitions.','/schedules/byot-tournaments']
+    ];
+    return pageHero('Match centre','Schedules','Every league, cup, community event, and BYOT tournament in one place.')+'<section class="section"><div class="schedule-hub">'+destinations.map(([label,title,copy,href])=>'<a class="card schedule-hub-card" href="'+href+'"'+(href.startsWith('/internationals/')?'':' data-link')+'><span class="num">'+label+'</span><h2>'+title+'</h2><p>'+copy+'</p><strong>Open schedule →</strong></a>').join('')+'</div></section>';
   }
   const type=requestedType==='10v10'?'10v10':'6v6',data=scheduleTypes[type],selectedSeason=selectedLeagueSeason(params);
   const context=leagueViewContext(new URLSearchParams({season:selectedSeason.id,division:type})),season=context.season;
@@ -1167,7 +1174,7 @@ async function hydrateAccount() {
   const adminRoot = document.querySelector('#admin-root');
   if (!adminRoot) return;
   if (!state.configured) return void (adminRoot.innerHTML = '<h2>Backend setup required</h2><p>Connect Discord OAuth and the UFL database before using the admin clubhouse.</p>');
-  if (!state.authenticated) return void (adminRoot.innerHTML = '<h2>Sign in required</h2><a class="button discord-button" href="/api/auth/discord">Continue with Discord →</a>');
+  if (!state.authenticated) return void (adminRoot.innerHTML = `<h2>Sign in required</h2><a class="button discord-button" href="/account?returnTo=${encodeURIComponent(location.pathname+location.search+location.hash)}">Continue with Discord →</a>`);
   if (!['owner','admin'].includes(state.user.role)) return void (adminRoot.innerHTML = '<h2>Administrator access required</h2><p>Your account is registered, but it does not have permission to open this page.</p>');
   const [membersResponse,eventsResponse,chatResponse,auditResponse,eaClubsResponse] = await Promise.all([
     fetch('/api/admin/users',{credentials:'same-origin'}),fetch('/api/admin/events',{credentials:'same-origin'}),
@@ -1343,7 +1350,7 @@ function render(refreshCalendar=true) {
   else if(path==='/') main.innerHTML = homePage(); else main.innerHTML=pageHero('Page not found','This page is off the pitch.','The address may have changed. Use the navigation above or return to a hub.')+'<section class="section"><a class="button button-primary" href="/" data-link>Back to Home</a> <a class="button button-secondary" href="/league" data-link>League hub</a></section>';
   document.querySelectorAll('.nav-actions > a').forEach(a => a.classList.toggle('active', new URL(a.href).pathname === path));
   document.querySelectorAll('.nav-group-link').forEach(a => a.classList.toggle('active', path === new URL(a.href).pathname || path.startsWith(`${new URL(a.href).pathname}/`)));
-  const activeHub = path === '/utility' || path.startsWith('/wheel') || path === '/coaching' || path.startsWith('/coaching/') ? 'utility' : path === '/fun' || path === '/sound' || path === '/func' || path === '/pickems' || path.startsWith('/arcade') ? 'fun' : path === '/league' || path === '/season' || path.startsWith('/competitions/') || path === '/teams' || path === '/standings' || path.startsWith('/schedules') || path === '/totw' || path === '/tots' ? 'league' : '';
+  const activeHub = path === '/utility' || path.startsWith('/wheel') || path === '/coaching' || path.startsWith('/coaching/') ? 'utility' : path === '/fun' || path === '/sound' || path === '/func' || path === '/pickems' || path.startsWith('/arcade') ? 'fun' : path === '/league' || path === '/season' || path.startsWith('/competitions/') || ['/teams','/clubs','/players','/stats','/standings'].includes(path) || path.startsWith('/clubs/') || path.startsWith('/players/') || path.startsWith('/schedules') || path === '/totw' || path === '/tots' ? 'league' : '';
   document.querySelectorAll('[data-nav-hub]').forEach(group => group.classList.toggle('active', group.dataset.navHub === activeHub));
   if (path === '/arcade' || (path.startsWith('/arcade/') && path !== '/arcade/submit')) {
     const returnTo = encodeURIComponent(path + window.location.search);

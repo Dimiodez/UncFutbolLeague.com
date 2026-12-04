@@ -309,6 +309,10 @@ test('standings preserve final totals, and stats filters show no invented result
   assert.equal((stats.match(/class="league-stat-board"/g)||[]).length,2);
   assert.match(stats,/Tackles per game/);
   assert.match(stats,/Defender clean sheets/);
+  assert.match(stats,/href="\/stats\?season=2&division=6v6&category=Attack#stats-goals" data-link/);
+  const attack=render("leagueStatsPage(new URLSearchParams('category=Attack'))");
+  assert.match(attack,/id="stats-goals"/);
+  assert.match(attack,/href="#stats-goals"/);
 });
 test('every local reference image exists',()=>{
   const html=render("['season=1','season=2&division=6v6','season=2&division=10v10'].map(q=>leagueClubsPage(new URLSearchParams(q))+leaguePlayersPage(new URLSearchParams(q))).join('')");

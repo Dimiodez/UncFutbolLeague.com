@@ -63,6 +63,8 @@ test('schedule team links use stable club identities and preserve current BYEs',
  const app=read('app.js'),context=vm.createContext({window:{},URLSearchParams,console});
  vm.runInContext(read('pickems-app/season-data.js'),context);
  vm.runInContext(app.slice(0,app.indexOf('function homePage()'))+read('league-season2.js')+read('player-portraits.js')+read('league-pages.js')+app.slice(app.indexOf('function defaultScheduleWeek('),app.indexOf('function communityEventsPage(')),context);
+ const hub=vm.runInContext('schedulesPage(new URLSearchParams())',context);
+ assert.match(hub,/href="\/internationals\/schedules"><span class="num">INTL<\/span><h2>Internationals<\/h2>/);
  const html=vm.runInContext("schedulesPage(new URLSearchParams('season=2&type=10v10&matchday=all'))",context);
  assert.match(html,/clubs\/club-1790120967830\?season=2&division=10v10/);
  const season=JSON.parse(read('pickems-app/seasons/s2-10v10.json'));
@@ -190,4 +192,16 @@ test('Pick’ems renders International and domestic leaderboard controls', () =>
  render();
  assert.equal(title.textContent, 'Week 1 leaders');
  assert.deepEqual(buttons.map(button => button.textContent), ['Weekly','Season']);
+});
+
+
+test('a linked matchday is still selected after published Pick’ems data loads',async()=>{
+ const app=read('pickems-app/app.js');
+ const initialize=app.slice(app.indexOf('async function initialize(){'),app.indexOf("document.addEventListener('input'"));
+ for(const [query,competition] of [['?season=2&division=6v6&matchday=3','s2-6v6'],['?season=2&division=10v10&matchday=3','s2-10v10'],['?competition=s1-internationals&matchday=3','s1-internationals']]){
+  const calls=[],state={};
+  const context=vm.createContext({state,URLSearchParams,location:{search:query},internationalKey:'s1-internationals',selectCompetition:(key,week)=>{state.competition=key;calls.push([key,week]);},loadAuth:async()=>{},renderCompetition:async week=>calls.push(['refresh',week])});
+  await vm.runInContext(initialize+'\ninitialize()',context);
+  assert.deepEqual(calls,[[competition,3],['refresh',3]]);
+ }
 });
