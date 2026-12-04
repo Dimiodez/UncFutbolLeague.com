@@ -1,4 +1,4 @@
-import {installTaskOverview} from './league-task-overview.js?v=20261203-suite';
+import {installTaskOverview} from './league-task-overview.js?v=20261203-followup';
 import {registrationSummary,nextMatchText} from './league-workspace-status.js';
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 let wizard,creating=false,query='',seasonFilter='';
@@ -69,8 +69,7 @@ function enhanceLeaguePage({draft,activeTab,pageHost}){
  const publication=pageHost.querySelector('[data-publication]');publication.textContent=draft.settings.pagePublished?'Hide draft preview':'Show draft preview';
  const publicationLine=pageHost.querySelector('.league-page-hero>p:last-of-type');publicationLine.textContent=publicationLine.textContent.replace('Preview page published on this device','Browser preview visible · Test league').replace('Unpublished preview page','Browser preview hidden · Test league');
  if(draft.settings.trialSchedule){const linked=draft.settings.teams.filter(t=>t.eaClubId).length,ready=draft.fixtures.filter(f=>f.home.eaClubId&&f.away.eaClubId).length;const summary=document.createElement('section');summary.className='league-tracking-summary';summary.setAttribute('aria-label','EA league tracking');summary.innerHTML=`<strong>Browser recovery checks · Test results</strong><p>${linked}/${draft.settings.teams.length} clubs linked · ${ready}/${draft.fixtures.length} fixtures ready to track · ${draft.acceptedResults?.length||0} results recorded</p><p>Win 3 · Draw 1 · Loss 0. Only matching scheduled fixtures count. Missing IDs remain pending, not forfeits.</p><p>Browser recovery checks run every 5 minutes while open. Connected server collection has its own status below and continues with this browser closed. Browser-only changes need an account backup to move devices.</p>`;pageHost.querySelector('.league-page-hero').append(summary);const status=document.querySelector('[data-auto-trial-status]');if(status)summary.append(status);}
- pageHost.classList.add('league-dashboard');const hero=pageHost.querySelector('.league-page-hero'),boundary=pageHost.querySelector('.workshop-boundary');boundary.textContent='Local league draft · Save or export a backup. Fixtures and publication stay local; registrations, manager access and approved rosters are saved in shared preview storage.';
- boundary.textContent='Draft workspace · League settings and collected results are saved in this browser. Save drafts online to copy them to your Discord account. Showing a draft preview does not publish to the live site. Shared registrations and roster permissions are separate.';
+ pageHost.classList.add('league-dashboard');const hero=pageHost.querySelector('.league-page-hero');
  const tabs=pageHost.querySelector('.league-page-tabs');tabs.setAttribute('aria-label','Manage league');tabs.querySelector('[data-tab="finals"]').textContent='Cups & finals';tabs.querySelector('[data-tab="matches"]').textContent='Schedule & results';
  const tabGroups=[['Matchday',['matches']],['Teams & registration',['teams','players']],['Setup & cups',['rules','finals']],['Reporting & media',['standings','stats','awards','videos']]];
  const sectionPicker=document.createElement('label');sectionPicker.className='league-section-picker';sectionPicker.textContent='League section';
@@ -84,7 +83,6 @@ function enhanceLeaguePage({draft,activeTab,pageHost}){
  const body=pageHost.querySelector('[data-page-body]'),admin=pageHost.querySelector('[data-page-admin]');
  hero.querySelector('.league-lifecycle').hidden=activeTab!=='overview';
  hero.querySelector('.league-timing').hidden=activeTab!=='overview';
- boundary.textContent='Test league · Server collection and shared test registrations are separate from browser settings. Official public standings are unchanged.';
  if(activeTab==='overview'){
   const start=document.createElement('section');start.className='league-next-actions';const settings=draft.settings,id=settings.serverLeagueId||settings.trialSchedule;
   const matchday=id?'/league-suite/matchday?'+new URLSearchParams({league:id}):null;

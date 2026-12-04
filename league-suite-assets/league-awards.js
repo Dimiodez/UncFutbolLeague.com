@@ -4,10 +4,11 @@ import {downloadAwardImage} from './league-awards-export.js';
 import {awardComplete,publicationIdentity,validatePublication} from './league-awards-publication.js';
 import {awardCompetition,awardGameweeks,awardGameweekLabel} from './league-award-gameweeks.js';
 if(!document.querySelector('#award-publication-styles')){const css=document.createElement('link');css.id='award-publication-styles';css.rel='stylesheet';css.href='/league-suite-assets/totw-archive.css';document.head.append(css);}
-if(!document.querySelector('#league-award-styles')){const css=document.createElement('link');css.id='league-award-styles';css.rel='stylesheet';css.href='/league-suite-assets/league-awards.css?v=20261203-gameweeks';document.head.append(css);}
+if(!document.querySelector('#league-award-styles')){const css=document.createElement('link');css.id='league-award-styles';css.rel='stylesheet';css.href='/league-suite-assets/league-awards.css?v=20261203-followup';document.head.append(css);}
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
 export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
+ const awardShell=host.closest('.league-page')||host;
  const settings=draft.settings,content=settings.pageContent?.awards||{},saved=content.savedBoards||[];
  const competition=awardCompetition(settings),defaultBoard=defaultAwardBoard(settings);
  let weeks=competition?[]:awardGameweeks(draft),calendarReady=!competition;
@@ -23,14 +24,27 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
  host.querySelector('.awards-actions').insertAdjacentHTML('beforebegin',`<section class="award-publish-panel"><h3>Keeper & publication</h3><p>The ten outfield places form the award team. A keeper is optional. An AI keeper is a display entry only—not a player award or a rated player.</p><div class="awards-filters"><label>Goalkeeper<select data-keeper-mode><option value="blank">Leave blank</option><option value="ai">Manually enter AI keeper</option><option value="player">Select a player keeper</option></select></label><label data-ai-label hidden>AI keeper name<input data-ai-name maxlength="80" placeholder="In-game AI keeper name"></label><label data-publish-week hidden>Archive week number<input data-week-number type="number" min="1" max="100" value="1"></label><label data-public-award-label hidden>Publish to<select data-public-award><option value="">Suite archive</option><option value="public">Public awards page</option></select></label></div><button type="button" data-publish-award disabled>Publish to TOTW page</button> <a href="/totw" target="_blank" rel="noopener">View published TOTW / TOTS</a><p data-publish-access>Checking publishing access…</p><label class="workshop-checkbox" data-replace-label hidden><input type="checkbox" data-replace-award>Replace this league’s already-published selection for this week/season (previous revision is retained).</label></section>`);
  const publicAward=host.querySelector('[data-public-award]');host.querySelector('[data-public-award-label]').hidden=!competition;
  const keeperMode=host.querySelector('[data-keeper-mode]'),aiName=host.querySelector('[data-ai-name]'),weekInput=host.querySelector('[data-week-number]'),publishButton=host.querySelector('[data-publish-award]');
+ const layout=host.querySelector('.awards-layout'),publishPanel=host.querySelector('.award-publish-panel'),actionFeedback=document.createElement('p');
+ actionFeedback.setAttribute('role','status');actionFeedback.dataset.awardPublishFeedback='';
+ publishPanel.querySelector('h3').textContent='Publish lineup';
+ publishPanel.querySelector('h3').insertAdjacentHTML('afterend','<p data-publish-period></p>');
+ const keeper=document.createElement('details');keeper.className='award-keeper-options';keeper.innerHTML='<summary>Goalkeeper options</summary>';
+ const keeperHelp=publishPanel.querySelector('p:not([data-publish-period])');
+ keeper.append(keeperHelp,keeperMode.closest('label'),aiName.closest('label'));
+ layout.before(keeper);layout.after(host.querySelector('.awards-actions'),publishPanel);
+ publishButton.after(actionFeedback);
+ const lineup=document.createElement('p');lineup.dataset.lineupProgress='';layout.before(lineup);
+ host.querySelector('[data-save-award]').textContent='Save lineup draft on this device';
+ const localFeedback=document.createElement('span');localFeedback.setAttribute('role','status');localFeedback.dataset.awardLocalFeedback='';
+ host.querySelector('[data-save-award]').after(localFeedback);
  const intro=host.querySelector('.awards-intro');
  intro.querySelector('h3').remove();
  intro.querySelector('p').remove();
  if(competition)intro.querySelector('p').textContent='UFL '+settings.format+' · Season 2';
- form.elements.type.options[0].textContent='TOTW · Weekly';
- form.elements.type.options[1].textContent='TOTS · Season';
+ form.elements.type.options[0].textContent='TOTW';
+ form.elements.type.options[1].textContent='TOTS';
  form.querySelector('button').textContent='Apply lineup settings';
- let publications=[],canPublish=false,archiveReady=false;
+ let publications=[],canPublish=false,archiveReady=false,publishing=false;
  const activeWeek=()=>weeks.find(week=>week.number===board.gameweek);
  const fixtureIds=()=>new Set(activeWeek()?.fixtures.map(f=>f.id)||[]);
  const publishingPublic=()=>Boolean(competition&&publicAward.value==='public');
@@ -38,7 +52,13 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
  const currentPublication=()=>{const payload=publicationPayload();return publications.find(entry=>publicationIdentity(entry)===publicationIdentity({...payload,leagueKey:awardLeagueKey(payload.settings)}));};
  function publishState(){
   const existing=currentPublication(),publicView=publishingPublic();
-  publishButton.disabled=demo||!canPublish||!archiveReady||(publicView&&board.type==='week'&&!activeWeek());
+  const slots=awardSlots(board.formation).filter(slot=>slot.position!=='GK');
+  const filled=slots.filter(slot=>board.selections[slot.id]).length;
+  const week=activeWeek();
+  const period=board.type==='season'?'Team of the Season':week?awardGameweekLabel(week):`Archive week ${weekInput.value}`;
+  lineup.textContent=`Lineup · ${filled}/${slots.length} outfield slots filled`;
+  publishPanel.querySelector('[data-publish-period]').textContent=`${competition?'UFL '+settings.format+' · Season 2':settings.league+' · '+settings.season} · ${period} · ${filled}/${slots.length} outfield slots`;
+  publishButton.disabled=publishing||demo||!canPublish||!archiveReady||!awardComplete(board)||(publicView&&board.type==='week'&&!week);
   publishButton.textContent=existing?'Replace published selection':publicView?'Publish to public awards':'Publish to Suite archive';
   host.querySelector('[data-replace-label]').hidden=!existing;
   host.querySelector('[data-publish-week]').hidden=board.type!=='week'||Boolean(board.gameweek)||publicView;
@@ -51,7 +71,22 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
  keeperMode.onchange=()=>{delete board.selections['GK-1'];board.aiKeeper=keeperMode.value==='ai'?{name:aiName.value}:null;host.querySelector('[data-ai-label]').hidden=keeperMode.value!=='ai';dirty=true;draw();};
  aiName.oninput=()=>{board.aiKeeper={name:aiName.value};dirty=true;draw();};publicAward.onchange=weekInput.oninput=()=>{host.querySelector('[data-replace-award]').checked=false;publishState();};
  Promise.all([fetch('/api/auth/session').then(r=>r.json()),fetch('/api/league-suite/awards').then(async r=>{const data=await r.json();if(!r.ok)throw Error(data.error);return data;})]).then(([session,archive])=>{canPublish=['owner','admin'].includes(session.user?.role);publications=archive.publications;archiveReady=true;host.querySelector('[data-publish-access]').innerHTML=canPublish?'Owner/admin publishing enabled. Choose where to publish this selection.':'Publishing requires a website owner/admin. <a href="/api/auth/discord">Sign in with Discord</a>.';publishState();}).catch(()=>{host.querySelector('[data-publish-access]').textContent='Publishing is unavailable right now. Local saves and image download still work.';});
- publishButton.onclick=async()=>{publishButton.disabled=true;try{if(demo)throw Error('Sample awards cannot be published.');const existing=currentPublication();if(existing&&!host.querySelector('[data-replace-award]').checked)throw Error('Confirm replacement using the checkbox first.');const payload={...publicationPayload(),revision:existing?.revision||0};validatePublication(payload);const response=await fetch('/api/league-suite/awards',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}),result=await response.json();if(!response.ok)throw Error(result.error||'Publishing failed.');publications=publications.filter(entry=>entry.id!==result.id);publications.push({...payload,leagueKey:awardLeagueKey(payload.settings),id:result.id,revision:result.revision});host.querySelector('[data-replace-award]').checked=false;report(publishingPublic()?'Published to public league awards.':'Published to the Suite award archive.');}catch(error){report(error.message);}finally{publishState();}};
+ publishButton.onclick=async()=>{
+  publishing=true;publishButton.disabled=true;
+  try{
+   if(demo)throw Error('Sample awards cannot be published.');
+   const existing=currentPublication();
+   if(existing&&!host.querySelector('[data-replace-award]').checked)throw Error('Confirm replacement using the checkbox first.');
+   const payload={...publicationPayload(),revision:existing?.revision||0};validatePublication(payload);
+   actionFeedback.textContent='Publishing…';
+   const response=await fetch('/api/league-suite/awards',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}),result=await response.json();
+   if(!response.ok)throw Error(result.error||'Publishing failed.');
+   publications=publications.filter(entry=>entry.id!==result.id);
+   publications.push({...payload,leagueKey:awardLeagueKey(payload.settings),id:result.id,revision:result.revision});
+   host.querySelector('[data-replace-award]').checked=false;
+   actionFeedback.textContent=payload.publicCompetition?'Published to public league awards.':'Published to the Suite award archive.';
+  }catch(error){actionFeedback.textContent=error.message;}finally{publishing=false;publishState();}
+ };
 
  const report=text=>status.textContent=text;
  const syncType=()=>{
@@ -162,7 +197,7 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
   report('Ratings ranked highest first for the selected '+(board.type==='week'?'gameweek.':'season.'));
  }catch(error){report(error.message);}};
  host.querySelector('[data-sample-award]').onchange=event=>{demo=event.target.checked;board.selections={};selectedCandidate=null;dirty=true;draw();report(demo?'SAMPLE MODE: fabricated players for testing the controls. Sample selections cannot be saved as league awards; exported images are watermarked.':'Sample mode off. Load a saved selection using Apply filters.');};
- host.querySelector('[data-save-award]').onclick=()=>{try{if(demo)throw Error('Sample awards cannot be saved.');const checked=validateAwardBoard(board),key=awardBoardKey(checked),boards=[...saved.filter(entry=>awardBoardKey(entry)!==key),checked];onSettings(updatePageSettings(settings,'awards',{...content,workbench:checked,savedBoards:boards}));dirty=false;}catch(error){report(error.message);}};
+ host.querySelector('[data-save-award]').onclick=()=>{try{if(demo)throw Error('Sample awards cannot be saved.');const checked=validateAwardBoard(board),key=awardBoardKey(checked),boards=[...saved.filter(entry=>awardBoardKey(entry)!==key),checked];onSettings(updatePageSettings(settings,'awards',{...content,workbench:checked,savedBoards:boards}));dirty=false;(awardShell.querySelector('[data-award-local-feedback]')||localFeedback).textContent='Lineup draft saved on this device.';}catch(error){localFeedback.textContent=error.message;}};
  host.querySelector('[data-export-award]').onclick=async event=>{const button=event.currentTarget;button.disabled=true;try{const checked=validateAwardBoard(board);if(!Object.keys(checked.selections).length)throw Error('Select players before downloading an image.');const missing=await downloadAwardImage({settings,board:checked,demo});report(`PNG downloaded${!awardComplete(checked)?' — incomplete lineup labelled DRAFT':''}.${missing?' Some artwork could not load; initials/placeholders were used.':''}`);}catch(error){report(error.message);}finally{button.disabled=false;}};
  chooseInitialWeek();keeperFields();syncForm();draw();
  if(competition)fetch('/api/league/approved?competition='+competition,{cache:'no-store',signal:AbortSignal.timeout(10000)})

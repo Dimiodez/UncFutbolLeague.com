@@ -18,3 +18,10 @@
  .league-page-panel .award-ratings-scroll :is(th,td){padding:.42rem .28rem}
  .award-ratings-scroll{font-size:.78rem}
 }
+
+.award-keeper-options{margin:14px 0;padding:12px;border:1px solid var(--border,#344b63);border-radius:8px}
+.award-keeper-options>summary{cursor:pointer;min-height:32px;font-weight:700}
+[data-lineup-progress]{font-weight:700}
+[data-award-publish-feedback]:empty{display:none}
+
+.league-page-panel .award-ratings-scroll td:nth-child(2){white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}

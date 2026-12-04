@@ -14,6 +14,11 @@ const clock = Date.parse('2026-12-02T23:00:00Z');
 function setup() {
   const sqlite = new DatabaseSync(':memory:');
   const source = season();
+  // Exercise an editable week even after the live feed publishes its results.
+  for (const match of source.weeks.find(week => week.week === 6).matches) {
+    match[3] = null;
+    match[4] = null;
+  }
   const DB = {
     prepare(sql) {
       let args = [];

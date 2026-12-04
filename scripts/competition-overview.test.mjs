@@ -46,7 +46,11 @@ test('competition overviews retain the requested division in clubs, fixtures, aw
 });
 
 test('the round links show one round and preserve accepted 1–0 forfeits in recent results', () => {
-  const html = overview('6v6', 'round=10');
+  const html = overview('6v6', 'round=10', `
+    for (const day of leagueSeasons['s2-6v6'].weeks.filter(day => day.week >= 5)) {
+      for (const match of day.matches) { match[3] = null; match[4] = null; }
+    }
+  `);
   const next = html.slice(html.indexOf('aria-labelledby="competition-next-title"'), html.indexOf('aria-labelledby="competition-recent-title"'));
   assert.match(next, /Round 10 fixtures/);
   assert.equal((next.match(/class="competition-fixture"/g) || []).length, 5);

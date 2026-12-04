@@ -18,7 +18,7 @@ test('control distinguishes scheduled, missing, archived, review, accepted, publ
 });
 test('public-only games are labeled honestly and archive outages never look like verified missing games',()=>{
  const {row,f,now}=sample(),v=projectMatchdayControl(row,{now,published:pub(f)}).fixtures[0];assert.equal(v.stage,'published');assert.equal(v.steps.accepted,false);assert.match(v.reason,/No accepted EA comparison/);
- const unavailable=projectMatchdayControl(row,{now,evidenceAvailable:false}).fixtures[0];assert.equal(unavailable.steps.collected,null);assert.match(unavailable.reason,/not proof/);
+ const unavailable=projectMatchdayControl(row,{now,evidenceAvailable:false}).fixtures[0];assert.equal(unavailable.steps.collected,null);assert.equal(unavailable.issue,'archive-unavailable');assert.match(unavailable.reason,/not proof/);
 });
 test('publication comparison validates stable fixture identity, orientation and registered replacement names',()=>{
  const {row,f,now}=sample();row.draft.settings.vaSchedule={version:1,competitionId:1,seasonId:2,fixtures:[{id:f.id,vaMatchId:'500',homeId:f.home.id,awayId:f.away.id,date:f.date,startsAt:f.startsAt,round:f.round,week:f.week}]};row.draft.acceptedResults=[{fixtureId:f.id,homeScore:2,awayScore:1,appearances:[]}];
@@ -28,7 +28,11 @@ test('publication comparison validates stable fixture identity, orientation and 
  row.draft.settings.teams.find(t=>t.id===f.home.id).eaClubReplacement={name:'Renamed club',from:'2027-01-01',previousId:f.home.eaClubId};reversed.teams.H[0]='Renamed club';assert.equal(projectMatchdayControl(row,{now,published:reversed}).fixtures[0].stage,'published');
 });
 test('late heartbeats, upstream failures and paused collection remain distinct',()=>{
- const {row,now}=sample();assert.equal(projectMatchdayControl(row,{now}).collector.status,'late');row.health.upstreamStatus='failed';assert.equal(projectMatchdayControl(row,{now}).collector.status,'failed');row.enabled=0;assert.equal(projectMatchdayControl(row,{now}).collector.status,'paused');
+ const {row,f,now}=sample(),project=(at=now)=>projectMatchdayControl(row,{now:at});
+ assert.equal(project(f.startsAt+120000).fixtures[0].issue,'waiting-for-ea');
+ assert.equal(project().collector.status,'late');assert.equal(project().fixtures[0].issue,'collector-late');
+ row.health.upstreamStatus='failed';assert.equal(project().collector.status,'failed');assert.equal(project().fixtures[0].issue,'feed-failed');
+ row.enabled=0;assert.equal(project().collector.status,'paused');assert.equal(project().fixtures[0].issue,'paused');
 });
 test('approved public feed validates source identity, keeps round-two metadata and never reads private collection records',async()=>{
  const body=snapshot();body.auth={token:'PRIVATE'};body.pendingResults=[{secret:'PRIVATE'}];const env={ASSETS:{fetch:async()=>Response.json(body)},LEAGUE_SUITE_DB:{prepare(){throw Error('Private collection cannot become public');}}};
