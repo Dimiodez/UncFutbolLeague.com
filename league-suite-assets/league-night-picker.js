@@ -99,5 +99,6 @@ export function installLeagueNightPicker({card, form, fixture, leagueId, accepte
   });
   showCandidates([]);
   card.addEventListener('toggle', () => { if (card.open && !loaded) load(false); });
+  if (card.open) load(false);
   button.addEventListener('click', () => load(true));
 }

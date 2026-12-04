@@ -53,7 +53,7 @@ export function renderTeamClubLinks({host,draft,onLink}){
  const title=document.createElement('h3'),help=document.createElement('p');title.textContent='Link teams to EA clubs';help.textContent='Search by the in-game name, check the matching club, then choose Link. Shared league links save online; new drafts stay on this device until saved online. Linking does not grant manager access or publish results.';section.append(title,help);
  if(!draft.settings.teams.length){const empty=document.createElement('p');empty.textContent='Register a team above to link its EA club.';section.append(empty);}
  for(const team of draft.settings.teams){
-  const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=`${team.name} · ${team.eaClubId?'EA '+team.eaClubId+(team.eaClubLink?.id===team.eaClubId?' · Linked':' · Not verified'):'Not linked'}`;details.append(summary);
+  const details=document.createElement('details'),summary=document.createElement('summary');details.dataset.eaSetupTeam=team.id;summary.textContent=`${team.name} · ${team.eaClubId?'EA '+team.eaClubId+(team.eaClubLink?.id===team.eaClubId?' · Linked':' · Not verified'):'Not linked'}`;details.append(summary);
   mountTeamClubSearch({host:details,name:team.eaClubLink?.name||team.name,onLink:async club=>onLink(team.id,club)});section.append(details);
  }
  host.append(section);

@@ -12,6 +12,7 @@ const stages = {
   accepted:'Saved · publication pending', published:'Published', difference:'Score difference', mapping:'Check mapping',
 };
 const collectorNames = {idle:'Collector ready',collecting:'Collecting matches',failed:'Collection needs attention',late:'Heartbeat overdue',paused:'Collection paused'};
+const issueNames={'waiting-for-ea':'Waiting for EA','feed-failed':'EA fetch failed','missing-club-id':'Club ID missing','multiple-records':'Multiple EA records','archive-unavailable':'EA archive unavailable','collector-late':'Collector overdue','missing-result':'Missing EA result',paused:'Collection paused'};
 const initial = new URLSearchParams(location.search);
 const state = {...readMatchdayLocation(initial),leagues:[],loading:false,lastLoaded:null};
 const current = () => state.leagues.find(league=>league.id===state.id);
@@ -47,10 +48,11 @@ function pipeline(fixture) {
 
 function renderFixture(f, league) {
   const kickoff = new Date(f.startsAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZoneName:'short',timeZone:window.UFLTime?.zone?.()||league.timeZone});
-  const missing = f.stage==='awaiting' && f.attention && league.collector.evidenceAvailable;
-  const stage = missing ? 'Missing EA result' : stages[f.stage];
-  const action = f.stage==='review' ? 'Review result' : f.stage==='published' ? 'View fixture' : 'Open fixture';
+  const missing = f.issue==='missing-result'||!f.issue&&f.stage==='awaiting'&&f.attention&&league.collector.evidenceAvailable;
+  const stage = issueNames[f.issue]||(missing?'Missing EA result':stages[f.stage]);
+  const action = f.stage==='review' || f.issue==='multiple-records' ? 'Review EA records' : f.stage==='published' ? 'View fixture' : 'Open fixture';
   const reviewHref = matchdayReviewLink(f.links.review,state,f.id);
+  const next=f.issue==='missing-club-id'&&f.links.teamSetup?`<a class="mc-fixture-action" href="${esc(localLink(f.links.teamSetup))}">Link EA club</a>`:['feed-failed','archive-unavailable','collector-late','paused'].includes(f.issue)?'<a class="mc-fixture-action" href="#collector" data-open-collector>Collector details</a>':'';
   return `<article class="mc-fixture ${f.attention?'attention':''}" data-fixture-card="${esc(f.id)}">
     <div class="mc-fixture-main">
       <div>
@@ -58,12 +60,12 @@ function renderFixture(f, league) {
         <h3>${esc(f.home.name)} <span>vs</span> ${esc(f.away.name)}</h3>
         <div class="mc-score">${f.acceptedScore?'Shared <b>'+f.acceptedScore.join('–')+'</b>':''}${f.publishedScore?'Public <b>'+f.publishedScore.join('–')+'</b>':''}</div>
       </div>
-      <a class="mc-fixture-action ${f.stage==='review'?'mc-fixture-review':''}" data-fixture-review="${esc(f.id)}" href="${esc(reviewHref)}">${action}</a>
+      ${next||`<a class="mc-fixture-action ${f.stage==='review'?'mc-fixture-review':''}" data-fixture-review="${esc(f.id)}" href="${esc(reviewHref)}">${action}</a>`}
     </div>
     <details class="mc-fixture-details"><summary>Result details</summary>
       ${pipeline(f)}
       <p class="mc-reason">${esc(f.reason)}</p>
-      <div class="mc-row-links"><a href="${esc(localLink(f.links.accepted))}">Accepted results ↗</a>${f.links.published?'<a href="'+esc(localLink(f.links.published))+'">Public schedule ↗</a>':''}${f.statsStatus?'<span>Player stats: '+esc(f.statsStatus)+'</span>':''}</div>
+      <div class="mc-row-links">${next?`<a data-fixture-review="${esc(f.id)}" href="${esc(reviewHref)}">Open fixture ↗</a>`:''}<a href="${esc(localLink(f.links.accepted))}">Accepted results ↗</a>${f.links.published?'<a href="'+esc(localLink(f.links.published))+'">Public schedule ↗</a>':''}${f.statsStatus?'<span>Player stats: '+esc(f.statsStatus)+'</span>':''}</div>
     </details>
   </article>`;
 }
@@ -168,6 +170,7 @@ $('#mc-status').onchange=event=>{state.status=event.target.value;renderRows();};
 $('#mc-search').oninput=event=>{state.search=event.target.value;renderRows();};
 $('#mc-refresh').onclick=load;
 document.addEventListener('click',event=>{
+  if(event.target.closest('[data-open-collector]')){event.preventDefault();diagnostics.open=true;diagnostics.scrollIntoView({block:'start'});diagnostics.querySelector('summary').focus({preventScroll:true});}
   const link=event.target.closest('[data-fixture-review]');
   if(link&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey) {
     try {sessionStorage.setItem('ufl-matchday-return',JSON.stringify({url:matchdayLocation(state),y:window.scrollY,fixture:link.dataset.fixtureReview,moreFilters:filters.querySelector('details').open,diagnostics:diagnostics.open}));} catch {}
