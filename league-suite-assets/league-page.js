@@ -1,17 +1,18 @@
 import {LEAGUE_TABS as SITE_LEAGUE_TABS,setPagePublished} from './league-page-model.js';
 import {renderSectionTools,renderTeamManagement} from './league-editors.js';
-import {renderAwardsWorkbench} from './league-awards.js?v=20261203-gameweeks';
+import {renderAwardsWorkbench} from './league-awards.js?v=20261203-followup';
 import {registrationAllowed} from './league-engine.js';
 import {acceptedAppearances,leagueStandings,standardTrial} from './league-results.js?v=20261203-gameweeks';
 import {playerTotals} from './league-player-stats.js?v=20261015-recovery1';
 import {renderSeasonCalendar} from './league-season-tools.js';
 import {renderCupPlanner} from './league-cup-planner.js';
-import {renderRegistrationInvites,renderSharedRoster} from './league-registration-invites.js';
+import {renderRegistrationInvites,renderSharedRoster} from './league-registration-invites.js?v=20261203-followup';
 import {renderSeasonRollover} from './league-season-rollover.js';
-import {renderMatchManagement} from './league-match-management.js?v=20261203-suite';
+import {renderMatchManagement} from './league-match-management.js?v=20261203-followup';
 import {matchdayReturn} from './matchday-location.js';
 import {visibleStatColumns} from './league-stat-columns.js';
-import {renderTeamClubLinks} from './league-team-search.js?v=20261112-link1';
+import {renderTeamReadiness} from './league-team-readiness.js';
+import {renderTeamClubLinks} from './league-team-search.js?v=20261203-followup';
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 // Derived public data pages are not separate league-configuration tasks.
 const ADMIN_TABS=SITE_LEAGUE_TABS.filter(([key])=>!['stats','standings'].includes(key));
@@ -36,7 +37,7 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
   const stay=document.createElement('button');stay.type='button';stay.textContent='Keep editing';stay.onclick=()=>notice.replaceChildren();notice.append(discard,stay);
  };
  host.hidden=false;
- host.innerHTML=`<div class="workshop-toolbar"><button type="button" data-back>← All leagues & seasons</button><button type="button" data-publication>${settings.pagePublished?'Unpublish preview page':'Publish preview page'}</button></div><header class="league-page-hero"><span class="section-kicker">${escape(settings.season)} · ${escape(settings.format)}</span><h1>${escape(settings.league)}</h1><p>${settings.teams.length} teams · ${settings.size} per side · roster max ${settings.maxTeamSize} · keepers ${settings.keepersEnabled?'enabled':'disabled'}</p><p>${registrationAllowed(draft)?'Registration open':draft.registrationOpen?'Outside registration window':'Registration closed'} · ${settings.pagePublished?'Preview page published on this device':'Unpublished preview page'}</p></header><p class="workshop-boundary">Owner/admin screen preview — controls below edit local drafts, not secured shared records. Publishing here saves this device’s preview only, with or without teams. It does not create a public registration link.</p><div role="tablist" aria-label="League sections" class="league-page-tabs">${LEAGUE_TABS.map(([key,label])=>`<button type="button" id="league-tab-${key}" role="tab" aria-selected="${key===tab}" aria-controls="league-tab-panel" tabindex="${key===tab?0:-1}" data-tab="${key}">${label}</button>`).join('')}</div><section id="league-tab-panel" role="tabpanel" aria-labelledby="league-tab-${tab}" class="card league-page-panel"><h2>${LEAGUE_TABS.find(([key])=>key===tab)[1]}</h2><div data-page-body></div><div data-page-admin></div></section><p role="status" aria-live="polite" data-page-status></p>`;
+ host.innerHTML=`<div class="workshop-toolbar"><button type="button" data-back>← All leagues & seasons</button><button type="button" data-publication>${settings.pagePublished?'Unpublish preview page':'Publish preview page'}</button></div><header class="league-page-hero"><span class="section-kicker">${escape(settings.season)} · ${escape(settings.format)}</span><h1>${escape(settings.league)}</h1><p>${settings.teams.length} teams · ${settings.size} per side · roster max ${settings.maxTeamSize} · keepers ${settings.keepersEnabled?'enabled':'disabled'}</p><p>${registrationAllowed(draft)?'Registration open':draft.registrationOpen?'Outside registration window':'Registration closed'} · ${settings.pagePublished?'Preview page published on this device':'Unpublished preview page'}</p></header><p class="workshop-boundary">Browser drafts save to this device. Shared result saves update League Suite. Public awards have their own publishing action.</p><div role="tablist" aria-label="League sections" class="league-page-tabs">${LEAGUE_TABS.map(([key,label])=>`<button type="button" id="league-tab-${key}" role="tab" aria-selected="${key===tab}" aria-controls="league-tab-panel" tabindex="${key===tab?0:-1}" data-tab="${key}">${label}</button>`).join('')}</div><section id="league-tab-panel" role="tabpanel" aria-labelledby="league-tab-${tab}" class="card league-page-panel"><h2>${LEAGUE_TABS.find(([key])=>key===tab)[1]}</h2><div data-page-body></div><div data-page-admin></div></section><p role="status" aria-live="polite" data-page-status></p>`;
  host.querySelector('[data-back]').onclick=()=>guard(onClose);
  const returnHref=matchdayReturn(new URLSearchParams(location.search));
  if(returnHref){
@@ -48,8 +49,12 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
   };
   back.before(link);back.textContent='All competitions';
  }
- const save=document.createElement('button');save.type='button';save.textContent='Save all changes on this device';save.onclick=()=>{try{onSave();}catch(error){onReport(`Could not save: ${error.message}`);}};host.querySelector('.workshop-toolbar').append(save);
- host.querySelector('[data-publication]').onclick=()=>guard(()=>{try{onSettings(setPagePublished(settings,!settings.pagePublished));onReport('Preview publication saved on this device. Shared/public publishing is not connected yet.');}catch(error){onReport(error.message);}});
+ const save=document.createElement('button');save.type='button';save.textContent='Save browser drafts';const saved=document.createElement('span');saved.className='suite-save-feedback';saved.setAttribute('role','status');
+ save.onclick=()=>{try{onSave();saved.textContent='Drafts saved on this device.';}catch(error){saved.textContent=`Could not save drafts: ${error.message}`;}};
+ host.querySelector('.workshop-toolbar').append(save,saved);
+ const previewButton=host.querySelector('[data-publication]');
+ const previewStatus=document.createElement('span');previewStatus.className='suite-save-feedback';previewStatus.setAttribute('role','status');previewStatus.dataset.previewFeedback='';previewButton.after(previewStatus);
+ previewButton.onclick=()=>guard(()=>{try{onSettings(setPagePublished(settings,!settings.pagePublished));(host.querySelector('[data-preview-feedback]')||previewStatus).textContent=settings.pagePublished?'Draft preview hidden on this device.':'Draft preview shown on this device.';}catch(error){previewStatus.textContent=error.message;}});
  host.querySelectorAll('[data-tab]').forEach(button=>{
   button.onclick=()=>guard(()=>onTab(button.dataset.tab));
   button.onkeydown=event=>{const keys=['ArrowLeft','ArrowRight','Home','End'];if(!keys.includes(event.key))return;event.preventDefault();const current=LEAGUE_TABS.findIndex(([key])=>key===tab),next=event.key==='Home'?0:event.key==='End'?LEAGUE_TABS.length-1:(current+(event.key==='ArrowRight'?1:-1)+LEAGUE_TABS.length)%LEAGUE_TABS.length;guard(()=>{onTab(LEAGUE_TABS[next][0]);host.querySelector(`[data-tab="${LEAGUE_TABS[next][0]}"]`).focus();});};
@@ -80,6 +85,7 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
   const controls=card.querySelector('.workshop-settings');if(controls){controls.open=false;move(controls,admin);}
  }
  if(tab==='teams'){
+  renderTeamReadiness(body,draft);
   move(card.querySelector('.workshop-registration'),body);
   renderTeamManagement({host,admin,draft,onTeamEdit,onTeamRemove,onReport});
   renderRegistrationInvites({host:admin,draft,onSettings,onImport:onImportTeam,onReport});

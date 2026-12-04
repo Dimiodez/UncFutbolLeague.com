@@ -11,11 +11,16 @@ import {matchdayCalendarApi} from '../../_lib/matchday-calendar.js';
 import {loadApprovedSeason} from '../../_lib/approved-results.js';
 import {internationalTeamLinksApi} from '../../_lib/international-team-links.js';
 import {internationalTrackerApi} from '../../_lib/international-tracker.js';
+import {teamReadinessApi} from '../../_lib/team-readiness.js';
 import {confirmPublicAward} from '../../_lib/public-league-awards.js';
 export async function onRequest({request,env}){
  const url=new URL(request.url),path=url.pathname.replace('/api/league-suite/','');
  if(path==='access')return suiteAccessApi(request,env);
  const access=await suiteAccess(request,env);if(!access.allowed)return suiteDenied(access);
+ if(path==='team-readiness'){
+  try{return privateSuiteResponse(await teamReadinessApi(request,env));}
+  catch{return privateSuiteResponse(Response.json({error:'Team readiness is temporarily unavailable.'},{status:503}));}
+ }
  if(path==='matchday-calendar')return privateSuiteResponse(await matchdayCalendarApi(request,{...env,SUITE_ACTOR:access.user},(scoped,key)=>loadApprovedSeason(scoped,key,{applyCalendar:false})));
  if(path==='international-setup')return privateSuiteResponse(await internationalTeamLinksApi(request,{...env,SUITE_ACTOR:access.user}));
  if(path==='international-tracker')return privateSuiteResponse(await internationalTrackerApi(request,{...env,SUITE_ACTOR:access.user}));

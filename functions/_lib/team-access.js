@@ -15,9 +15,13 @@ export const ACCESS_SCHEMA=[
 const initialized=new WeakMap();
 export async function ensureTeamAccess(db){if(!initialized.has(db)){const ready=db.batch(ACCESS_SCHEMA.map(sql=>db.prepare(sql)));initialized.set(db,ready);try{await ready;}catch(error){initialized.delete(db);throw error;}}else await initialized.get(db);}
 export async function optionalRows(db,sql,args=[]){try{return (await db.prepare(sql).bind(...args).all()).results;}catch(error){if(/no such table:/.test(String(error)))return [];throw error;}}
-export async function accessTeams(env){
+export function domesticAccessTeams(){
  const teams=Object.entries(ROSTER_CLUBS).flatMap(([division,rows])=>rows.map(t=>({id:division+':'+t.key,key:t.key,name:t.name,division,season:'2',scope:'s2-'+division,kind:'league',maxPlayers:null,publicUrl:'/clubs/'+encodeURIComponent(t.key)+'?season=2&division='+division})));
  if(!teams.some(t=>t.id==='10v10:NSH'))teams.push({id:'10v10:NSH',key:'NSH',name:'UFL Night Shift',division:'10v10',season:'2',scope:'s2-10v10',kind:'league',maxPlayers:null,publicUrl:'/clubs/NSH?season=2&division=10v10'});
+ return teams;
+}
+export async function accessTeams(env){
+ const teams=domesticAccessTeams();
  for(const t of [{key:'fc-sandy-bums',name:'FC Sandy Bums'},{key:'fc-mountains',name:'FC Mountains'}])teams.push({...t,id:'house:'+t.key,division:'house',season:'FC27',scope:null,kind:'house',maxPlayers:null,publicUrl:'/clubs'});
  const nationals=await optionalRows(env.DB,'SELECT id,name FROM international_teams');
  teams.push(...nationals.map(t=>({id:'international:'+t.id,key:t.id,name:t.name,division:'international',season:'FC27',scope:'fc27-internationals',kind:'international',maxPlayers:null,publicUrl:'/internationals'})));

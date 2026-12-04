@@ -15,6 +15,14 @@ function publicationFor(f,all){
  const played=Number.isInteger(p.homeScore)&&Number.isInteger(p.awayScore);
  return {available:true,matched:true,played,id:p.id,...(played?{homeScore:reversed?p.awayScore:p.homeScore,awayScore:reversed?p.homeScore:p.awayScore}:{})};
 }
+const awaitingReasons={
+ paused:'Automatic collection is paused.',
+ 'feed-failed':'The last upstream collection failed. Saved results remain intact.',
+ 'collector-late':'The collector heartbeat is overdue.',
+ 'archive-unavailable':'Archive status could not be checked. This is not proof that the match was missed.',
+ 'missing-result':'No matching archived EA evidence is saved for this fixture.',
+ 'waiting-for-ea':'Waiting for EA to return the result. The automatic match window is still open.'
+};
 export function projectMatchdayControl(row,{now=Date.now(),published=null,evidence=[],evidenceAvailable=true}={}){
  const saved=row.draft||JSON.parse(row.draft_json),draft=buildLeagueSchedule(saved.settings),health=typeof row.health==='string'?JSON.parse(row.health):row.health||{},configEntry=Object.entries(APPROVED_COMPETITIONS).find(([,c])=>c.leagueId===row.id),competition=configEntry?.[0]||null,config=configEntry?.[1];
  const accepted=new Map((saved.acceptedResults||[]).map(r=>[r.fixtureId,r])),pending=new Map((saved.pendingResults||[]).map(p=>[p.fixtureId,p])),fixtureIds=new Set(draft.fixtures.map(f=>f.id));
@@ -35,13 +43,23 @@ export function projectMatchdayControl(row,{now=Date.now(),published=null,eviden
   else if(pub.played){stage='published';reason='Published on the website. No accepted EA comparison result is saved yet.';}
   else if(collected){stage='collected';reason='EA evidence is archived; acceptance has not completed.';}
   else if(f.startsAt>now){stage='scheduled';reason='Kickoff has not passed.';}
-  else {stage='awaiting';reason=!evidenceAvailable?'Archive status could not be checked. This is not proof that the match was missed.':!row.enabled?'Automatic collection is paused.':failed?'The last upstream collection failed. Saved results remain intact.':late?'The collector heartbeat is overdue.':overdue?'No matching archived EA evidence is saved for this fixture.':'Waiting for EA to return the result; the automatic match window is still open.';}
-  const attention=['review','difference','mapping','collected','accepted'].includes(stage)||stage==='awaiting'&&overdue;
-  return {id:f.id,date:f.date,round:f.round,startsAt:f.startsAt,home:{id:f.home.id,name:f.home.name},away:{id:f.away.id,name:f.away.name},stage,reason,attention,
+  else stage='awaiting';
+  let issue;
+  if((stage==='review'&&(review?.candidates||[]).length>1)||(stage==='review'||stage==='collected')&&candidates.length>1)issue='multiple-records';
+  if(stage==='awaiting'){
+   const missingClubs=[f.home,f.away].filter(team=>!team.eaClubId).map(team=>team.name);
+   if(missingClubs.length){issue='missing-club-id';reason='Link the EA club for '+missingClubs.join(' and ')+' before searching for this fixture.';}
+   else {
+    issue=!row.enabled?'paused':failed?'feed-failed':!evidenceAvailable?'archive-unavailable':late?'collector-late':overdue?'missing-result':'waiting-for-ea';
+    reason=awaitingReasons[issue];
+   }
+  }
+  const attention=['review','difference','mapping','collected','accepted'].includes(stage)||stage==='awaiting'&&(overdue||['missing-club-id','feed-failed','collector-late','archive-unavailable'].includes(issue));
+  return {id:f.id,date:f.date,round:f.round,startsAt:f.startsAt,home:{id:f.home.id,name:f.home.name},away:{id:f.away.id,name:f.away.name},stage,reason,attention,...(issue?{issue}:{}),
    steps:{scheduled:true,collected:evidenceAvailable?collected:null,review:!!review,accepted:!!result,published:!!pub.played},
    ...(result?{acceptedScore:[result.homeScore,result.awayScore],statsStatus:result.provenance?.kind==='va-score-only'?'unavailable':result.correction?.statsReview?'review':result.appearances?.length?'available':'unavailable'}:{}),
    ...(pub.played?{publishedScore:[pub.homeScore,pub.awayScore]}:{}),
-   links:{review:'/league-suite?league='+encodeURIComponent(row.id)+'&section=matches&fixture='+encodeURIComponent(f.id)+'&date='+f.date,accepted:'/league-suite/view?league='+encodeURIComponent(row.id)+'#matches',published:config?.url||null}};
+   links:{review:'/league-suite?league='+encodeURIComponent(row.id)+'&section=matches&fixture='+encodeURIComponent(f.id)+'&date='+f.date,accepted:'/league-suite/view?league='+encodeURIComponent(row.id)+'#matches',published:config?.url||null,...(issue==='missing-club-id'?{teamSetup:'/league-suite?league='+encodeURIComponent(row.id)+'&section=teams#team-readiness'}:{})}};
  });
  const dates=[...new Set(fixtures.map(f=>f.date))].sort(),today=new Intl.DateTimeFormat('en-CA',{timeZone:draft.settings.timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now),nights=dates.map(date=>{const games=fixtures.filter(f=>f.date===date);return {date,total:games.length,attention:games.filter(f=>f.attention).length,published:games.filter(f=>f.steps.published).length,accepted:games.filter(f=>f.steps.accepted).length};});
  const defaultDate=nights.filter(n=>n.date<=today&&n.attention).at(-1)?.date||nights.find(n=>n.date>=today)?.date||dates.at(-1)||'';

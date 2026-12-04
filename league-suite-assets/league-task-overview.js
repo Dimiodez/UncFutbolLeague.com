@@ -2,7 +2,7 @@
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function taskSummary(leagues,now=Date.now()){
  const fixtures=leagues.flatMap(l=>(l.fixtures||[]).map(f=>({...f,leagueId:l.id,leagueName:l.name})));
- return {missing:fixtures.filter(f=>f.stage==='awaiting'&&f.attention),review:fixtures.filter(f=>['review','difference','mapping','collected','accepted'].includes(f.stage)),upcoming:fixtures.filter(f=>f.stage==='scheduled'&&f.startsAt>=now).sort((a,b)=>a.startsAt-b.startsAt),failed:leagues.filter(l=>['failed','late'].includes(l.collector?.status))};
+ return {missing:fixtures.filter(f=>f.stage==='awaiting'&&f.attention&&(!f.issue||f.issue==='missing-result')),blocked:fixtures.filter(f=>f.stage==='awaiting'&&f.attention&&f.issue&&f.issue!=='missing-result'),review:fixtures.filter(f=>['review','difference','mapping','collected','accepted'].includes(f.stage)),upcoming:fixtures.filter(f=>f.stage==='scheduled'&&f.startsAt>=now).sort((a,b)=>a.startsAt-b.startsAt),failed:leagues.filter(l=>['failed','late'].includes(l.collector?.status))};
 }
 let host,upcoming,loading=false;
 export function installTaskOverview(before,after){
@@ -20,8 +20,8 @@ async function load(){
   const data=responses[0].value,summary=taskSummary(data.leagues||[]),applications=responses[1].status==='fulfilled'?(responses[1].value.applications||[]).filter(a=>a.status==='pending'):null;
   const pendingPublication=summary.review.filter(f=>f.stage==='accepted').length;
   const review=summary.review.length-pendingPublication;
-  const total=summary.missing.length+summary.review.length;
-  const status=[summary.missing.length?summary.missing.length+' missing EA':'',review?review+' to review':'',pendingPublication?pendingPublication+' saved · publication pending':''].filter(Boolean).join(' · ');
+  const total=summary.missing.length+summary.blocked.length+summary.review.length;
+  const status=[summary.missing.length?summary.missing.length+' missing EA':'',summary.blocked.length?summary.blocked.length+' collection blocked':'',review?review+' to review':'',pendingPublication?pendingPublication+' saved · publication pending':''].filter(Boolean).join(' · ');
   const next=summary.upcoming[0], nextLeague=total?data.leagues.find(l=>l.fixtures?.some(f=>f.attention)):null;
   const nextQuery=new URLSearchParams({status:'attention',date:''});
   if(nextLeague)nextQuery.set('league',nextLeague.id);
