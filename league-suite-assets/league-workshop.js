@@ -8,7 +8,7 @@ import {acceptPendingResult,restorePendingResults} from './league-pending-result
 import {bindTeamRuleControls,readTeamRuleControls} from './team-rule-controls.js';
 import {bindMatchnightControls} from './league-matchnight-controls.js';
 import {renderAdministration} from './league-administration.js';
-import {renderLeaguePage} from './league-page.js?v=20261203-followup';
+import {renderLeaguePage} from './league-page.js?v=20261204-ea-history';
 import {linkDraftTeamClub} from './league-team-linking.js';
 import {eaClubRequest,mountTeamClubSearch} from './league-team-search.js?v=20261112-link1';
 import {installInternationalTeamSetup} from './league-international-setup.js?v=20261112-link1';
