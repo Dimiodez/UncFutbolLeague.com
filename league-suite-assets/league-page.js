@@ -8,7 +8,7 @@ import {renderSeasonCalendar} from './league-season-tools.js';
 import {renderCupPlanner} from './league-cup-planner.js';
 import {renderRegistrationInvites,renderSharedRoster} from './league-registration-invites.js?v=20261203-followup';
 import {renderSeasonRollover} from './league-season-rollover.js';
-import {renderMatchManagement} from './league-match-management.js?v=20261203-followup';
+import {renderMatchManagement} from './league-match-management.js?v=20261204-ea-history';
 import {matchdayReturn} from './matchday-location.js';
 import {visibleStatColumns} from './league-stat-columns.js';
 import {renderTeamReadiness} from './league-team-readiness.js';

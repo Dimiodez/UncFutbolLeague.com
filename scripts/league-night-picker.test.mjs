@@ -28,3 +28,33 @@ test('the fixture list mounts completed, empty, and pending review cards togethe
     assert.equal(stats.textContent,'One team’s stats');
   } finally {Object.assign(globalThis,before);}
 });
+
+test('the manual search labels off-night candidates and only passes selectable records to review', async t => {
+  const handlers=new Map(),recordHandlers=new Map(),status={};
+  const node=()=>({children:[],dataset:{},append(...items){this.children.push(...items);}});
+  const fields={querySelector:()=>({})};
+  const records={...node(),replaceChildren(){this.children=[];},addEventListener(name,handler){recordHandlers.set(name,handler);}};
+  const elements={button:{addEventListener(name,handler){handlers.set(name,handler);}},
+    '[role="status"]':status,fieldset:fields,'[data-ea-records]':records};
+  const previousDocument=globalThis.document;
+  t.after(()=>{globalThis.document=previousDocument;});
+  globalThis.document={createElement:tag=>tag==='section'?{querySelector:key=>elements[key]}:node()};
+  const fixture={id:'f1',home:{id:'h',eaClubId:'20'},away:{id:'a',eaClubId:'33'}};
+  const offNight={matchId:'44',reviewKey:'44:demo',homeScore:2,awayScore:1,timestamp:1796184000000,outsideLeagueNight:true,playerCounts:[2,2]};
+  const used={...offNight,matchId:'45',reviewKey:'45:demo',usedBy:'f2'};
+  const selections=[];
+  const fetch=t.mock.method(globalThis,'fetch',async()=>Response.json({feedsChecked:2,candidates:[offNight,used]}));
+  installLeagueNightPicker({fixture,leagueId:'shared-league',card:{addEventListener(){}},form:{before(){}},
+    choose(...selection){selections.push(selection);}});
+  await handlers.get('click')();
+  const [,init]=fetch.mock.calls[0].arguments;
+  assert.deepEqual(JSON.parse(init.body),{id:'shared-league',fixtureId:'f1',operation:'check-match-history'});
+  assert.match(status.textContent,/Confirm the play date/);
+  const [availableRecord,usedRecord]=records.children;
+  assert.match(availableRecord.children[1].children[1].textContent,/different match night/);
+  assert.equal(usedRecord.children[0].disabled,true);
+  const choose=recordHandlers.get('change');
+  choose({target:{value:used.reviewKey}});
+  choose({target:{value:offNight.reviewKey}});
+  assert.deepEqual(selections,[[offNight,true]]);
+});

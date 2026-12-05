@@ -41,16 +41,20 @@ export async function previewLeagueResultsApi(request,env){
   const saved=JSON.parse(row.draft_json),draft={...buildLeagueSchedule(saved.settings),acceptedResults:saved.acceptedResults||[],pendingResults:saved.pendingResults||[]};
   const fixture=draft.fixtures.find(f=>f.id===payload.fixtureId);
   if(!fixture)return json({error:'Fixture not found.'},404);
-  if(payload.operation==='check-match-night'){
+  if(payload.operation==='check-match-night'||payload.operation==='check-match-history'){
    const limit=await consumeRateLimit(env,{scope:'league-night-ea-review',subject:String(actor.discord_id),limit:6});
    if(!limit.success)return json({error:'Wait a minute before running another EA check.'},429,{'retry-after':String(limit.retryAfter)});
-   return json(await readLeagueNightGames(env,id,draft,fixture,{refresh:true}));
+   return json(await readLeagueNightGames(env,id,draft,fixture,{refresh:true,includeOtherDates:payload.operation==='check-match-history'}));
   }
   if(payload.revision!==row.revision)return json({error:'Results changed online. Refresh and review before saving again.'},409);
   const options={actor:actor.discord_id};
   let corrected;
   if(payload.operation==='accept-night'){
-   const {candidates}=await readLeagueNightGames(env,id,draft,fixture);
+   const matchId=String(payload.matchId??'');
+   if(!/^\d{1,30}$/.test(matchId))return json({error:'Choose a valid EA record to review.'},400);
+   const [reviewId,version,...extra]=String(payload.reviewKey||'').split(':');
+   const includeOtherDates=reviewId===matchId&&/^[a-f0-9]{64}$/.test(version)&&!extra.length;
+   const {candidates}=await readLeagueNightGames(env,id,draft,fixture,{matchId,includeOtherDates});
    corrected=acceptLeagueNightCandidate(draft,fixture,candidates,payload.matchId,payload.values,{...options,reviewKey:payload.reviewKey});
   }else if(payload.operation==='accept-pending'){
    corrected=acceptPendingResult(draft,payload.fixtureId,payload.matchId,payload.values,options);

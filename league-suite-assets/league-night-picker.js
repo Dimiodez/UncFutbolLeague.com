@@ -5,7 +5,7 @@ export function installLeagueNightPicker({card, form, fixture, leagueId, accepte
   const panel = document.createElement('section');
   panel.className = 'league-night-picker';
   panel.innerHTML = `<div class="league-night-picker-head"><strong>EA records</strong>
-    <button class="button button-secondary" type="button">Search EA again</button></div>
+    <button class="button button-secondary" type="button">Search EA history</button></div>
     <p role="status">Open this match to load the archive.</p>
     <fieldset hidden><legend>Choose an EA record</legend><div data-ea-records></div></fieldset>`;
   form.before(panel);
@@ -35,7 +35,8 @@ export function installLeagueNightPicker({card, form, fixture, leagueId, accepte
       const version=versions.get(result.matchId)>1;
       const number=(seenVersions.get(result.matchId)||0)+1;
       seenVersions.set(result.matchId,number);
-      const notes = [result.outsideKickoff ? 'outside kickoff window' : '', result.flagged ? 'score needs review' : '',
+      const timing = result.outsideLeagueNight ? 'different match night' : result.outsideKickoff ? 'outside kickoff window' : '';
+      const notes = [timing, result.flagged ? 'score needs review' : '',
         version ? result.observedAt ? `EA response ${dateLabel(Date.parse(result.observedAt))}` : `EA version ${number}` : '',
         result.usedBy ? result.usedBy === fixture.id ? 'counted here' : 'used by another fixture' : ''].filter(Boolean);
       const option = document.createElement('label');
@@ -66,12 +67,12 @@ export function installLeagueNightPicker({card, form, fixture, leagueId, accepte
     running = true;
     button.disabled = true;
     button.textContent = refresh ? 'Checking both EA clubs…' : 'Loading archive…';
-    status.textContent = refresh ? 'Checking both registered club IDs and the archive…' : 'Loading saved league-night records…';
+    status.textContent = refresh ? 'Searching available history for these two clubs across all dates…' : 'Loading saved league-night records…';
     const query = new URLSearchParams({'match-night':fixture.id,league:leagueId});
     try {
       const response = await fetch(refresh ? endpoint : `${endpoint}?${query}`, refresh ? {
         method:'POST', headers:{'content-type':'application/json'},
-        body:JSON.stringify({id:leagueId,fixtureId:fixture.id,operation:'check-match-night'}),
+        body:JSON.stringify({id:leagueId,fixtureId:fixture.id,operation:'check-match-history'}),
         signal:AbortSignal.timeout(35000),
       } : {cache:'no-store',signal:AbortSignal.timeout(15000)});
       const data = await response.json();
@@ -81,13 +82,16 @@ export function installLeagueNightPicker({card, form, fixture, leagueId, accepte
       const count = candidates.size;
       const games=new Set([...candidates.values()].map(entry=>entry.result.matchId)).size;
       const available = refresh ? data.feedsChecked === 2 ? 'EA friendly history available for both clubs.' : data.feedsChecked === 1 ? 'EA history was available for one club.' : 'EA history is unavailable. Showing saved records.' : 'Saved EA archive.';
-      status.textContent = `${available} ${count ? `${count} distinct EA response${count===1?'':'s'} across ${games} game${games===1?'':'s'}.` : 'No match records found for this pair on the league night.'}`;
+      const found = count ? `${count} EA record${count===1?'':'s'} across ${games} game${games===1?'':'s'}.` : refresh ?
+        'No head-to-head records found in the available history.' : 'No saved records for this pair on the league night.';
+      const verify = data.candidates.some(result=>result.outsideLeagueNight&&!result.usedBy) ? ' Confirm the play date and match before accepting a record from another night.' : '';
+      status.textContent = `${available} ${found}${verify}`;
     } catch (error) {
       status.textContent = error.message || 'Could not check EA. Try again.';
     } finally {
       running = false;
       button.disabled = false;
-      button.textContent = 'Search EA again';
+      button.textContent = 'Search EA history';
     }
   }
 
