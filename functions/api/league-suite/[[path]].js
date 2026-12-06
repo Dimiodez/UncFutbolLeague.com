@@ -26,7 +26,7 @@ export async function onRequest({request,env}){
  if(path==='international-tracker')return privateSuiteResponse(await internationalTrackerApi(request,{...env,SUITE_ACTOR:access.user}));
  if(!env.LEAGUE_SUITE_DB)return new Response('Suite test storage unavailable',{status:503});
  const scoped={...env,PUBLIC_DB:env.DB,DB:env.LEAGUE_SUITE_DB,SUITE_ACTOR:access.user};
- const handlers={display:leagueCentreApi,'worker-preview':(input,db)=>leagueCentreApi(input,db,{workerOnly:true}),'matchday-control':matchdayControlApi,'league-results':previewLeagueResultsApi,drafts:previewDraftsApi,registration:previewRegistrationApi,awards:(request,scoped)=>previewAwardsApi(request,scoped,{confirmPublic:(checked,key)=>confirmPublicAward(checked,key,env)}),'team-hub':previewTeamHubApi};
+ const handlers={display:leagueCentreApi,'worker-preview':(input,db)=>leagueCentreApi(input,db,{fanPreview:true}),'matchday-control':matchdayControlApi,'league-results':previewLeagueResultsApi,drafts:previewDraftsApi,registration:previewRegistrationApi,awards:(request,scoped)=>previewAwardsApi(request,scoped,{confirmPublic:(checked,key)=>confirmPublicAward(checked,key,env)}),'team-hub':previewTeamHubApi};
  url.pathname='/api/'+path;const internal=new Request(url,request),handler=path.startsWith('ea/')?previewEaApi:handlers[path];
  return handler?privateSuiteResponse(await handler(internal,scoped)):new Response('Not found',{status:404});
 }
