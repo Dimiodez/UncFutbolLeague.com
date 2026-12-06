@@ -58,7 +58,7 @@ test('new centre page and data retain server-side owner/admin gates, including d
  for(const role of ['owner','admin']){const e=env(role,1),page=await suitePage({request:request('/league-suite/view'),env:e}),api=await suiteApi({request:request('/api/league-suite/display'),env:e});assert.equal(page.status,200);assert.equal(await page.text(),'/league-suite-assets/league-centre');assert.equal(api.status,200);assert.match(api.headers.get('cache-control'),/no-store/);assert.equal((await api.json()).leagues[0].id,'test-ten');}
 });
 
-test('Fan Preview uses EA-backed accepted scores and holds reviewed player stats back',()=>{
+test('Fan Preview counts every shared final score, withholds unverified player stats, and excludes pending and local-only results',()=>{
  const row=sample(),[ea,reviewed]=row.draft.acceptedResults;
  ea.matchId='231114469600016';
  ea.timestamp+=14*86400000;
@@ -67,24 +67,28 @@ test('Fan Preview uses EA-backed accepted scores and holds reviewed player stats
  reviewed.correction={statsReview:true};
  const available=row.draft.fixtures.filter(f=>![ea.fixtureId,reviewed.fixtureId].includes(f.id));
  const source=[{matchId:'va:80',provenance:{kind:'va-match-report'}},
-  {matchId:'87654',provenance:{kind:'va-score-only'}},{matchId:'manual:123',correction:{reason:'Manual'}},
+  {matchId:'87654',provenance:{kind:'va-score-only'},appearances:[{...ea.appearances[0],name:'Do not count score-only stats'}]},
+  {matchId:'manual:123',eaOriginal:null,correction:{reason:'Manual'}},
   {matchId:'8901',finish:'pending'},{matchId:'8902',correction:{localOnly:true},eaOriginal:{}}];
  for(const [i,result] of source.entries()){
   const fixture=available[i];
   row.draft.acceptedResults.push({...ea,fixtureId:fixture.id,homeScore:9,awayScore:2,appearances:[],...result});
  }
- const before=structuredClone(row), view=projectLeague(row,{workerOnly:true});
- assert.equal(view.totals.played,2);
- assert.equal(view.omittedResults,source.length);
- assert.equal(view.totals.goals,3);
+ const before=structuredClone(row), view=projectLeague(row,{fanPreview:true});
+ assert.equal(view.totals.played,5);
+ assert.equal(view.totals.goals,36);
  assert.equal(view.totals.appearances,1);
- assert.deepEqual(view.sourceCounts,{ea:0,'reviewed-ea':2,manual:0,'va-score':0,'va-report':0});
+ assert.deepEqual(view.sourceCounts,{ea:0,'reviewed-ea':2,manual:1,'va-score':1,'va-report':1});
  const viewOf=id=>view.fixtures.find(f=>f.id===id);
  assert.equal(viewOf(ea.fixtureId).playedAt,ea.timestamp);
  assert.equal(viewOf(reviewed.fixtureId).statsStatus,'needs-review');
  assert.equal(viewOf(reviewed.fixtureId).appearances.length,0);
  assert.equal(viewOf(available[3].id).status,'review');
- assert.equal(viewOf(available[1].id).status,'outside-preview');
+ assert.equal(viewOf(available[1].id).status,'played');
+ assert.equal(viewOf(available[1].id).statsStatus,'unavailable');
+ assert.deepEqual(viewOf(available[1].id).appearances,[]);
+ assert.equal(viewOf(available[2].id).source,'manual');
+ assert.equal(viewOf(available[4].id).homeScore,undefined);
  assert.deepEqual(row,before);
  assert.equal(projectLeague(row).totals.played,7);
 });
@@ -107,7 +111,7 @@ test('Fan Preview and worker data are private, read-only, and use Suite role set
    assert.equal(await page.text(),'/league-suite-assets/league-centre');
    assert.match(data.headers.get('cache-control'),/no-store/);
    assert.match(page.headers.get('x-robots-tag'),/noindex/);
-   assert.equal((await data.json()).leagues[0].omittedResults,2);
+   assert.equal((await data.json()).leagues[0].totals.played,2);
    assert.equal((await suiteApi({request:request(api,'POST'),env:scoped})).status,405);
   }
  }

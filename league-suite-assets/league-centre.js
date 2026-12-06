@@ -13,7 +13,7 @@ if(workerPreview){
  $('.hero-topline a').remove();
  document.title='Fan Preview · UNC Futbol League';
  $('.test-badge').textContent='STAFF PREVIEW';
- $('.hero-copy').textContent='Preview what fans will see from your EA results.';
+ $('.hero-copy').textContent='Preview what fans will see from your finalized league results.';
  $('.source-bar b').textContent='Worker data';
  $('#display-scope').textContent='Private to League Suite staff';
 }
@@ -25,7 +25,7 @@ const views=new Set(['overview','standings','matches','players']);
 if(!views.has(state.view))state.view='overview';
 const current=()=>state.leagues.find(l=>l.id===state.id);
 const sourceNames={ea:'EA collected','reviewed-ea':'EA · staff reviewed',manual:'Staff entered','va-score':'VA score fallback','va-report':'VA · owner reviewed'};
-const statusNames={played:'Full time',review:'Awaiting review',awaiting:'Awaiting result',scheduled:'Scheduled','date-pending':'Date to be confirmed','outside-preview':'Outside EA preview'};
+const statusNames={played:'Full time',review:'Awaiting review',awaiting:'Awaiting result',scheduled:'Scheduled','date-pending':'Date to be confirmed'};
 const crestFiles={
  '10v10':{'realmadrid':'club-1790121392083','maykop':'club-1790120967830','milan':'club-1790121273837','timbers':'club-1790121400457','tabascokids':'club-1790121397312',palace:'club-1790121387566',newellsob:'club-1790619733785'},
  '6v6':{bayern:'club-1790623010463',druzhba:'club-1790181684396-429',lafc:'club-1790814116306',italia:'club-1790181832909',pumasunam:'club-1790182560035',roma:'club-1790181744567',tabascokids:'club-1790181828884',toluca:'club-1790181751528'}
@@ -70,9 +70,7 @@ function content(){if(!current())return;$('#content').innerHTML=state.view==='ov
 function collectionNote(){const league=current(),c=league?.collection;$('#collection-note').textContent=c?`Server collection ${c.enabled?'enabled':'paused'} · Last successful EA fetch: ${c.lastSuccess?fullTime(c.lastSuccess):'not yet recorded'}.`:'';
  if(league){const a=document.createElement('a');a.href='/league-suite/matchday?league='+encodeURIComponent(league.id);a.textContent=' Open matchday control →';$('#collection-note').append(a);}
  if(workerPreview){
-  const omitted=league?.omittedResults||0;
-  $('.source-description').textContent='Accepted EA results and reviewed EA corrections';
-  $('#history-note').innerHTML=omitted?`<p class="notice">${omitted} saved result${omitted===1?' is':'s are'} outside this preview’s EA scope, including any imported scores or staff-only entries.</p>`:'';
+  $('.source-description').textContent='Accepted scores saved in the shared league';
   return;
  }
  const fallback=league?.sourceCounts['va-score']||0,h=league?.history;
