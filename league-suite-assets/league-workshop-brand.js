@@ -1,4 +1,4 @@
-import {installWorkspaceNavigation} from './league-workspace-navigation.js?v=20261203-suite';
+import {installWorkspaceNavigation} from './league-workspace-navigation.js?v=20261206-worker-preview';
 // The full public-site header is present in the HTML before the workspace starts.
 // Keep presentation inside the suite; never replace the site's navigation.
 export function installWorkshopBrand(){

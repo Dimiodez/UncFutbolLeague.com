@@ -1,6 +1,6 @@
 // One navigation set across the workspace destinations; no production data changes.
 const overview='/league-suite';
-const primary=[[overview,'Overview'],[overview+'#competitions','Competitions'],[overview+'/matchday','Matchday']];
+const primary=[[overview,'Overview'],[overview+'#competitions','Competitions'],[overview+'/matchday','Matchday'],[overview+'/preview','Fan Preview']];
 const tools=[[overview+'/view','League centre'],[overview+'/matchday#reschedule','Edit public schedule'],[overview+'/ea-clubs','EA club lookup'],['/players?season=2&division=6v6&workspace=1','Player directory'],[overview+'/dashboard','Test registrations'],['/team-hub','Team hubs'],[overview+'#suite-tools','Settings, access & backups']];
 function workspacePath(){
  const path=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';
@@ -24,7 +24,7 @@ export function installWorkspaceNavigation(main=document.querySelector('main.wor
  function highlight(){
   const query=new URLSearchParams(location.search);
   const competition=path===overview&&(query.has('league')||location.hash==='#competitions');
-  const active=path===overview?(competition?1:0):path===overview+'/matchday'?2:-1;
+  const active=path===overview?(competition?1:0):primary.findIndex(([href])=>href===path);
   links.forEach((link,i)=>{if(i===active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
  }
  nav.append(...links,more);

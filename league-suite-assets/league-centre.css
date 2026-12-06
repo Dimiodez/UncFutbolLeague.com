@@ -144,3 +144,19 @@
 @media(max-width:1100px){.league-centre .overview-grid{grid-template-columns:minmax(0,1fr) 265px;gap:20px}.league-centre .overview-grid .form-column{display:none}.league-centre .match-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.league-centre .source-description{display:none}.league-centre .overview-grid .standings-table :is(td,th){padding-inline:7px}}
 @media(max-width:800px){.league-centre .overview-grid{grid-template-columns:1fr}.league-centre .overview-grid .form-column{display:table-cell}.league-centre .leaders{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.league-centre .leaders-title{grid-column:1/-1}.league-centre .leader-panel{padding:14px}.league-centre .leader-row .avatar{display:none}.league-centre .standings-table{min-width:650px}.league-centre #updated,.league-centre .filter-hint{display:none}.league-centre .league-select{min-width:180px;max-width:220px}.league-centre .summary-scoring{width:100%;margin:0}.league-centre .source-bar>span{font-size:10px}}
 @media(max-width:540px){.league-centre .hero-main{display:block}.league-centre .league-select{max-width:none;margin-top:24px}.league-centre .league-summary{gap:17px}.league-centre .source-bar{align-items:start;gap:10px}.league-centre .source-bar>span{text-align:right;max-width:100px}.league-centre .section-nav{gap:22px}.league-centre .section-nav a{font-size:15px}.league-centre .page-toolbar{gap:4px}.league-centre .update-tools .icon-button{min-width:32px}.league-centre .leaders{grid-template-columns:1fr}.league-centre .leader-row .avatar{display:inline-grid}.league-centre .leader-panel{padding:18px}.league-centre .section-head{align-items:start}.league-centre .section-head h2{font-size:29px}.league-centre .section-head :is(p,span){font-size:11px}.league-centre .match-grid{gap:9px}.league-centre .match-card{padding:12px 10px}.league-centre .match-card .club-name{font-size:11px}.league-centre .match-card .crest{width:21px;height:21px}.league-centre .match-card-top,.league-centre .status-pill{font-size:9px}.league-centre .match-card-bottom b{font-size:10px}.league-centre #filters{padding:12px;gap:10px}.league-centre #filters label{flex:1;min-width:125px}.league-centre #filters label:first-child:has(input){min-width:100%}.league-centre #filters :is(input,select){width:100%;min-width:0}.league-centre-report .report-score{gap:13px}.league-centre-report .report-score strong{font-size:40px}.league-centre-report .report-team{font-size:23px}.league-centre-report .report-team .crest{width:44px;height:44px}.league-centre-report .report-scoreboard{padding:18px 14px}.league-centre-report .report-body{padding:20px 14px}}
+
+.worker-league-preview .league-hero {min-height:0}
+.worker-league-preview .league-hero>.shell {padding-block:18px}
+.worker-league-preview .hero-topline {justify-content:flex-end}
+.worker-league-preview .hero-main {padding-block:12px 16px}
+.worker-league-preview .hero-main h1 {font-size:clamp(2.35rem,5vw,4.4rem);margin-bottom:.5rem}
+.worker-league-preview .league-summary {padding-top:10px}
+.worker-league-preview .source-bar {margin-top:14px}
+@media(max-width:540px) {
+ .worker-league-preview .league-select {margin-top:12px}
+ .worker-league-preview .league-summary {gap:8px 14px}
+ .worker-league-preview .page-toolbar {align-items:center;gap:6px}
+ .worker-league-preview .section-nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;flex:1;overflow:visible}
+ .worker-league-preview .section-nav a {min-height:44px;font-size:.8rem;white-space:normal}
+ .worker-league-preview .update-tools .icon-button {min-width:44px}
+}

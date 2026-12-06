@@ -57,3 +57,58 @@ test('new centre page and data retain server-side owner/admin gates, including d
  }
  for(const role of ['owner','admin']){const e=env(role,1),page=await suitePage({request:request('/league-suite/view'),env:e}),api=await suiteApi({request:request('/api/league-suite/display'),env:e});assert.equal(page.status,200);assert.equal(await page.text(),'/league-suite-assets/league-centre');assert.equal(api.status,200);assert.match(api.headers.get('cache-control'),/no-store/);assert.equal((await api.json()).leagues[0].id,'test-ten');}
 });
+
+test('Fan Preview uses EA-backed accepted scores and holds reviewed player stats back',()=>{
+ const row=sample(),[ea,reviewed]=row.draft.acceptedResults;
+ ea.matchId='231114469600016';
+ ea.timestamp+=14*86400000;
+ reviewed.matchId='230870985960088';
+ reviewed.eaOriginal={homeScore:0,awayScore:0};
+ reviewed.correction={statsReview:true};
+ const available=row.draft.fixtures.filter(f=>![ea.fixtureId,reviewed.fixtureId].includes(f.id));
+ const source=[{matchId:'va:80',provenance:{kind:'va-match-report'}},
+  {matchId:'87654',provenance:{kind:'va-score-only'}},{matchId:'manual:123',correction:{reason:'Manual'}},
+  {matchId:'8901',finish:'pending'},{matchId:'8902',correction:{localOnly:true},eaOriginal:{}}];
+ for(const [i,result] of source.entries()){
+  const fixture=available[i];
+  row.draft.acceptedResults.push({...ea,fixtureId:fixture.id,homeScore:9,awayScore:2,appearances:[],...result});
+ }
+ const before=structuredClone(row), view=projectLeague(row,{workerOnly:true});
+ assert.equal(view.totals.played,2);
+ assert.equal(view.omittedResults,source.length);
+ assert.equal(view.totals.goals,3);
+ assert.equal(view.totals.appearances,1);
+ assert.deepEqual(view.sourceCounts,{ea:0,'reviewed-ea':2,manual:0,'va-score':0,'va-report':0});
+ const viewOf=id=>view.fixtures.find(f=>f.id===id);
+ assert.equal(viewOf(ea.fixtureId).playedAt,ea.timestamp);
+ assert.equal(viewOf(reviewed.fixtureId).statsStatus,'needs-review');
+ assert.equal(viewOf(reviewed.fixtureId).appearances.length,0);
+ assert.equal(viewOf(available[3].id).status,'review');
+ assert.equal(viewOf(available[1].id).status,'outside-preview');
+ assert.deepEqual(row,before);
+ assert.equal(projectLeague(row).totals.played,7);
+});
+
+test('Fan Preview and worker data are private, read-only, and use Suite role settings',async()=>{
+ const path='/league-suite/preview',api='/api/league-suite/worker-preview';
+ const request=(url,method='GET',session='unit-test')=>new Request('https://ufl.test'+url,{
+  method,...(session?{headers:{cookie:'__Host-ufl_session='+session}}:{})
+ });
+ const env=(role,enabled)=>({DB:{prepare(){return {bind(){return this;},async first(){return {discord_id:'123',role,status:'active',admins_enabled:enabled};}};}},
+  LEAGUE_SUITE_DB:{prepare(sql){assert.match(sql,/SELECT.+FROM preview_league_results/);return {async all(){return {results:[sample()]};}};}},
+  ASSETS:{fetch:async req=>new Response(new URL(req.url).pathname)}});
+ for(const [role,enabled,session,status] of [['member',1,'unit-test',403],['admin',0,'unit-test',403],['owner',0,'',401],['admin',1,'unit-test',200],['owner',0,'unit-test',200]]){
+  const scoped=env(role,enabled);
+  const page=await suitePage({request:request(path,'GET',session),env:scoped});
+  const data=await suiteApi({request:request(api,'GET',session),env:scoped});
+  assert.equal(page.status,status);
+  assert.equal(data.status,status);
+  if(status===200){
+   assert.equal(await page.text(),'/league-suite-assets/league-centre');
+   assert.match(data.headers.get('cache-control'),/no-store/);
+   assert.match(page.headers.get('x-robots-tag'),/noindex/);
+   assert.equal((await data.json()).leagues[0].omittedResults,2);
+   assert.equal((await suiteApi({request:request(api,'POST'),env:scoped})).status,405);
+  }
+ }
+});
