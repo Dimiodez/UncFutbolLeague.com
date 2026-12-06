@@ -8,10 +8,10 @@
  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap">
  <script src="/theme-init.js"></script>
  <link rel="stylesheet" href="/styles.css?v=20261129-simplified-flow2">
- <link rel="stylesheet" href="/league-suite-assets/league-centre.css?v=20261028-2">
+ <link rel="stylesheet" href="/league-suite-assets/league-centre.css?v=20261206-worker-preview">
  <script src="/time-preference.js"></script>
  <script src="/navigation-ux.js?v=20261203-site-flow" defer></script>
- <script src="/league-suite-assets/league-centre.js?v=20261203-suite?v=20261129-control1" type="module"></script>
+ <script src="/league-suite-assets/league-centre.js?v=20261206-worker-preview" type="module"></script>
 </head>
 <body data-standalone-navigation="true" class="league-centre-page">
  <a class="skip-link" href="#main">Skip to league</a>
@@ -71,13 +71,13 @@
    <div id="league-summary" class="league-summary"><span>Loading saved results…</span></div>
   </div></section>
   <div class="shell">
-   <div class="source-bar"><p><span class="source-dot" aria-hidden="true"></span><b>UFL collected results</b><span class="source-description">EA match data + accepted staff corrections</span></p><span>Separate from official VA leagues</span></div>
+   <div class="source-bar"><p><span class="source-dot" aria-hidden="true"></span><b>UFL collected results</b><span class="source-description">EA match data + accepted staff corrections</span></p><span id="display-scope">Separate from official VA leagues</span></div>
    <div class="page-toolbar"><nav class="section-nav" aria-label="League views"><a href="#overview" data-view="overview" aria-current="page">Overview</a><a href="#standings" data-view="standings">Standings</a><a href="#matches" data-view="matches">Fixtures &amp; results</a><a href="#players" data-view="players">Player stats</a></nav><div class="update-tools"><span id="updated">Connecting…</span><button id="refresh" class="icon-button" aria-label="Refresh saved league data" title="Refresh saved data">↻</button></div></div>
    <div id="notice" role="status" aria-live="polite"></div>
    <div id="history-note"></div>
    <div id="filters" hidden></div>
    <section id="content" aria-labelledby="view-heading" aria-busy="true"><div class="loading-state"><span class="eyebrow">LEAGUE CENTRE</span><h2 id="view-heading">Getting the league ready</h2><p>Loading the results saved by your match collector.</p><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></section>
-   <div class="data-note"><span>TEST LEAGUE · READ-ONLY PREVIEW</span><p>Standings use accepted scores. Player totals use saved match appearances. A dash means unavailable data; pending reviews are not counted.</p><p id="collection-note"></p><p>Saved results refresh here every minute while this page is visible. Match collection runs separately on the server.</p></div>
+   <div class="data-note"><span>READ-ONLY PREVIEW</span><p>Standings use accepted scores. Player totals use saved match appearances. A dash means unavailable data; pending reviews are not counted.</p><p id="collection-note"></p><p>Saved results refresh here every minute while this page is visible. Match collection runs separately on the server.</p></div>
   </div>
  </main>
  <footer class="site-footer">

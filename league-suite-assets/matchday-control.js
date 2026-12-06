@@ -1,4 +1,4 @@
-import {installWorkshopBrand} from './league-workshop-brand.js?v=20261203-suite';
+import {installWorkshopBrand} from './league-workshop-brand.js?v=20261206-worker-preview';
 import {mountMatchdayCalendar} from './matchday-calendar.js?v=20261203-suite';
 import {matchdayLocation, matchdayReviewLink, readMatchdayLocation} from './matchday-location.js';
 

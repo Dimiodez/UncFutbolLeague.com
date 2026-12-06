@@ -17,7 +17,7 @@ import {acceptFixtureResult,restoreAcceptedResults} from './league-results.js?v=
 import {importAutomaticTrial} from './league-ea-auto.js?v=20261016-suite1';
 import {enhanceLeagueWorkshop} from './league-workshop-ux.js?v=20261203-followup';
 import {registrationRequest} from './league-registration-invites.js';
-import {installWorkshopBrand} from './league-workshop-brand.js?v=20261203-suite';
+import {installWorkshopBrand} from './league-workshop-brand.js?v=20261206-worker-preview';
 import {watchUnsaved} from './league-workspace-status.js';
 import {installAccountDrafts} from './league-account-drafts.js';
 import {installEaTestLab} from './league-ea-test.js?v=20261015-ux1';
