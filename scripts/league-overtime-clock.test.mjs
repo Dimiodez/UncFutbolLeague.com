@@ -30,8 +30,12 @@ test('EA clocks drive overtime points and manual overrides take precedence',()=>
  const off=correctFixture(draftWith(result),fixture.id,{...override,finish:'regular'});
  assert.deepEqual(points(off),{night:3,palace:0});
  assert.equal(off.acceptedResults[0].secondsPlayed,7289);
+ assert.equal(leagueStandings(off).find(row=>row.id==='night').regularWins,1);
+ assert.equal(leagueStandings(off).find(row=>row.id==='palace').extraLosses,0);
  const on=correctFixture(draftWith({...result,secondsPlayed:5500}),fixture.id,{...override,finish:'extraTime'});
  assert.deepEqual(points(on),{night:2,palace:1});
+ assert.equal(leagueStandings(on).find(row=>row.id==='night').extraWins,1);
+ assert.equal(leagueStandings(on).find(row=>row.id==='palace').extraLosses,1);
  const missing=fixtureResultFromEA(fixture,{...game,players:{}},'auto',true);
  assert.equal(missing.secondsPlayed,undefined);
  assert.deepEqual(points(draftWith(missing)),{night:3,palace:0});
