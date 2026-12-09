@@ -99,7 +99,7 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
  }
  if(tab==='standings'&&standardTrial(draft)){
   const rows=leagueStandings(draft),table=body.querySelector('table');
-  [...table.rows].forEach((row,index)=>{row.cells[3].textContent=index?String(rows[index-1].draws):'D';row.cells[4].remove();});
+  [...table.rows].forEach((row,index)=>{const draws=document.createElement(index?'td':'th');draws.textContent=index?String(rows[index-1].draws):'D';row.insertBefore(draws,row.cells[3]);});
  }
  if(tab==='stats'){
   const rows=playerTotals(acceptedAppearances(draft),{excludeDisconnectRatings:content.excludeDisconnectRatings??true});
