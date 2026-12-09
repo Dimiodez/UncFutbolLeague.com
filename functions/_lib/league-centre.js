@@ -1,5 +1,5 @@
 import {buildLeagueSchedule} from '../../league-suite-runtime/league-engine.js';
-import {leagueStandings,acceptedAppearances,standardTrial,leaguePlayerIdentity} from '../../league-suite-runtime/league-results.js';
+import {leagueStandings,acceptedAppearances,standardTrial,leaguePlayerIdentity,matchUsesOvertime} from '../../league-suite-runtime/league-results.js';
 import {playerTotals,numeric} from '../../league-suite-runtime/league-player-stats.js';
 
 // Read-only projection of saved, accepted records. Live provider feeds, local
@@ -28,7 +28,7 @@ export function projectLeague(row,{now=Date.now(),fanPreview=false}={}){
   const visibleStats=r&&showPlayerStats(r)?r.appearances||[]:[];
   if(r){sourceCounts[sourceOf(r)]++;for(const [team,own,other] of [[f.home,r.homeScore,r.awayScore],[f.away,r.awayScore,r.homeScore]])form.get(team.id).push({fixtureId:f.id,result:own>other?'W':own===other?'D':'L'});}
   return {id:f.id,round:f.round,week:f.week,date:f.date,startsAt:f.startsAt,datePending:!!f.datePending,home:teamView(f.home),away:teamView(f.away),status,
-   ...(r?{homeScore:r.homeScore,awayScore:r.awayScore,source:sourceOf(r),statsStatus:r.provenance?.kind==='va-score-only'?'unavailable':r.correction?.statsReview?'needs-review':r.appearances?.length?'available':'unavailable',playedAt:Number.isFinite(r.timestamp)&&r.timestamp>0?r.timestamp:null,appearances:visibleStats.map(p=>appearanceView(leaguePlayerIdentity(draft,p)))}:{})};
+   ...(r?{homeScore:r.homeScore,awayScore:r.awayScore,secondsPlayed:Number.isSafeInteger(r.secondsPlayed)&&r.secondsPlayed>0?r.secondsPlayed:null,overtime:matchUsesOvertime(r),source:sourceOf(r),statsStatus:r.provenance?.kind==='va-score-only'?'unavailable':r.correction?.statsReview?'needs-review':r.appearances?.length?'available':'unavailable',playedAt:Number.isFinite(r.timestamp)&&r.timestamp>0?r.timestamp:null,appearances:visibleStats.map(p=>appearanceView(leaguePlayerIdentity(draft,p)))}:{})};
  });
  const standings=leagueStandings(draft).map((t,i)=>({...teamView(t),rank:i+1,played:t.played,wins:t.wins,draws:t.draws??0,losses:t.regularLosses+t.extraLosses,goalsFor:t.goalsFor,goalsAgainst:t.goalsAgainst,goalDifference:t.goalsFor-t.goalsAgainst,points:t.points,form:form.get(t.id).slice(-5).map(f=>f.result)}));
  const records=acceptedAppearances({...draft,acceptedResults:finalized.filter(showPlayerStats)}),players=playerTotals(records).map(p=>({playerId:p.playerId,name:p.name,teamId:p.teamId,teamName:draft.settings.teams.find(t=>t.id===p.teamId)?.name||p.teamName,position:p.position,apps:p.apps,rating:p.averageRating,ratingCount:p.ratingCount,passAccuracy:p.passAccuracy,tackleAccuracy:p.tackleAccuracy,...Object.fromEntries(fields.map(k=>[k,p.known[k]?p.totals[k]:null]))}));
