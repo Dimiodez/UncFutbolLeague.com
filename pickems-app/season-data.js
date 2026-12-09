@@ -1189,8 +1189,8 @@ window.UFL_SEASONS = {
     "standingsSource": "https://ufl.virtualarena.app/competitions/1/seasons/2/standings",
     "teamsSource": "https://ufl.virtualarena.app/competitions/1/seasons/2/teams",
     "statsSource": "https://ufl.virtualarena.app/competitions/1/seasons/2/stats",
-    "syncedAt": "2026-12-04T08:00:22.000Z",
-    "statsFetchedAt": "2026-12-04T08:00:22.000Z",
+    "syncedAt": "2026-12-09T08:00:21.000Z",
+    "statsFetchedAt": "2026-12-09T08:00:21.000Z",
     "statsStatus": "available",
     "teams": {
       "ARS": [
@@ -3546,8 +3546,8 @@ window.UFL_SEASONS = {
     "standingsSource": "https://ufl.virtualarena.app/competitions/3/seasons/5/standings",
     "teamsSource": "https://ufl.virtualarena.app/competitions/3/seasons/5/teams",
     "statsSource": "https://ufl.virtualarena.app/competitions/3/seasons/5/stats",
-    "syncedAt": "2026-12-09T04:01:44.000Z",
-    "statsFetchedAt": "2026-12-09T04:01:44.000Z",
+    "syncedAt": "2026-12-09T08:00:21.000Z",
+    "statsFetchedAt": "2026-12-09T08:00:21.000Z",
     "statsStatus": "available",
     "teams": {
       "NSH": [
