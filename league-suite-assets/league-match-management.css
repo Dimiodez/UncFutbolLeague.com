@@ -30,3 +30,7 @@
 @media(max-width:580px){.match-player-overview{grid-template-columns:1fr}}
 
 .match-centre-card{scroll-margin-top:100px}
+
+.match-correction-form > label:has(select[name="finish"]){display:grid;gap:8px;justify-items:start}
+.match-correction-form select[name="finish"]{width:min(100%,24rem);min-height:44px}
+@media(max-width:600px){.match-correction-form select[name="finish"]{width:100%}}
