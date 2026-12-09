@@ -1,4 +1,4 @@
-import {matchClockLabel,matchUsesOvertime,standardTrial} from './league-results.js?v=20261209-clock';
+import {matchClockLabel,matchUsesOvertime} from './league-results.js?v=20261209-clock';
 import {installLeagueNightPicker} from './league-night-picker.js?v=20261204-ea-history';
 import {DETAIL_FIELDS,PLAYER_POSITIONS,numeric} from './league-player-stats.js';
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
@@ -45,7 +45,7 @@ export function renderMatchManagement(host,draft,onCorrect,onReport){
 
  function mountEditor(card,fixture,accepted,pending){
   let result=accepted||pending?.candidates[0];
-  const body=card.querySelector('[data-match-content]');body.innerHTML=`<p>${fixture.datePending?'Date to be confirmed':(globalThis.UFLTime?.format(fixture.startsAt)||new Date(fixture.startsAt).toLocaleString())} · EA match ${esc(result?.matchId||'not linked')} <span data-ea-clock></span></p>${result?.correction?`<p class="workshop-warning">Correction: ${esc(result.correction.reason)}${result.correction.statsReview?' · Player stats need review':''}</p>`:''}<form class="match-correction-form"><div class="workshop-pair"><label>${esc(fixture.home.name)} score<input name="homeScore" type="number" min="0" max="100" required value="${result?.homeScore??''}"></label><label>${esc(fixture.away.name)} score<input name="awayScore" type="number" min="0" max="100" required value="${result?.awayScore??''}"></label></div><label>Overtime<select name="finish">${standardTrial(draft)?'<option value="auto">Auto · EA clock over 100:00</option>':''}<option value="regular">Off · Regulation</option><option value="extraTime">On · Extra time</option></select></label><div data-team-stats></div><fieldset><legend>Add a human player if missing</legend><div class="workshop-pair"><label>Team<select data-add-team><option value="${esc(fixture.home.id)}">${esc(fixture.home.name)}</option><option value="${esc(fixture.away.id)}">${esc(fixture.away.name)}</option></select></label><label>EA player ID / manual identifier<input data-add-id maxlength="100"></label><label>Player name<input data-add-name maxlength="100"></label></div><button type="button" data-add-player>Add player row</button></fieldset><label>Correction reason<textarea name="reason" required minlength="5" maxlength="500" placeholder="Explain the score/stat correction and evidence"></textarea></label><label><input type="checkbox" name="statsReview" ${result?.correction?.statsReview?'checked':''}> Player stats still require review</label><label>Save destination<select name="destination"><option value="local">This device only · private draft</option><option value="online">Shared workshop · owner/admin required</option></select></label><button class="button button-primary">Save match correction</button><p role="status" data-save-status></p></form>`;
+  const body=card.querySelector('[data-match-content]');body.innerHTML=`<p>${fixture.datePending?'Date to be confirmed':(globalThis.UFLTime?.format(fixture.startsAt)||new Date(fixture.startsAt).toLocaleString())} · EA match ${esc(result?.matchId||'not linked')} <span data-ea-clock></span></p>${result?.correction?`<p class="workshop-warning">Correction: ${esc(result.correction.reason)}${result.correction.statsReview?' · Player stats need review':''}</p>`:''}<form class="match-correction-form"><div class="workshop-pair"><label>${esc(fixture.home.name)} score<input name="homeScore" type="number" min="0" max="100" required value="${result?.homeScore??''}"></label><label>${esc(fixture.away.name)} score<input name="awayScore" type="number" min="0" max="100" required value="${result?.awayScore??''}"></label></div><label>Scoring system<select name="finish"><option value="regular">3/1/0 · Regulation</option><option value="extraTime">3/2/1/0 · Overtime</option></select></label><small data-scoring-source></small><div data-team-stats></div><fieldset><legend>Add a human player if missing</legend><div class="workshop-pair"><label>Team<select data-add-team><option value="${esc(fixture.home.id)}">${esc(fixture.home.name)}</option><option value="${esc(fixture.away.id)}">${esc(fixture.away.name)}</option></select></label><label>EA player ID / manual identifier<input data-add-id maxlength="100"></label><label>Player name<input data-add-name maxlength="100"></label></div><button type="button" data-add-player>Add player row</button></fieldset><label>Correction reason<textarea name="reason" required minlength="5" maxlength="500" placeholder="Explain the score/stat correction and evidence"></textarea></label><label><input type="checkbox" name="statsReview" ${result?.correction?.statsReview?'checked':''}> Player stats still require review</label><label>Save destination<select name="destination"><option value="local">This device only · private draft</option><option value="online">Shared workshop · owner/admin required</option></select></label><button class="button button-primary">Save match correction</button><p role="status" data-save-status></p></form>`;
   const form=body.querySelector('form'),tables=new Map();
   if(fixture===target){
    const link=host.closest('.league-page')?.querySelector('[data-matchday-back]');
@@ -59,8 +59,12 @@ export function renderMatchManagement(host,draft,onCorrect,onReport){
   const hasNightPicker=!fixture.datePending&&leagueId&&fixture.home.eaClubId&&fixture.away.eaClubId;
   let usingNightCandidate=false;
   function showFinish(record){
-   const finish=record?.finish;
-   form.elements.finish.value=['regular','extraTime','auto'].includes(finish)?finish:finish==='standard'||!standardTrial(draft)?'regular':'auto';
+   const scoring = matchUsesOvertime(record??{}) ? 'extraTime' : 'regular';
+   form.elements.finish.value = scoring;
+   form.elements.finish.dataset.initialScoring = scoring;
+   form.querySelector('[data-scoring-source]').textContent =
+    record?.finish==='auto' ? 'Scoring detected from the EA clock.' :
+    record?.finish==='extraTime'||record?.finish==='regular' ? 'Scoring set by staff or review.' : '';
    body.querySelector('[data-ea-clock]').textContent=record?` · ${matchClockLabel(record.secondsPlayed)}${matchUsesOvertime(record)?' · OT':''}`:'';
   }
   showFinish(result);
@@ -112,7 +116,7 @@ export function renderMatchManagement(host,draft,onCorrect,onReport){
    button.disabled=true;
    try{
     view.fixtures.add(fixture.id);
-    await onCorrect(fixture.id,{acceptNight:usingNightCandidate,acceptPending:!!pending&&!usingNightCandidate,eaMatchId:result?.matchId,reviewKey:result?.reviewKey,homeScore:form.elements.homeScore.value,awayScore:form.elements.awayScore.value,finish:form.elements.finish.value,reason:form.elements.reason.value,statsReview:form.elements.statsReview.checked,appearances:readAppearances()},destination);
+    await onCorrect(fixture.id,{acceptNight:usingNightCandidate,acceptPending:!!pending&&!usingNightCandidate,eaMatchId:result?.matchId,reviewKey:result?.reviewKey,homeScore:form.elements.homeScore.value,awayScore:form.elements.awayScore.value,finish:result?.finish==='auto'&&form.elements.finish.value===form.elements.finish.dataset.initialScoring?'auto':form.elements.finish.value,reason:form.elements.reason.value,statsReview:form.elements.statsReview.checked,appearances:readAppearances()},destination);
     delete form.dataset.unsaved;
     const updated=[...page.querySelectorAll('[data-match-fixture]')].find(el=>el.dataset.matchFixture===fixture.id);
     const feedback=updated&&!updated.hidden&&!updated.closest('.management-matchday')?.hidden?updated.querySelector('[data-save-status]'):page.querySelector('[data-management-count]');
