@@ -1242,7 +1242,7 @@
           "roundId": 37,
           "date": "Thu, Dec 10, 9:00 PM EST",
           "scheduledAt": 1796954400,
-          "providerScheduledAt": 1796349600,
+          "providerScheduledAt": 1796958000,
           "datePending": false
         },
         {
@@ -1250,12 +1250,12 @@
           "roundId": 38,
           "date": "Thu, Dec 10, 9:30 PM EST",
           "scheduledAt": 1796956200,
-          "providerScheduledAt": 1796351400,
+          "providerScheduledAt": 1796959800,
           "datePending": false
         }
       ],
       "byes": [],
-      "providerScheduledAt": 1796349600,
+      "providerScheduledAt": 1796958000,
       "datePending": false,
       "scheduleReason": "Owner confirmed the revised calendar after international breaks."
     },
@@ -1361,7 +1361,7 @@
           "roundId": 39,
           "date": "Thu, Dec 17, 9:00 PM EST",
           "scheduledAt": 1797559200,
-          "providerScheduledAt": 1796954400,
+          "providerScheduledAt": 1797390000,
           "datePending": false
         },
         {
@@ -1369,12 +1369,12 @@
           "roundId": 40,
           "date": "Thu, Dec 17, 9:30 PM EST",
           "scheduledAt": 1797561000,
-          "providerScheduledAt": 1796956200,
+          "providerScheduledAt": 1797391800,
           "datePending": false
         }
       ],
       "byes": [],
-      "providerScheduledAt": 1796954400,
+      "providerScheduledAt": 1797390000,
       "datePending": false,
       "scheduleReason": "Owner confirmed the revised calendar after international breaks."
     },
@@ -1480,7 +1480,7 @@
           "roundId": 41,
           "date": "Holiday break · date to be confirmed",
           "scheduledAt": null,
-          "providerScheduledAt": 1797559200,
+          "providerScheduledAt": 1797562800,
           "datePending": true
         },
         {
@@ -1488,12 +1488,12 @@
           "roundId": 42,
           "date": "Holiday break · date to be confirmed",
           "scheduledAt": null,
-          "providerScheduledAt": 1797561000,
+          "providerScheduledAt": 1797564600,
           "datePending": true
         }
       ],
       "byes": [],
-      "providerScheduledAt": 1797559200,
+      "providerScheduledAt": 1797562800,
       "datePending": true,
       "scheduleReason": "Owner confirmed a holiday break; final date to be confirmed."
     }

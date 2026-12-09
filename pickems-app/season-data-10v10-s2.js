@@ -11,8 +11,8 @@ window.UFL_SEASON_10V10_S2 = {
   "standingsSource": "https://ufl.virtualarena.app/competitions/3/seasons/5/standings",
   "teamsSource": "https://ufl.virtualarena.app/competitions/3/seasons/5/teams",
   "statsSource": "https://ufl.virtualarena.app/competitions/3/seasons/5/stats",
-  "syncedAt": "2026-12-02T08:00:20.000Z",
-  "statsFetchedAt": "2026-12-02T08:00:20.000Z",
+  "syncedAt": "2026-12-09T04:01:44.000Z",
+  "statsFetchedAt": "2026-12-09T04:01:44.000Z",
   "statsStatus": "available",
   "teams": {
     "NSH": [
@@ -61,20 +61,20 @@ window.UFL_SEASON_10V10_S2 = {
       "url": "https://ufl.virtualarena.app/teams/UFL%20Night%20Shift",
       "rosterSize": 0,
       "stats": {
-        "played": 12,
-        "wins": 1,
+        "played": 14,
+        "wins": 2,
         "draws": 1,
-        "losses": 10,
-        "goals_for": 6,
-        "goals_against": 32,
-        "goal_difference": -26,
-        "points": 4,
+        "losses": 11,
+        "goals_for": 9,
+        "goals_against": 39,
+        "goal_difference": -30,
+        "points": 7,
         "form": [
           "L",
           "L",
           "L",
           "L",
-          "L"
+          "W"
         ]
       }
     },
@@ -90,19 +90,19 @@ window.UFL_SEASON_10V10_S2 = {
       "url": "https://ufl.virtualarena.app/teams/UFL%20Maykop",
       "rosterSize": 12,
       "stats": {
-        "played": 12,
-        "wins": 7,
+        "played": 14,
+        "wins": 9,
         "draws": 3,
         "losses": 2,
-        "goals_for": 33,
-        "goals_against": 7,
-        "goal_difference": 26,
-        "points": 24,
+        "goals_for": 45,
+        "goals_against": 9,
+        "goal_difference": 36,
+        "points": 30,
         "form": [
+          "L",
+          "L",
           "W",
-          "D",
-          "L",
-          "L",
+          "W",
           "W"
         ]
       }
@@ -119,20 +119,20 @@ window.UFL_SEASON_10V10_S2 = {
       "url": "https://ufl.virtualarena.app/teams/Real%20Madrid",
       "rosterSize": 10,
       "stats": {
-        "played": 12,
+        "played": 14,
         "wins": 6,
-        "draws": 2,
-        "losses": 4,
-        "goals_for": 28,
-        "goals_against": 17,
-        "goal_difference": 11,
-        "points": 20,
+        "draws": 3,
+        "losses": 5,
+        "goals_for": 29,
+        "goals_against": 19,
+        "goal_difference": 10,
+        "points": 21,
         "form": [
+          "W",
+          "W",
+          "W",
           "L",
-          "D",
-          "W",
-          "W",
-          "W"
+          "D"
         ]
       }
     },
@@ -148,19 +148,19 @@ window.UFL_SEASON_10V10_S2 = {
       "url": "https://ufl.virtualarena.app/teams/Palace",
       "rosterSize": 11,
       "stats": {
-        "played": 12,
+        "played": 14,
         "wins": 3,
         "draws": 5,
-        "losses": 4,
-        "goals_for": 12,
-        "goals_against": 17,
-        "goal_difference": -5,
+        "losses": 6,
+        "goals_for": 14,
+        "goals_against": 26,
+        "goal_difference": -12,
         "points": 14,
         "form": [
           "W",
           "D",
-          "W",
-          "D",
+          "L",
+          "L",
           "L"
         ]
       }
@@ -177,19 +177,19 @@ window.UFL_SEASON_10V10_S2 = {
       "url": "https://ufl.virtualarena.app/teams/UFL%20TabascoKids",
       "rosterSize": 11,
       "stats": {
-        "played": 12,
-        "wins": 2,
+        "played": 14,
+        "wins": 3,
         "draws": 3,
-        "losses": 7,
-        "goals_for": 14,
-        "goals_against": 34,
+        "losses": 8,
+        "goals_for": 17,
+        "goals_against": 37,
         "goal_difference": -20,
-        "points": 9,
+        "points": 12,
         "form": [
-          "D",
-          "D",
           "W",
           "L",
+          "L",
+          "W",
           "L"
         ]
       }
@@ -202,18 +202,18 @@ window.UFL_SEASON_10V10_S2 = {
       "name": "UFL Timbers",
       "abbreviation": "TFC",
       "logo": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png",
-      "cover": "https://ufl.virtualarena.app/tenancy/assets/images/teams/cover-photos/ufl-timbers-1790644273.jpg",
+      "cover": "https://ufl.virtualarena.app/tenancy/assets/images/teams/cover-photos/ufl-timbers-1796798303.jpg",
       "url": "https://ufl.virtualarena.app/teams/UFL%20Timbers",
       "rosterSize": 14,
       "stats": {
-        "played": 12,
-        "wins": 9,
+        "played": 14,
+        "wins": 11,
         "draws": 2,
         "losses": 1,
-        "goals_for": 32,
+        "goals_for": 36,
         "goals_against": 5,
-        "goal_difference": 27,
-        "points": 29,
+        "goal_difference": 31,
+        "points": 35,
         "form": [
           "W",
           "W",
@@ -235,18 +235,18 @@ window.UFL_SEASON_10V10_S2 = {
       "url": "https://ufl.virtualarena.app/teams/UFL%20Milan",
       "rosterSize": 12,
       "stats": {
-        "played": 12,
-        "wins": 8,
-        "draws": 3,
+        "played": 14,
+        "wins": 9,
+        "draws": 4,
         "losses": 1,
-        "goals_for": 16,
-        "goals_against": 6,
-        "goal_difference": 10,
-        "points": 27,
+        "goals_for": 22,
+        "goals_against": 7,
+        "goal_difference": 15,
+        "points": 31,
         "form": [
-          "D",
-          "W",
           "L",
+          "W",
+          "D",
           "W",
           "D"
         ]
@@ -264,19 +264,19 @@ window.UFL_SEASON_10V10_S2 = {
       "url": "https://ufl.virtualarena.app/teams/UFL%20Newell%27s%20OB",
       "rosterSize": 13,
       "stats": {
-        "played": 12,
+        "played": 14,
         "wins": 2,
         "draws": 1,
-        "losses": 9,
-        "goals_for": 10,
-        "goals_against": 33,
-        "goal_difference": -23,
+        "losses": 11,
+        "goals_for": 12,
+        "goals_against": 42,
+        "goal_difference": -30,
         "points": 7,
         "form": [
           "L",
-          "L",
-          "L",
           "W",
+          "L",
+          "L",
           "L"
         ]
       }
@@ -285,91 +285,91 @@ window.UFL_SEASON_10V10_S2 = {
   "standings": [
     [
       "TFC",
-      12,
-      9,
+      14,
+      11,
       2,
       1,
-      32,
+      36,
       5,
-      27,
-      29
+      31,
+      35
     ],
     [
       "ACM",
-      12,
-      8,
-      3,
+      14,
+      9,
+      4,
       1,
-      16,
-      6,
-      10,
-      27
+      22,
+      7,
+      15,
+      31
     ],
     [
       "MAY",
-      12,
-      7,
+      14,
+      9,
       3,
       2,
-      33,
-      7,
-      26,
-      24
+      45,
+      9,
+      36,
+      30
     ],
     [
       "RM",
-      12,
+      14,
       6,
-      2,
-      4,
-      28,
-      17,
-      11,
-      20
+      3,
+      5,
+      29,
+      19,
+      10,
+      21
     ],
     [
       "PALA",
-      12,
+      14,
       3,
       5,
-      4,
-      12,
-      17,
-      -5,
+      6,
+      14,
+      26,
+      -12,
       14
     ],
     [
       "TK",
-      12,
-      2,
-      3,
-      7,
       14,
-      34,
+      3,
+      3,
+      8,
+      17,
+      37,
       -20,
-      9
+      12
     ],
     [
       "NOB",
-      12,
+      14,
       2,
       1,
-      9,
-      10,
-      33,
-      -23,
+      11,
+      12,
+      42,
+      -30,
       7
     ],
     [
       "NSH",
-      12,
+      14,
+      2,
       1,
-      1,
-      10,
-      6,
-      32,
-      -26,
-      4
+      11,
+      9,
+      39,
+      -30,
+      7
     ]
   ],
   "weeks": [
@@ -953,8 +953,8 @@ window.UFL_SEASON_10V10_S2 = {
           324,
           "PALA",
           "MAY",
-          null,
-          null,
+          0,
+          6,
           1796785200,
           13
         ],
@@ -962,8 +962,8 @@ window.UFL_SEASON_10V10_S2 = {
           325,
           "NOB",
           "TK",
-          null,
-          null,
+          0,
+          3,
           1796785200,
           13
         ],
@@ -971,8 +971,8 @@ window.UFL_SEASON_10V10_S2 = {
           326,
           "NSH",
           "ACM",
-          null,
-          null,
+          0,
+          5,
           1796785200,
           13
         ],
@@ -980,8 +980,8 @@ window.UFL_SEASON_10V10_S2 = {
           327,
           "TFC",
           "RM",
-          null,
-          null,
+          1,
+          0,
           1796785200,
           13
         ],
@@ -989,8 +989,8 @@ window.UFL_SEASON_10V10_S2 = {
           328,
           "MAY",
           "NOB",
-          null,
-          null,
+          6,
+          2,
           1796787000,
           14
         ],
@@ -998,8 +998,8 @@ window.UFL_SEASON_10V10_S2 = {
           329,
           "PALA",
           "NSH",
-          null,
-          null,
+          2,
+          3,
           1796787000,
           14
         ],
@@ -1007,8 +1007,8 @@ window.UFL_SEASON_10V10_S2 = {
           330,
           "TK",
           "TFC",
-          null,
-          null,
+          0,
+          3,
           1796787000,
           14
         ],
@@ -1016,8 +1016,8 @@ window.UFL_SEASON_10V10_S2 = {
           331,
           "ACM",
           "RM",
-          null,
-          null,
+          1,
+          1,
           1796787000,
           14
         ]
@@ -1064,8 +1064,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Maykop",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
             },
-            "stat": "18",
-            "played": 10
+            "stat": "21",
+            "played": 12
           },
           {
             "data": {
@@ -1077,8 +1077,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Timbers",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
             },
-            "stat": "13",
-            "played": 12
+            "stat": "15",
+            "played": 14
           },
           {
             "data": {
@@ -1090,8 +1090,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Timbers",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
             },
-            "stat": "13",
-            "played": 10
+            "stat": "14",
+            "played": 12
           },
           {
             "data": {
@@ -1103,8 +1103,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Milan",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-milan-1790955600.png"
             },
-            "stat": "11",
-            "played": 12
+            "stat": "12",
+            "played": 14
           },
           {
             "data": {
@@ -1116,8 +1116,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL TabascoKids",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-tabascokids-1784564033.png"
             },
-            "stat": "7",
-            "played": 12
+            "stat": "10",
+            "played": 14
           }
         ]
       },
@@ -1137,20 +1137,7 @@ window.UFL_SEASON_10V10_S2 = {
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
             },
             "stat": "10",
-            "played": 12
-          },
-          {
-            "data": {
-              "name": "zo54",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/zo-1783612765.png",
-              "url": "https://ufl.virtualarena.app/users/zo54"
-            },
-            "team": {
-              "name": "UFL Maykop",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
-            },
-            "stat": "6",
-            "played": 12
+            "played": 14
           },
           {
             "data": {
@@ -1162,7 +1149,33 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Maykop",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
             },
-            "stat": "6",
+            "stat": "9",
+            "played": 14
+          },
+          {
+            "data": {
+              "name": "zo54",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/zo-1783612765.png",
+              "url": "https://ufl.virtualarena.app/users/zo54"
+            },
+            "team": {
+              "name": "UFL Maykop",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+            },
+            "stat": "8",
+            "played": 14
+          },
+          {
+            "data": {
+              "name": "Salmon",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/salmon-1794978172.png",
+              "url": "https://ufl.virtualarena.app/users/Salmon"
+            },
+            "team": {
+              "name": "UFL Maykop",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+            },
+            "stat": "7",
             "played": 12
           },
           {
@@ -1175,21 +1188,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Timbers",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
             },
-            "stat": "4",
-            "played": 12
-          },
-          {
-            "data": {
-              "name": "DimiOdez",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/dimiodez-1791862353.png",
-              "url": "https://ufl.virtualarena.app/users/DimiOdez"
-            },
-            "team": {
-              "name": "UFL Maykop",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
-            },
-            "stat": "4",
-            "played": 12
+            "stat": "6",
+            "played": 14
           }
         ]
       },
@@ -1208,8 +1208,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Maykop",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
             },
-            "stat": "22",
-            "played": 10
+            "stat": "28",
+            "played": 12
           },
           {
             "data": {
@@ -1221,8 +1221,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Timbers",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
             },
-            "stat": "16",
-            "played": 12
+            "stat": "19",
+            "played": 14
           },
           {
             "data": {
@@ -1234,20 +1234,7 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Timbers",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
             },
-            "stat": "15",
-            "played": 10
-          },
-          {
-            "data": {
-              "name": "Sesmas",
-              "image": null,
-              "url": "https://ufl.virtualarena.app/users/Sesmas"
-            },
-            "team": {
-              "name": "UFL Timbers",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
-            },
-            "stat": "14",
+            "stat": "16",
             "played": 12
           },
           {
@@ -1260,8 +1247,21 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Milan",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-milan-1790955600.png"
             },
-            "stat": "13",
-            "played": 12
+            "stat": "15",
+            "played": 14
+          },
+          {
+            "data": {
+              "name": "Sesmas",
+              "image": null,
+              "url": "https://ufl.virtualarena.app/users/Sesmas"
+            },
+            "team": {
+              "name": "UFL Timbers",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
+            },
+            "stat": "15",
+            "played": 14
           }
         ]
       },
@@ -1272,19 +1272,6 @@ window.UFL_SEASON_10V10_S2 = {
         "records": [
           {
             "data": {
-              "name": "johnycoach5086",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/johnycoach5086-1792541171.png",
-              "url": "https://ufl.virtualarena.app/users/johnycoach5086"
-            },
-            "team": {
-              "name": "UFL Newell's OB",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-newells-ob-1791345066.png"
-            },
-            "stat": "2",
-            "played": 10
-          },
-          {
-            "data": {
               "name": "Akindele",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/akindele-1790802841.png",
               "url": "https://ufl.virtualarena.app/users/Akindele"
@@ -1292,6 +1279,19 @@ window.UFL_SEASON_10V10_S2 = {
             "team": {
               "name": "UFL Timbers",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
+            },
+            "stat": "1.9",
+            "played": 14
+          },
+          {
+            "data": {
+              "name": "johnycoach5086",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/johnycoach5086-1792541171.png",
+              "url": "https://ufl.virtualarena.app/users/johnycoach5086"
+            },
+            "team": {
+              "name": "UFL Newell's OB",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-newells-ob-1791345066.png"
             },
             "stat": "1.9",
             "played": 12
@@ -1306,8 +1306,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "Palace",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/palace-1790866961.png"
             },
-            "stat": "1.8",
-            "played": 12
+            "stat": "1.7",
+            "played": 14
           },
           {
             "data": {
@@ -1319,20 +1319,20 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL TabascoKids",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-tabascokids-1784564033.png"
             },
-            "stat": "1.7",
-            "played": 12
+            "stat": "1.6",
+            "played": 14
           },
           {
             "data": {
-              "name": "A_Poon",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/a-poon-1791606103.png",
-              "url": "https://ufl.virtualarena.app/users/A_Poon"
+              "name": "thealphabetman",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/thealphabetman-1791852258.png",
+              "url": "https://ufl.virtualarena.app/users/thealphabetman"
             },
             "team": {
-              "name": "Real Madrid",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/real-madrid-1791137253.png"
+              "name": "UFL Maykop",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
             },
-            "stat": "1.5",
+            "stat": "1.6",
             "played": 12
           }
         ]
@@ -1353,7 +1353,7 @@ window.UFL_SEASON_10V10_S2 = {
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
             },
             "stat": "0",
-            "played": 12
+            "played": 14
           },
           {
             "data": {
@@ -1366,7 +1366,7 @@ window.UFL_SEASON_10V10_S2 = {
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-milan-1790955600.png"
             },
             "stat": "0",
-            "played": 12
+            "played": 14
           },
           {
             "data": {
@@ -1379,7 +1379,7 @@ window.UFL_SEASON_10V10_S2 = {
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/real-madrid-1791137253.png"
             },
             "stat": "0",
-            "played": 12
+            "played": 14
           },
           {
             "data": {
@@ -1392,7 +1392,7 @@ window.UFL_SEASON_10V10_S2 = {
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
             },
             "stat": "0",
-            "played": 12
+            "played": 14
           },
           {
             "data": {
@@ -1405,7 +1405,7 @@ window.UFL_SEASON_10V10_S2 = {
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/real-madrid-1791137253.png"
             },
             "stat": "0",
-            "played": 12
+            "played": 14
           }
         ]
       },
@@ -1416,6 +1416,19 @@ window.UFL_SEASON_10V10_S2 = {
         "records": [
           {
             "data": {
+              "name": "BIGHIMUP",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/bighimup-1790618012.png",
+              "url": "https://ufl.virtualarena.app/users/BIGHIMUP"
+            },
+            "team": {
+              "name": "UFL Timbers",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
+            },
+            "stat": "10",
+            "played": 14
+          },
+          {
+            "data": {
               "name": "dirtbradley",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/dirtbradley-1790972678.png",
               "url": "https://ufl.virtualarena.app/users/dirtbradley"
@@ -1424,8 +1437,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Milan",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-milan-1790955600.png"
             },
-            "stat": "9",
-            "played": 12
+            "stat": "10",
+            "played": 14
           },
           {
             "data": {
@@ -1437,21 +1450,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Milan",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-milan-1790955600.png"
             },
-            "stat": "9",
-            "played": 12
-          },
-          {
-            "data": {
-              "name": "BIGHIMUP",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/bighimup-1790618012.png",
-              "url": "https://ufl.virtualarena.app/users/BIGHIMUP"
-            },
-            "team": {
-              "name": "UFL Timbers",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
-            },
-            "stat": "8",
-            "played": 12
+            "stat": "10",
+            "played": 14
           },
           {
             "data": {
@@ -1463,8 +1463,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Timbers",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
             },
-            "stat": "7",
-            "played": 12
+            "stat": "9",
+            "played": 14
           },
           {
             "data": {
@@ -1476,8 +1476,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Maykop",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
             },
-            "stat": "6",
-            "played": 12
+            "stat": "7",
+            "played": 14
           }
         ]
       },
@@ -1496,8 +1496,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Maykop",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
             },
-            "stat": "8",
-            "played": 12
+            "stat": "8.2",
+            "played": 14
           },
           {
             "data": {
@@ -1509,8 +1509,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Maykop",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
             },
-            "stat": "7.9",
-            "played": 10
+            "stat": "8",
+            "played": 12
           },
           {
             "data": {
@@ -1522,8 +1522,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Maykop",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
             },
-            "stat": "7.8",
-            "played": 10
+            "stat": "7.9",
+            "played": 12
           },
           {
             "data": {
@@ -1535,8 +1535,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Timbers",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
             },
-            "stat": "7.7",
-            "played": 12
+            "stat": "7.8",
+            "played": 14
           },
           {
             "data": {
@@ -1548,8 +1548,8 @@ window.UFL_SEASON_10V10_S2 = {
               "name": "UFL Timbers",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png"
             },
-            "stat": "7.6",
-            "played": 12
+            "stat": "7.7",
+            "played": 14
           }
         ]
       }
@@ -1567,6 +1567,15 @@ window.UFL_SEASON_10V10_S2 = {
               "url": "https://ufl.virtualarena.app/teams/UFL%20Timbers"
             },
             "team": null,
+            "stat": 11
+          },
+          {
+            "data": {
+              "name": "UFL Maykop",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png",
+              "url": "https://ufl.virtualarena.app/teams/UFL%20Maykop"
+            },
+            "team": null,
             "stat": 9
           },
           {
@@ -1576,16 +1585,7 @@ window.UFL_SEASON_10V10_S2 = {
               "url": "https://ufl.virtualarena.app/teams/UFL%20Milan"
             },
             "team": null,
-            "stat": 8
-          },
-          {
-            "data": {
-              "name": "UFL Maykop",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png",
-              "url": "https://ufl.virtualarena.app/teams/UFL%20Maykop"
-            },
-            "team": null,
-            "stat": 7
+            "stat": 9
           },
           {
             "data": {
@@ -1598,9 +1598,9 @@ window.UFL_SEASON_10V10_S2 = {
           },
           {
             "data": {
-              "name": "Palace",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/palace-1790866961.png",
-              "url": "https://ufl.virtualarena.app/teams/Palace"
+              "name": "UFL TabascoKids",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-tabascokids-1784564033.png",
+              "url": "https://ufl.virtualarena.app/teams/UFL%20TabascoKids"
             },
             "team": null,
             "stat": 3
@@ -1623,6 +1623,15 @@ window.UFL_SEASON_10V10_S2 = {
           },
           {
             "data": {
+              "name": "UFL Milan",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-milan-1790955600.png",
+              "url": "https://ufl.virtualarena.app/teams/UFL%20Milan"
+            },
+            "team": null,
+            "stat": 4
+          },
+          {
+            "data": {
               "name": "UFL TabascoKids",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-tabascokids-1784564033.png",
               "url": "https://ufl.virtualarena.app/teams/UFL%20TabascoKids"
@@ -1641,21 +1650,12 @@ window.UFL_SEASON_10V10_S2 = {
           },
           {
             "data": {
-              "name": "UFL Milan",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-milan-1790955600.png",
-              "url": "https://ufl.virtualarena.app/teams/UFL%20Milan"
+              "name": "Real Madrid",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/real-madrid-1791137253.png",
+              "url": "https://ufl.virtualarena.app/teams/Real%20Madrid"
             },
             "team": null,
             "stat": 3
-          },
-          {
-            "data": {
-              "name": "UFL Timbers",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png",
-              "url": "https://ufl.virtualarena.app/teams/UFL%20Timbers"
-            },
-            "team": null,
-            "stat": 2
           }
         ]
       },
@@ -1666,21 +1666,21 @@ window.UFL_SEASON_10V10_S2 = {
         "records": [
           {
             "data": {
-              "name": "UFL Night Shift",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-night-shift-1792622753.png",
-              "url": "https://ufl.virtualarena.app/teams/UFL%20Night%20Shift"
-            },
-            "team": null,
-            "stat": 10
-          },
-          {
-            "data": {
               "name": "UFL Newell's OB",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-newells-ob-1791345066.png",
               "url": "https://ufl.virtualarena.app/teams/UFL%20Newell%27s%20OB"
             },
             "team": null,
-            "stat": 9
+            "stat": 11
+          },
+          {
+            "data": {
+              "name": "UFL Night Shift",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-night-shift-1792622753.png",
+              "url": "https://ufl.virtualarena.app/teams/UFL%20Night%20Shift"
+            },
+            "team": null,
+            "stat": 11
           },
           {
             "data": {
@@ -1689,7 +1689,7 @@ window.UFL_SEASON_10V10_S2 = {
               "url": "https://ufl.virtualarena.app/teams/UFL%20TabascoKids"
             },
             "team": null,
-            "stat": 7
+            "stat": 8
           },
           {
             "data": {
@@ -1698,7 +1698,7 @@ window.UFL_SEASON_10V10_S2 = {
               "url": "https://ufl.virtualarena.app/teams/Palace"
             },
             "team": null,
-            "stat": 4
+            "stat": 6
           },
           {
             "data": {
@@ -1707,7 +1707,7 @@ window.UFL_SEASON_10V10_S2 = {
               "url": "https://ufl.virtualarena.app/teams/Real%20Madrid"
             },
             "team": null,
-            "stat": 4
+            "stat": 5
           }
         ]
       },
@@ -1723,7 +1723,7 @@ window.UFL_SEASON_10V10_S2 = {
               "url": "https://ufl.virtualarena.app/teams/UFL%20Maykop"
             },
             "team": null,
-            "stat": 33
+            "stat": 45
           },
           {
             "data": {
@@ -1732,7 +1732,7 @@ window.UFL_SEASON_10V10_S2 = {
               "url": "https://ufl.virtualarena.app/teams/UFL%20Timbers"
             },
             "team": null,
-            "stat": 32
+            "stat": 36
           },
           {
             "data": {
@@ -1741,7 +1741,7 @@ window.UFL_SEASON_10V10_S2 = {
               "url": "https://ufl.virtualarena.app/teams/Real%20Madrid"
             },
             "team": null,
-            "stat": 28
+            "stat": 29
           },
           {
             "data": {
@@ -1750,7 +1750,7 @@ window.UFL_SEASON_10V10_S2 = {
               "url": "https://ufl.virtualarena.app/teams/UFL%20Milan"
             },
             "team": null,
-            "stat": 16
+            "stat": 22
           },
           {
             "data": {
@@ -1759,7 +1759,7 @@ window.UFL_SEASON_10V10_S2 = {
               "url": "https://ufl.virtualarena.app/teams/UFL%20TabascoKids"
             },
             "team": null,
-            "stat": 14
+            "stat": 17
           }
         ]
       },
@@ -1770,21 +1770,12 @@ window.UFL_SEASON_10V10_S2 = {
         "records": [
           {
             "data": {
-              "name": "UFL TabascoKids",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-tabascokids-1784564033.png",
-              "url": "https://ufl.virtualarena.app/teams/UFL%20TabascoKids"
-            },
-            "team": null,
-            "stat": 34
-          },
-          {
-            "data": {
               "name": "UFL Newell's OB",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-newells-ob-1791345066.png",
               "url": "https://ufl.virtualarena.app/teams/UFL%20Newell%27s%20OB"
             },
             "team": null,
-            "stat": 33
+            "stat": 42
           },
           {
             "data": {
@@ -1793,47 +1784,22 @@ window.UFL_SEASON_10V10_S2 = {
               "url": "https://ufl.virtualarena.app/teams/UFL%20Night%20Shift"
             },
             "team": null,
-            "stat": 32
+            "stat": 39
+          },
+          {
+            "data": {
+              "name": "UFL TabascoKids",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-tabascokids-1784564033.png",
+              "url": "https://ufl.virtualarena.app/teams/UFL%20TabascoKids"
+            },
+            "team": null,
+            "stat": 37
           },
           {
             "data": {
               "name": "Palace",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/palace-1790866961.png",
               "url": "https://ufl.virtualarena.app/teams/Palace"
-            },
-            "team": null,
-            "stat": 17
-          },
-          {
-            "data": {
-              "name": "Real Madrid",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/real-madrid-1791137253.png",
-              "url": "https://ufl.virtualarena.app/teams/Real%20Madrid"
-            },
-            "team": null,
-            "stat": 17
-          }
-        ]
-      },
-      "goal_difference": {
-        "name": "Goal Difference",
-        "stat": "Goal Difference",
-        "url": "https://ufl.virtualarena.app/competitions/3/seasons/5/stats/teams/goal_difference",
-        "records": [
-          {
-            "data": {
-              "name": "UFL Timbers",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png",
-              "url": "https://ufl.virtualarena.app/teams/UFL%20Timbers"
-            },
-            "team": null,
-            "stat": 27
-          },
-          {
-            "data": {
-              "name": "UFL Maykop",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png",
-              "url": "https://ufl.virtualarena.app/teams/UFL%20Maykop"
             },
             "team": null,
             "stat": 26
@@ -1845,13 +1811,47 @@ window.UFL_SEASON_10V10_S2 = {
               "url": "https://ufl.virtualarena.app/teams/Real%20Madrid"
             },
             "team": null,
-            "stat": 11
+            "stat": 19
+          }
+        ]
+      },
+      "goal_difference": {
+        "name": "Goal Difference",
+        "stat": "Goal Difference",
+        "url": "https://ufl.virtualarena.app/competitions/3/seasons/5/stats/teams/goal_difference",
+        "records": [
+          {
+            "data": {
+              "name": "UFL Maykop",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png",
+              "url": "https://ufl.virtualarena.app/teams/UFL%20Maykop"
+            },
+            "team": null,
+            "stat": 36
+          },
+          {
+            "data": {
+              "name": "UFL Timbers",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-timbers-1790644273.png",
+              "url": "https://ufl.virtualarena.app/teams/UFL%20Timbers"
+            },
+            "team": null,
+            "stat": 31
           },
           {
             "data": {
               "name": "UFL Milan",
               "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-milan-1790955600.png",
               "url": "https://ufl.virtualarena.app/teams/UFL%20Milan"
+            },
+            "team": null,
+            "stat": 15
+          },
+          {
+            "data": {
+              "name": "Real Madrid",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/real-madrid-1791137253.png",
+              "url": "https://ufl.virtualarena.app/teams/Real%20Madrid"
             },
             "team": null,
             "stat": 10
@@ -1863,7 +1863,7 @@ window.UFL_SEASON_10V10_S2 = {
               "url": "https://ufl.virtualarena.app/teams/Palace"
             },
             "team": null,
-            "stat": -5
+            "stat": -12
           }
         ]
       }
