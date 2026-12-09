@@ -8,7 +8,7 @@ import {renderSeasonCalendar} from './league-season-tools.js';
 import {renderCupPlanner} from './league-cup-planner.js';
 import {renderRegistrationInvites,renderSharedRoster} from './league-registration-invites.js?v=20261203-followup';
 import {renderSeasonRollover} from './league-season-rollover.js';
-import {renderMatchManagement} from './league-match-management.js?v=20261204-ea-history';
+import {renderMatchManagement} from './league-match-management.js?v=20261209-clock';
 import {matchdayReturn} from './matchday-location.js';
 import {visibleStatColumns} from './league-stat-columns.js';
 import {renderTeamReadiness} from './league-team-readiness.js';
@@ -111,7 +111,7 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
  }
  if(tab==='standings'){
   const pending=(draft.acceptedResults||[]).filter(r=>r.finish==='pending');if(pending.length&&!standardTrial(draft))note(`${pending.length} result(s) awaiting finish classification.`);
-  note(standardTrial(draft)?'Test scoring: win 3 points · draw 1 point · loss 0 points. Regulation and extra time are treated alike. Scheduled EA fixtures only.':`Regular-time win/loss: ${content.win??3}/${content.loss??0} points · Extra-time win/loss: ${content.extraTimeWin??2}/${content.extraTimeLoss??1} · No draws. Accepted local test fixtures only.`);
+  note(standardTrial(draft)?'Test scoring: regulation win 3 · overtime win 2 · draw or overtime loss 1 · regulation loss 0. Scheduled EA fixtures only.':`Regular-time win/loss: ${content.win??3}/${content.loss??0} points · Extra-time win/loss: ${content.extraTimeWin??2}/${content.extraTimeLoss??1} · No draws. Accepted local test fixtures only.`);
   const table=document.createElement('table');table.innerHTML=`<caption>Local preview standings · ${(draft.acceptedResults||[]).length} accepted fixtures</caption><thead><tr><th>Team</th><th>P</th><th>W</th><th>ET W</th><th>ET L</th><th>L</th><th>GF</th><th>GA</th><th>Pts</th></tr></thead><tbody>${leagueStandings(draft).map(t=>`<tr><td>${escape(t.name)}</td><td>${t.played}</td><td>${t.regularWins}</td><td>${t.extraWins}</td><td>${t.extraLosses}</td><td>${t.regularLosses}</td><td>${t.goalsFor}</td><td>${t.goalsAgainst}</td><td>${t.points}</td></tr>`).join('')}</tbody>`;body.append(table);
  }
  if(tab==='standings'&&standardTrial(draft)){
