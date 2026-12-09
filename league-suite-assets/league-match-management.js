@@ -17,7 +17,7 @@ export function workshopMatchdays(draft,now=Date.now()){
 
 export function renderMatchManagement(host,draft,onCorrect,onReport){
  const page=host.closest('.league-page')||host;
- if(!document.querySelector('#match-management-css')){const css=document.createElement('link');css.id='match-management-css';css.rel='stylesheet';css.href='/league-suite-assets/league-match-management.css?v=20261203-followup';document.head.append(css);}
+ if(!document.querySelector('#match-management-css')){const css=document.createElement('link');css.id='match-management-css';css.rel='stylesheet';css.href='/league-suite-assets/league-match-management.css?v=20261209-mobile-scoring';document.head.append(css);}
 
  const groups=workshopMatchdays(draft),now=Date.now(),current=groups.find(g=>g.date!=='date-tbc'&&Math.max(...g.fixtures.map(x=>x.fixture.startsAt))+7200000>=now)||groups.at(-1);
  const key=draft.settings.serverLeagueId||draft.settings.workspaceId||draft.settings.trialSchedule||draft.settings.league,view=managementViews.get(key)||{status:'',query:'',open:null,fixtures:new Set()};
