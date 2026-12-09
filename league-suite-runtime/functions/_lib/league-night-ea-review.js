@@ -43,7 +43,7 @@ export function leagueNightCandidates(draft, fixture, games, {preferredHashes=ne
   for (const {game,hash,observedAt} of gamesToReview) {
     if(!canReview(game))continue;
     try {
-      const result = fixtureResultFromEA(fixture, game, canDraw ? 'standard' : 'regular', canDraw);
+      const result = fixtureResultFromEA(fixture, game, canDraw ? 'auto' : 'regular', canDraw);
       const flagged=needsResultReview(game);
       const appearances=[...result.appearances].sort((a,b)=>(a.teamId+'/'+a.playerId).localeCompare(b.teamId+'/'+b.playerId));
       const signature=JSON.stringify([result.matchId,result.timestamp,result.homeScore,result.awayScore,flagged,appearances]);
