@@ -1189,8 +1189,8 @@ window.UFL_SEASONS = {
     "standingsSource": "https://ufl.virtualarena.app/competitions/1/seasons/2/standings",
     "teamsSource": "https://ufl.virtualarena.app/competitions/1/seasons/2/teams",
     "statsSource": "https://ufl.virtualarena.app/competitions/1/seasons/2/stats",
-    "syncedAt": "2026-12-09T08:00:21.000Z",
-    "statsFetchedAt": "2026-12-09T08:00:21.000Z",
+    "syncedAt": "2026-12-11T08:00:28.000Z",
+    "statsFetchedAt": "2026-12-11T08:00:28.000Z",
     "statsStatus": "available",
     "teams": {
       "ARS": [
@@ -1247,16 +1247,16 @@ window.UFL_SEASONS = {
         "url": "https://ufl.virtualarena.app/teams/UFL%20Arsenal",
         "rosterSize": 8,
         "stats": {
-          "played": 12,
+          "played": 14,
           "wins": 1,
           "draws": 3,
-          "losses": 8,
+          "losses": 10,
           "goals_for": 9,
-          "goals_against": 39,
-          "goal_difference": -30,
+          "goals_against": 51,
+          "goal_difference": -42,
           "points": 6,
           "form": [
-            "D",
+            "L",
             "L",
             "L",
             "L",
@@ -1276,20 +1276,20 @@ window.UFL_SEASONS = {
         "url": "https://ufl.virtualarena.app/teams/UFL%20Tenerife",
         "rosterSize": 5,
         "stats": {
-          "played": 12,
+          "played": 14,
           "wins": 2,
           "draws": 1,
-          "losses": 9,
-          "goals_for": 15,
-          "goals_against": 36,
-          "goal_difference": -21,
+          "losses": 11,
+          "goals_for": 17,
+          "goals_against": 44,
+          "goal_difference": -27,
           "points": 7,
           "form": [
             "L",
             "L",
+            "W",
             "L",
-            "L",
-            "W"
+            "L"
           ]
         }
       },
@@ -1305,20 +1305,20 @@ window.UFL_SEASONS = {
         "url": "https://ufl.virtualarena.app/teams/UFL%20LA%20FC",
         "rosterSize": 6,
         "stats": {
-          "played": 12,
-          "wins": 4,
-          "draws": 0,
+          "played": 14,
+          "wins": 5,
+          "draws": 1,
           "losses": 8,
-          "goals_for": 10,
-          "goals_against": 17,
-          "goal_difference": -7,
-          "points": 12,
+          "goals_for": 18,
+          "goals_against": 20,
+          "goal_difference": -2,
+          "points": 16,
           "form": [
             "L",
+            "L",
             "W",
-            "L",
-            "L",
-            "W"
+            "W",
+            "D"
           ]
         }
       },
@@ -1334,20 +1334,20 @@ window.UFL_SEASONS = {
         "url": "https://ufl.virtualarena.app/teams/UFL%20Bayern",
         "rosterSize": 7,
         "stats": {
-          "played": 12,
-          "wins": 4,
+          "played": 14,
+          "wins": 5,
           "draws": 3,
-          "losses": 5,
-          "goals_for": 18,
-          "goals_against": 29,
-          "goal_difference": -11,
-          "points": 15,
+          "losses": 6,
+          "goals_for": 20,
+          "goals_against": 33,
+          "goal_difference": -13,
+          "points": 18,
           "form": [
-            "D",
-            "D",
             "W",
             "L",
-            "W"
+            "W",
+            "W",
+            "L"
           ]
         }
       },
@@ -1363,20 +1363,20 @@ window.UFL_SEASONS = {
         "url": "https://ufl.virtualarena.app/teams/UFL%20Pumas%20UNAM",
         "rosterSize": 7,
         "stats": {
-          "played": 12,
-          "wins": 4,
+          "played": 14,
+          "wins": 6,
           "draws": 2,
           "losses": 6,
-          "goals_for": 13,
+          "goals_for": 24,
           "goals_against": 16,
-          "goal_difference": -3,
-          "points": 14,
+          "goal_difference": 8,
+          "points": 20,
           "form": [
             "L",
             "L",
-            "L",
-            "L",
-            "D"
+            "D",
+            "W",
+            "W"
           ]
         }
       },
@@ -1392,19 +1392,19 @@ window.UFL_SEASONS = {
         "url": "https://ufl.virtualarena.app/teams/UFL%20Druzhba",
         "rosterSize": 7,
         "stats": {
-          "played": 12,
-          "wins": 8,
+          "played": 14,
+          "wins": 9,
           "draws": 1,
-          "losses": 3,
-          "goals_for": 36,
-          "goals_against": 15,
-          "goal_difference": 21,
-          "points": 25,
+          "losses": 4,
+          "goals_for": 41,
+          "goals_against": 18,
+          "goal_difference": 23,
+          "points": 28,
           "form": [
             "W",
             "W",
             "W",
-            "W",
+            "L",
             "W"
           ]
         }
@@ -1421,19 +1421,19 @@ window.UFL_SEASONS = {
         "url": "https://ufl.virtualarena.app/teams/UFL%20Ta6ascoKids",
         "rosterSize": 8,
         "stats": {
-          "played": 12,
+          "played": 14,
           "wins": 6,
           "draws": 0,
-          "losses": 6,
-          "goals_for": 15,
-          "goals_against": 21,
-          "goal_difference": -6,
+          "losses": 8,
+          "goals_for": 17,
+          "goals_against": 30,
+          "goal_difference": -13,
           "points": 18,
           "form": [
             "W",
+            "W",
             "L",
-            "W",
-            "W",
+            "L",
             "L"
           ]
         }
@@ -1450,20 +1450,20 @@ window.UFL_SEASONS = {
         "url": "https://ufl.virtualarena.app/teams/UFL%20Rippettes",
         "rosterSize": 8,
         "stats": {
-          "played": 12,
-          "wins": 6,
+          "played": 14,
+          "wins": 8,
           "draws": 1,
           "losses": 5,
-          "goals_for": 10,
-          "goals_against": 11,
-          "goal_difference": -1,
-          "points": 19,
+          "goals_for": 16,
+          "goals_against": 14,
+          "goal_difference": 2,
+          "points": 25,
           "form": [
-            "W",
-            "W",
             "D",
             "L",
-            "L"
+            "L",
+            "W",
+            "W"
           ]
         }
       },
@@ -1479,19 +1479,19 @@ window.UFL_SEASONS = {
         "url": "https://ufl.virtualarena.app/teams/UFL%20Roma",
         "rosterSize": 8,
         "stats": {
-          "played": 12,
-          "wins": 8,
+          "played": 14,
+          "wins": 9,
           "draws": 1,
-          "losses": 3,
-          "goals_for": 20,
-          "goals_against": 8,
-          "goal_difference": 12,
-          "points": 25,
+          "losses": 4,
+          "goals_for": 25,
+          "goals_against": 9,
+          "goal_difference": 16,
+          "points": 28,
           "form": [
             "W",
-            "W",
-            "W",
             "D",
+            "W",
+            "L",
             "W"
           ]
         }
@@ -1508,20 +1508,20 @@ window.UFL_SEASONS = {
         "url": "https://ufl.virtualarena.app/teams/UFL%20Toluca",
         "rosterSize": 8,
         "stats": {
-          "played": 12,
-          "wins": 11,
-          "draws": 0,
+          "played": 14,
+          "wins": 12,
+          "draws": 1,
           "losses": 1,
-          "goals_for": 57,
-          "goals_against": 11,
-          "goal_difference": 46,
-          "points": 33,
+          "goals_for": 64,
+          "goals_against": 16,
+          "goal_difference": 48,
+          "points": 37,
           "form": [
             "W",
-            "L",
             "W",
             "W",
-            "W"
+            "W",
+            "D"
           ]
         }
       }
@@ -1529,112 +1529,112 @@ window.UFL_SEASONS = {
     "standings": [
       [
         "TLC",
+        14,
         12,
-        11,
-        0,
         1,
-        57,
-        11,
-        46,
-        33
+        1,
+        64,
+        16,
+        48,
+        37
       ],
       [
         "DRU",
-        12,
-        8,
+        14,
+        9,
         1,
-        3,
-        36,
-        15,
-        21,
-        25
+        4,
+        41,
+        18,
+        23,
+        28
       ],
       [
         "ROM",
-        12,
-        8,
+        14,
+        9,
         1,
-        3,
-        18,
-        8,
-        10,
-        25
+        4,
+        23,
+        9,
+        14,
+        28
       ],
       [
         "PHN",
-        12,
-        6,
+        14,
+        8,
         1,
         5,
-        10,
-        11,
-        -1,
-        19
-      ],
-      [
-        "TK",
-        12,
-        6,
-        0,
-        6,
-        13,
-        21,
-        -8,
-        18
-      ],
-      [
-        "FCB",
-        12,
-        4,
-        3,
-        5,
-        18,
-        29,
-        -11,
-        15
+        16,
+        14,
+        2,
+        25
       ],
       [
         "PUM",
-        12,
-        4,
+        14,
+        6,
         2,
         6,
-        13,
+        24,
         16,
-        -3,
-        14
+        8,
+        20
+      ],
+      [
+        "FCB",
+        14,
+        5,
+        3,
+        6,
+        20,
+        33,
+        -13,
+        18
+      ],
+      [
+        "TK",
+        14,
+        6,
+        0,
+        8,
+        15,
+        30,
+        -15,
+        18
       ],
       [
         "LA",
-        12,
-        4,
-        0,
+        14,
+        5,
+        1,
         8,
-        10,
-        17,
-        -7,
-        12
+        18,
+        20,
+        -2,
+        16
       ],
       [
         "TEN",
-        12,
+        14,
         2,
         1,
-        9,
-        15,
-        32,
-        -17,
+        11,
+        17,
+        40,
+        -23,
         7
       ],
       [
         "ARS",
-        12,
+        14,
         1,
         3,
-        8,
+        10,
         9,
-        39,
-        -30,
+        51,
+        -42,
         6
       ]
     ],
@@ -2327,8 +2327,8 @@ window.UFL_SEASONS = {
             162,
             "TK",
             "TLC",
-            null,
-            null,
+            2,
+            4,
             1796954400,
             13
           ],
@@ -2336,8 +2336,8 @@ window.UFL_SEASONS = {
             163,
             "LA",
             "ARS",
-            null,
-            null,
+            5,
+            0,
             1796954400,
             13
           ],
@@ -2345,8 +2345,8 @@ window.UFL_SEASONS = {
             164,
             "ROM",
             "FCB",
-            null,
-            null,
+            0,
+            1,
             1796954400,
             13
           ],
@@ -2354,8 +2354,8 @@ window.UFL_SEASONS = {
             165,
             "PUM",
             "TEN",
-            null,
-            null,
+            4,
+            0,
             1796954400,
             13
           ],
@@ -2363,8 +2363,8 @@ window.UFL_SEASONS = {
             166,
             "DRU",
             "PHN",
-            null,
-            null,
+            1,
+            2,
             1796954400,
             13
           ],
@@ -2372,8 +2372,8 @@ window.UFL_SEASONS = {
             167,
             "TLC",
             "LA",
-            null,
-            null,
+            3,
+            3,
             1796956200,
             14
           ],
@@ -2381,8 +2381,8 @@ window.UFL_SEASONS = {
             168,
             "TK",
             "ROM",
-            null,
-            null,
+            0,
+            5,
             1796956200,
             14
           ],
@@ -2390,8 +2390,8 @@ window.UFL_SEASONS = {
             169,
             "ARS",
             "PUM",
-            null,
-            null,
+            0,
+            7,
             1796956200,
             14
           ],
@@ -2399,8 +2399,8 @@ window.UFL_SEASONS = {
             170,
             "FCB",
             "DRU",
-            null,
-            null,
+            1,
+            4,
             1796956200,
             14
           ],
@@ -2408,8 +2408,8 @@ window.UFL_SEASONS = {
             171,
             "TEN",
             "PHN",
-            null,
-            null,
+            2,
+            4,
             1796956200,
             14
           ]
@@ -2694,8 +2694,8 @@ window.UFL_SEASONS = {
                 "name": "UFL Toluca",
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
               },
-              "stat": "28",
-              "played": 12
+              "stat": "31",
+              "played": 14
             },
             {
               "data": {
@@ -2707,8 +2707,8 @@ window.UFL_SEASONS = {
                 "name": "UFL Druzhba",
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-druzhba-1791222977.png"
               },
-              "stat": "24",
-              "played": 8
+              "stat": "28",
+              "played": 10
             },
             {
               "data": {
@@ -2720,8 +2720,21 @@ window.UFL_SEASONS = {
                 "name": "UFL Toluca",
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
               },
-              "stat": "16",
-              "played": 12
+              "stat": "20",
+              "played": 14
+            },
+            {
+              "data": {
+                "name": "BravoAnte",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/bravoante-1782833974.png",
+                "url": "https://ufl.virtualarena.app/users/BravoAnte"
+              },
+              "team": {
+                "name": "UFL Pumas UNAM",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-pumas-unam-1784030138.png"
+              },
+              "stat": "13",
+              "played": 11
             },
             {
               "data": {
@@ -2733,21 +2746,8 @@ window.UFL_SEASONS = {
                 "name": "UFL Roma",
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-roma-1790684832.png"
               },
-              "stat": "10",
-              "played": 11
-            },
-            {
-              "data": {
-                "name": "glesh88",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/glesh88-1784583795.png",
-                "url": "https://ufl.virtualarena.app/users/glesh88"
-              },
-              "team": {
-                "name": "UFL Ta6ascoKids",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-ta6ascokids-1791421735.png"
-              },
-              "stat": "8",
-              "played": 11
+              "stat": "12",
+              "played": 13
             }
           ]
         },
@@ -2766,8 +2766,34 @@ window.UFL_SEASONS = {
                 "name": "UFL Druzhba",
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-druzhba-1791222977.png"
               },
-              "stat": "20",
-              "played": 12
+              "stat": "23",
+              "played": 14
+            },
+            {
+              "data": {
+                "name": "Sesmas",
+                "image": null,
+                "url": "https://ufl.virtualarena.app/users/Sesmas"
+              },
+              "team": {
+                "name": "UFL Toluca",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
+              },
+              "stat": "15",
+              "played": 13
+            },
+            {
+              "data": {
+                "name": "zo54",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/zo54-1796962770.png",
+                "url": "https://ufl.virtualarena.app/users/zo54"
+              },
+              "team": {
+                "name": "UFL Pumas UNAM",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-pumas-unam-1784030138.png"
+              },
+              "stat": "14",
+              "played": 14
             },
             {
               "data": {
@@ -2780,20 +2806,7 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
               },
               "stat": "14",
-              "played": 12
-            },
-            {
-              "data": {
-                "name": "Sesmas",
-                "image": null,
-                "url": "https://ufl.virtualarena.app/users/Sesmas"
-              },
-              "team": {
-                "name": "UFL Toluca",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
-              },
-              "stat": "12",
-              "played": 11
+              "played": 14
             },
             {
               "data": {
@@ -2806,20 +2819,7 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
               },
               "stat": "11",
-              "played": 12
-            },
-            {
-              "data": {
-                "name": "elgucci_",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/elgucci-1787944405.png",
-                "url": "https://ufl.virtualarena.app/users/elgucci_"
-              },
-              "team": {
-                "name": "UFL Toluca",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
-              },
-              "stat": "8",
-              "played": 12
+              "played": 14
             }
           ]
         },
@@ -2838,8 +2838,8 @@ window.UFL_SEASONS = {
                 "name": "UFL Toluca",
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
               },
-              "stat": "36",
-              "played": 12
+              "stat": "41",
+              "played": 14
             },
             {
               "data": {
@@ -2851,8 +2851,8 @@ window.UFL_SEASONS = {
                 "name": "UFL Toluca",
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
               },
-              "stat": "27",
-              "played": 12
+              "stat": "31",
+              "played": 14
             },
             {
               "data": {
@@ -2864,8 +2864,8 @@ window.UFL_SEASONS = {
                 "name": "UFL Druzhba",
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-druzhba-1791222977.png"
               },
-              "stat": "22",
-              "played": 12
+              "stat": "25",
+              "played": 14
             },
             {
               "data": {
@@ -2877,8 +2877,8 @@ window.UFL_SEASONS = {
                 "name": "UFL Toluca",
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
               },
-              "stat": "20",
-              "played": 11
+              "stat": "23",
+              "played": 13
             },
             {
               "data": {
@@ -2891,7 +2891,7 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
               },
               "stat": "16",
-              "played": 12
+              "played": 14
             }
           ]
         },
@@ -2900,19 +2900,6 @@ window.UFL_SEASONS = {
           "stat": "Tackles Per Game",
           "url": "https://ufl.virtualarena.app/competitions/1/seasons/2/stats/players/tackles_per_game",
           "records": [
-            {
-              "data": {
-                "name": "percadin",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/percadin-1790617550.png",
-                "url": "https://ufl.virtualarena.app/users/percadin"
-              },
-              "team": {
-                "name": "UFL Toluca",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
-              },
-              "stat": "2.9",
-              "played": 10
-            },
             {
               "data": {
                 "name": "Schweinslap",
@@ -2924,19 +2911,32 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-druzhba-1791222977.png"
               },
               "stat": "2.4",
+              "played": 14
+            },
+            {
+              "data": {
+                "name": "percadin",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/percadin-1790617550.png",
+                "url": "https://ufl.virtualarena.app/users/percadin"
+              },
+              "team": {
+                "name": "UFL Toluca",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
+              },
+              "stat": "2.4",
               "played": 12
             },
             {
               "data": {
-                "name": "phantom",
-                "image": null,
-                "url": "https://ufl.virtualarena.app/users/phantom"
+                "name": "thealphabetman",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/thealphabetman-1791852258.png",
+                "url": "https://ufl.virtualarena.app/users/thealphabetman"
               },
               "team": {
-                "name": "UFL Rippettes",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-rippettes-1791852327.png"
+                "name": "UFL Druzhba",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-druzhba-1791222977.png"
               },
-              "stat": "1.9",
+              "stat": "2.2",
               "played": 12
             },
             {
@@ -2950,20 +2950,20 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-la-fc-1791384437.png"
               },
               "stat": "1.9",
-              "played": 12
+              "played": 13
             },
             {
               "data": {
-                "name": "thealphabetman",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/thealphabetman-1791852258.png",
-                "url": "https://ufl.virtualarena.app/users/thealphabetman"
+                "name": "phantom",
+                "image": null,
+                "url": "https://ufl.virtualarena.app/users/phantom"
               },
               "team": {
-                "name": "UFL Druzhba",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-druzhba-1791222977.png"
+                "name": "UFL Rippettes",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-rippettes-1791852327.png"
               },
               "stat": "1.9",
-              "played": 10
+              "played": 12
             }
           ]
         },
@@ -2983,12 +2983,12 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-druzhba-1791222977.png"
               },
               "stat": "0",
-              "played": 12
+              "played": 14
             },
             {
               "data": {
                 "name": "zo54",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/zo-1783612765.png",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/zo54-1796962770.png",
                 "url": "https://ufl.virtualarena.app/users/zo54"
               },
               "team": {
@@ -2996,7 +2996,7 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-pumas-unam-1784030138.png"
               },
               "stat": "0",
-              "played": 12
+              "played": 14
             },
             {
               "data": {
@@ -3009,7 +3009,7 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
               },
               "stat": "0",
-              "played": 12
+              "played": 14
             },
             {
               "data": {
@@ -3022,7 +3022,7 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-bayern-1783994382.png"
               },
               "stat": "0",
-              "played": 12
+              "played": 14
             },
             {
               "data": {
@@ -3035,7 +3035,7 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-druzhba-1791222977.png"
               },
               "stat": "0",
-              "played": 12
+              "played": 14
             }
           ]
         },
@@ -3055,7 +3055,7 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-druzhba-1791222977.png"
               },
               "stat": "5",
-              "played": 12
+              "played": 14
             },
             {
               "data": {
@@ -3068,7 +3068,7 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-ta6ascokids-1791421735.png"
               },
               "stat": "4",
-              "played": 11
+              "played": 13
             },
             {
               "data": {
@@ -3081,7 +3081,7 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-ta6ascokids-1791421735.png"
               },
               "stat": "3",
-              "played": 8
+              "played": 10
             },
             {
               "data": {
@@ -3094,7 +3094,7 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
               },
               "stat": "2",
-              "played": 10
+              "played": 12
             },
             {
               "data": {
@@ -3127,7 +3127,7 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-druzhba-1791222977.png"
               },
               "stat": "8.8",
-              "played": 12
+              "played": 14
             },
             {
               "data": {
@@ -3139,8 +3139,8 @@ window.UFL_SEASONS = {
                 "name": "UFL Toluca",
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
               },
-              "stat": "8.7",
-              "played": 12
+              "stat": "8.6",
+              "played": 14
             },
             {
               "data": {
@@ -3153,7 +3153,7 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
               },
               "stat": "8.5",
-              "played": 11
+              "played": 13
             },
             {
               "data": {
@@ -3166,19 +3166,19 @@ window.UFL_SEASONS = {
                 "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-la-fc-1791384437.png"
               },
               "stat": "8.1",
-              "played": 12
+              "played": 13
             },
             {
               "data": {
-                "name": "Starnesy",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/starnesy-1790641677.png",
-                "url": "https://ufl.virtualarena.app/users/Starnesy"
+                "name": "thealphabetman",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/thealphabetman-1791852258.png",
+                "url": "https://ufl.virtualarena.app/users/thealphabetman"
               },
               "team": {
-                "name": "UFL Toluca",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png"
+                "name": "UFL Druzhba",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-druzhba-1791222977.png"
               },
-              "stat": "8",
+              "stat": "8.1",
               "played": 12
             }
           ]
@@ -3197,7 +3197,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Toluca"
               },
               "team": null,
-              "stat": 11
+              "stat": 12
             },
             {
               "data": {
@@ -3206,7 +3206,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Druzhba"
               },
               "team": null,
-              "stat": 8
+              "stat": 9
             },
             {
               "data": {
@@ -3215,7 +3215,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Roma"
               },
               "team": null,
-              "stat": 8
+              "stat": 9
             },
             {
               "data": {
@@ -3224,13 +3224,13 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Rippettes"
               },
               "team": null,
-              "stat": 6
+              "stat": 8
             },
             {
               "data": {
-                "name": "UFL Ta6ascoKids",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-ta6ascokids-1791421735.png",
-                "url": "https://ufl.virtualarena.app/teams/UFL%20Ta6ascoKids"
+                "name": "UFL Pumas UNAM",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-pumas-unam-1784030138.png",
+                "url": "https://ufl.virtualarena.app/teams/UFL%20Pumas%20UNAM"
               },
               "team": null,
               "stat": 6
@@ -3280,9 +3280,9 @@ window.UFL_SEASONS = {
             },
             {
               "data": {
-                "name": "UFL Roma",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-roma-1790684832.png",
-                "url": "https://ufl.virtualarena.app/teams/UFL%20Roma"
+                "name": "UFL Toluca",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-toluca-1790618117.png",
+                "url": "https://ufl.virtualarena.app/teams/UFL%20Toluca"
               },
               "team": null,
               "stat": 1
@@ -3301,7 +3301,25 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Tenerife"
               },
               "team": null,
-              "stat": 9
+              "stat": 11
+            },
+            {
+              "data": {
+                "name": "UFL Arsenal",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-arsenal-1791484425.png",
+                "url": "https://ufl.virtualarena.app/teams/UFL%20Arsenal"
+              },
+              "team": null,
+              "stat": 10
+            },
+            {
+              "data": {
+                "name": "UFL Ta6ascoKids",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-ta6ascokids-1791421735.png",
+                "url": "https://ufl.virtualarena.app/teams/UFL%20Ta6ascoKids"
+              },
+              "team": null,
+              "stat": 8
             },
             {
               "data": {
@@ -3314,27 +3332,9 @@ window.UFL_SEASONS = {
             },
             {
               "data": {
-                "name": "UFL Arsenal",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-arsenal-1791484425.png",
-                "url": "https://ufl.virtualarena.app/teams/UFL%20Arsenal"
-              },
-              "team": null,
-              "stat": 8
-            },
-            {
-              "data": {
-                "name": "UFL Pumas UNAM",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-pumas-unam-1784030138.png",
-                "url": "https://ufl.virtualarena.app/teams/UFL%20Pumas%20UNAM"
-              },
-              "team": null,
-              "stat": 6
-            },
-            {
-              "data": {
-                "name": "UFL Ta6ascoKids",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-ta6ascokids-1791421735.png",
-                "url": "https://ufl.virtualarena.app/teams/UFL%20Ta6ascoKids"
+                "name": "UFL Bayern",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-bayern-1783994382.png",
+                "url": "https://ufl.virtualarena.app/teams/UFL%20Bayern"
               },
               "team": null,
               "stat": 6
@@ -3353,7 +3353,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Toluca"
               },
               "team": null,
-              "stat": 57
+              "stat": 64
             },
             {
               "data": {
@@ -3362,7 +3362,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Druzhba"
               },
               "team": null,
-              "stat": 36
+              "stat": 41
             },
             {
               "data": {
@@ -3371,7 +3371,16 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Roma"
               },
               "team": null,
-              "stat": 20
+              "stat": 25
+            },
+            {
+              "data": {
+                "name": "UFL Pumas UNAM",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-pumas-unam-1784030138.png",
+                "url": "https://ufl.virtualarena.app/teams/UFL%20Pumas%20UNAM"
+              },
+              "team": null,
+              "stat": 24
             },
             {
               "data": {
@@ -3380,16 +3389,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Bayern"
               },
               "team": null,
-              "stat": 18
-            },
-            {
-              "data": {
-                "name": "UFL Ta6ascoKids",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-ta6ascokids-1791421735.png",
-                "url": "https://ufl.virtualarena.app/teams/UFL%20Ta6ascoKids"
-              },
-              "team": null,
-              "stat": 15
+              "stat": 20
             }
           ]
         },
@@ -3405,7 +3405,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Arsenal"
               },
               "team": null,
-              "stat": 39
+              "stat": 51
             },
             {
               "data": {
@@ -3414,7 +3414,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Tenerife"
               },
               "team": null,
-              "stat": 36
+              "stat": 44
             },
             {
               "data": {
@@ -3423,7 +3423,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Bayern"
               },
               "team": null,
-              "stat": 29
+              "stat": 33
             },
             {
               "data": {
@@ -3432,7 +3432,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Ta6ascoKids"
               },
               "team": null,
-              "stat": 21
+              "stat": 30
             },
             {
               "data": {
@@ -3441,7 +3441,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20LA%20FC"
               },
               "team": null,
-              "stat": 17
+              "stat": 20
             }
           ]
         },
@@ -3457,7 +3457,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Toluca"
               },
               "team": null,
-              "stat": 46
+              "stat": 48
             },
             {
               "data": {
@@ -3466,7 +3466,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Druzhba"
               },
               "team": null,
-              "stat": 21
+              "stat": 23
             },
             {
               "data": {
@@ -3475,16 +3475,7 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Roma"
               },
               "team": null,
-              "stat": 12
-            },
-            {
-              "data": {
-                "name": "UFL Rippettes",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-rippettes-1791852327.png",
-                "url": "https://ufl.virtualarena.app/teams/UFL%20Rippettes"
-              },
-              "team": null,
-              "stat": -1
+              "stat": 16
             },
             {
               "data": {
@@ -3493,7 +3484,16 @@ window.UFL_SEASONS = {
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Pumas%20UNAM"
               },
               "team": null,
-              "stat": -3
+              "stat": 8
+            },
+            {
+              "data": {
+                "name": "UFL Rippettes",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-rippettes-1791852327.png",
+                "url": "https://ufl.virtualarena.app/teams/UFL%20Rippettes"
+              },
+              "team": null,
+              "stat": 2
             }
           ]
         }
@@ -3546,8 +3546,8 @@ window.UFL_SEASONS = {
     "standingsSource": "https://ufl.virtualarena.app/competitions/3/seasons/5/standings",
     "teamsSource": "https://ufl.virtualarena.app/competitions/3/seasons/5/teams",
     "statsSource": "https://ufl.virtualarena.app/competitions/3/seasons/5/stats",
-    "syncedAt": "2026-12-09T08:00:21.000Z",
-    "statsFetchedAt": "2026-12-09T08:00:21.000Z",
+    "syncedAt": "2026-12-11T08:00:29.000Z",
+    "statsFetchedAt": "2026-12-11T08:00:29.000Z",
     "statsStatus": "available",
     "teams": {
       "NSH": [
@@ -4690,7 +4690,7 @@ window.UFL_SEASONS = {
             {
               "data": {
                 "name": "zo54",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/zo-1783612765.png",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/zo54-1796962770.png",
                 "url": "https://ufl.virtualarena.app/users/zo54"
               },
               "team": {
@@ -4919,7 +4919,7 @@ window.UFL_SEASONS = {
             {
               "data": {
                 "name": "zo54",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/zo-1783612765.png",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/zo54-1796962770.png",
                 "url": "https://ufl.virtualarena.app/users/zo54"
               },
               "team": {

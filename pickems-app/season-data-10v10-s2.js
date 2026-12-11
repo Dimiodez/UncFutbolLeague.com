@@ -11,8 +11,8 @@ window.UFL_SEASON_10V10_S2 = {
   "standingsSource": "https://ufl.virtualarena.app/competitions/3/seasons/5/standings",
   "teamsSource": "https://ufl.virtualarena.app/competitions/3/seasons/5/teams",
   "statsSource": "https://ufl.virtualarena.app/competitions/3/seasons/5/stats",
-  "syncedAt": "2026-12-09T08:00:21.000Z",
-  "statsFetchedAt": "2026-12-09T08:00:21.000Z",
+  "syncedAt": "2026-12-11T08:00:29.000Z",
+  "statsFetchedAt": "2026-12-11T08:00:29.000Z",
   "statsStatus": "available",
   "teams": {
     "NSH": [
@@ -1155,7 +1155,7 @@ window.UFL_SEASON_10V10_S2 = {
           {
             "data": {
               "name": "zo54",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/zo-1783612765.png",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/zo54-1796962770.png",
               "url": "https://ufl.virtualarena.app/users/zo54"
             },
             "team": {
@@ -1384,7 +1384,7 @@ window.UFL_SEASON_10V10_S2 = {
           {
             "data": {
               "name": "zo54",
-              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/zo-1783612765.png",
+              "image": "https://ufl.virtualarena.app/tenancy/assets/images/users/avatars/zo54-1796962770.png",
               "url": "https://ufl.virtualarena.app/users/zo54"
             },
             "team": {
