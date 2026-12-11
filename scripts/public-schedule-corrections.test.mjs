@@ -25,9 +25,15 @@ test('international breaks retain IDs, scores, rosters, standings and statistics
  assert.equal(new Date(ten.weeks[6].scheduledAt*1000).toISOString(),'2026-12-09T03:00:00.000Z');
  assert.deepEqual(ten.weeks[5].matches.find(m=>m[0]===316).slice(3,5),[1,0]);
  const six=season('6v6');
- for(const [index,date]of [[5,'2026-12-04'],[6,'2026-12-11'],[7,'2026-12-18']])assert.equal(new Date(six.weeks[index].scheduledAt*1000).toISOString(),date+'T02:00:00.000Z');
- const final=six.weeks[8];assert.equal(final.scheduledAt,null);assert.equal(final.datePending,true);
- assert.ok(final.matches.every(m=>m[5]===null));assert.ok(final.rounds.every(r=>r.scheduledAt===null));
+ const starts=['2026-12-04T02:00:00Z','2026-12-11T02:00:00Z','2026-12-16T03:00:00Z','2026-12-18T03:00:00Z'];
+ for(const [i,date] of starts.entries()){
+  const week=six.weeks[i+5],start=Date.parse(date)/1000;
+  assert.equal(week.scheduledAt,start);
+  assert.equal(week.datePending,false);
+  assert.deepEqual(week.rounds.map(round=>round.scheduledAt),[start,start+1800]);
+  assert.equal(week.matches.length,10);
+  assert.ok(week.matches.every(m=>m[5]===week.rounds.find(round=>round.round===m[6]).scheduledAt));
+ }
 });
 
 test('calendar corrections fail closed if provider fixture or season identities change',()=>{
@@ -36,13 +42,13 @@ test('calendar corrections fail closed if provider fixture or season identities 
  assert.throws(()=>applyPublicScheduleCorrections({...season('6v6'),seasonId:99}),/competition identity/);
 });
 
-test('public schedule shows the holiday final without an epoch date or missing-results warning',()=>{
+test('public schedule lists the rescheduled 6v6 finale with both kickoff slots',()=>{
  const app=read('app.js'),c=vm.createContext({window:{UFLTime:{format:ms=>new Date(ms).toISOString()}},URLSearchParams,console});
  vm.runInContext(read('pickems-app/season-data.js'),c);
  vm.runInContext(app.slice(0,app.indexOf('function homePage()'))+read('league-season2.js')+read('player-portraits.js')+read('league-pages.js')+app.slice(app.indexOf('function defaultScheduleWeek('),app.indexOf('function communityEventsPage(')),c);
  const html=vm.runInContext("schedulesPage(new URLSearchParams('season=2&type=6v6&matchday=9'))",c);
  const final=html.slice(html.indexOf('id="matchday-9"'));
- assert.match(final,/Holiday break · date to be confirmed/);assert.doesNotMatch(final,/1970|Dec 24|Awaiting result/);
+ assert.match(final,/2026-12-18T03:00:00|Dec 17/);assert.doesNotMatch(final,/1970|Dec 24|date to be confirmed/i);
  c.days=season('6v6').weeks;
  assert.equal(vm.runInContext("defaultScheduleWeek(days,Date.parse('2026-12-02T15:00Z')).week",c),6);
  assert.equal(vm.runInContext("defaultScheduleWeek(days,Date.parse('2026-12-22T15:00Z')).week",c),9);

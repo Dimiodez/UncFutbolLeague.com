@@ -76,3 +76,17 @@ test('arrow, Home and End keys select tabs and preserve the selection on a time-
   buttons[0].handlers.keydown({key:'ArrowLeft',preventDefault(){}});assert.equal(root.dataset.activeTab,'ratings');
   buttons[4].handlers.keydown({key:'ArrowRight',preventDefault(){}});assert.equal(root.dataset.activeTab,'standings');
 });
+
+test('Timbers title appears above the homepage and 10v10 standings, scoped to Season 2',()=>{
+  const {run}=setup();
+  const home=run('homeOverviewPage()');
+  assert.match(home,/UFL Season 2 · 10v10 champions/);
+  assert.match(home,/Congratulations, UFL Timbers!/);
+  assert.ok(home.indexOf('league-champion-announcement')<home.indexOf('home-overview-tabs'));
+  const table=division=>run(`leagueStandingsPage(new URLSearchParams('season=2&division=${division}'))`);
+  const ten=table('10v10');
+  assert.match(ten,/Congratulations, UFL Timbers!/);
+  assert.ok(ten.indexOf('league-champion-announcement')<ten.indexOf('league-standings-table'));
+  assert.match(ten,/league-champion-row[^>]*>.*UFL Timbers/);
+  assert.doesNotMatch(table('6v6'),/Congratulations, UFL Timbers!/);
+});

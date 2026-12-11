@@ -65,6 +65,16 @@ html[data-theme="dark"] .league-tile-footer strong { color:var(--sky); }
 .league-champion-panel h2 { margin:.5rem 0; font-size:clamp(2rem,4vw,3.5rem); }
 .league-champion-panel a { color:#fff; font-weight:800; }
 .league-champion-crest { width:130px; height:130px; object-fit:contain; }
+.league-champion-announcement {
+  margin-block:1rem; padding:clamp(1rem,3vw,2rem); gap:clamp(.8rem,3vw,2rem);
+  border:2px solid #e9ba43;
+  background:linear-gradient(115deg,#14281e,#0b1928 75%);
+}
+.league-champion-announcement :is(h2,h3) { margin:.45rem 0; color:#fff; font-size:clamp(1.4rem,4vw,2.65rem); }
+.league-champion-announcement p { margin:.35rem 0; }
+.league-champion-announcement a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; text-underline-offset:.2em; }
+.league-champion-announcement a:focus-visible { outline:2px solid #ffd34e; outline-offset:4px; }
+.league-champion-announcement .league-champion-crest { flex:none; width:clamp(48px,12vw,104px); height:clamp(48px,12vw,104px); }
 .league-standings-table caption { text-align:left; padding:1.2rem; font-weight:800; color:var(--muted); }
 .league-standings-table th[scope="row"] { text-transform:none; letter-spacing:normal; font-size:.9rem; }
 .league-standings-table td:last-child { color:var(--blue); font-size:1.15rem; }

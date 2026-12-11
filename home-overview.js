@@ -10,8 +10,12 @@ let homeOverviewActiveTab='standings';
 const homeOverviewStatKey = {goals:'goals',assists:'assists',ratings:'average_match_rating'};
 
 function homeOverviewPage() {
+  const timbers=confirmedLeagueChampions['s2-10v10'];
+  const champion=leagueClubVisual(timbers.key,leagueSeasons['s2-10v10']);
   return `<section class="section home-overview" aria-labelledby="home-overview-title" data-home-overview>
     <header class="home-overview-heading"><div><span class="section-kicker">Your league, at a glance</span><h2 id="home-overview-title">UFL Season 2</h2></div><a class="home-my-team" href="/team-hub" data-home-team-hub hidden>My Team Hub</a></header>
+    ${leagueChampionBanner({...champion,logo:timbers.crest},{title:'UFL Season 2 · 10v10 champions',heading:'h3',
+      url:'/standings?season=2&division=10v10',linkLabel:'View the final standings'})}
     <div class="home-overview-tabs" role="tablist" aria-label="Season overview">${homeOverviewTabs.map(([id,label])=>`<button type="button" role="tab" id="home-tab-${id}" data-home-tab="${id}" aria-controls="home-overview-panel" aria-selected="${id===homeOverviewActiveTab}" tabindex="${id===homeOverviewActiveTab?'0':'-1'}">${label}</button>`).join('')}</div>
     <div id="home-overview-panel" role="tabpanel" aria-labelledby="home-tab-${homeOverviewActiveTab}" tabindex="0"><div class="home-overview-grid" data-home-overview-grid></div></div>
     <p class="home-overview-note">Club competitions and Internationals keep their own standings and statistics. Open a competition for full details.</p>

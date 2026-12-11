@@ -38,6 +38,13 @@ function setup() {
 
 test('staff can add extra rounds to an existing night without renumbering fixtures or changing other ballots',async()=>{
   const {send,form,env,source}=setup();
+  // Keep the collision case independent of the live date used for Week 8.
+  const week8=source.weeks.find(day=>day.week===8);
+  week8.scheduledAt=Date.parse('2026-12-18T02:00:00Z')/1000;
+  for(const [i,round] of week8.rounds.entries()){
+    round.scheduledAt=week8.scheduledAt+i*1800;
+    for(const match of week8.matches)if(match[6]===round.round)match[5]=round.scheduledAt;
+  }
   const view=await (await send()).json();
   assert.ok(!view.weeks.some(d=>d.week===1));
   const week=view.weeks.find(day=>day.week===9);
