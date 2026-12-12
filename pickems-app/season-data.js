@@ -1189,8 +1189,8 @@ window.UFL_SEASONS = {
     "standingsSource": "https://ufl.virtualarena.app/competitions/1/seasons/2/standings",
     "teamsSource": "https://ufl.virtualarena.app/competitions/1/seasons/2/teams",
     "statsSource": "https://ufl.virtualarena.app/competitions/1/seasons/2/stats",
-    "syncedAt": "2026-12-11T08:00:28.000Z",
-    "statsFetchedAt": "2026-12-11T08:00:28.000Z",
+    "syncedAt": "2026-12-12T08:00:05.000Z",
+    "statsFetchedAt": "2026-12-12T08:00:05.000Z",
     "statsStatus": "available",
     "teams": {
       "ARS": [
@@ -3550,7 +3550,7 @@ window.UFL_SEASONS = {
     "statsFetchedAt": "2026-12-11T08:00:29.000Z",
     "statsStatus": "available",
     "teams": {
-      "NSH": [
+      "NFC": [
         "UFL Night Shift",
         "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-night-shift-1792622753.png"
       ],
@@ -3585,12 +3585,12 @@ window.UFL_SEASONS = {
     },
     "teamDetails": [
       {
-        "key": "NSH",
+        "key": "NFC",
         "teamId": 27,
         "participantId": 32,
         "registered": true,
         "name": "UFL Night Shift",
-        "abbreviation": "NSH",
+        "abbreviation": "NFC",
         "logo": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-night-shift-1792622753.png",
         "cover": null,
         "url": "https://ufl.virtualarena.app/teams/UFL%20Night%20Shift",
@@ -3896,7 +3896,7 @@ window.UFL_SEASONS = {
         7
       ],
       [
-        "NSH",
+        "NFC",
         14,
         2,
         1,
@@ -3915,7 +3915,7 @@ window.UFL_SEASONS = {
         "matches": [
           [
             276,
-            "NSH",
+            "NFC",
             "MAY",
             1,
             7,
@@ -3960,7 +3960,7 @@ window.UFL_SEASONS = {
           ],
           [
             281,
-            "NSH",
+            "NFC",
             "RM",
             0,
             7,
@@ -4028,7 +4028,7 @@ window.UFL_SEASONS = {
           [
             286,
             "TK",
-            "NSH",
+            "NFC",
             1,
             2,
             1792548000,
@@ -4072,7 +4072,7 @@ window.UFL_SEASONS = {
           ],
           [
             291,
-            "NSH",
+            "NFC",
             "NOB",
             0,
             2,
@@ -4130,7 +4130,7 @@ window.UFL_SEASONS = {
           ],
           [
             295,
-            "NSH",
+            "NFC",
             "TFC",
             1,
             3,
@@ -4158,7 +4158,7 @@ window.UFL_SEASONS = {
           [
             298,
             "ACM",
-            "NSH",
+            "NFC",
             2,
             1,
             1793154600,
@@ -4206,7 +4206,7 @@ window.UFL_SEASONS = {
           ],
           [
             301,
-            "NSH",
+            "NFC",
             "PALA",
             0,
             0,
@@ -4234,7 +4234,7 @@ window.UFL_SEASONS = {
           [
             304,
             "MAY",
-            "NSH",
+            "NFC",
             5,
             1,
             1793763000,
@@ -4301,7 +4301,7 @@ window.UFL_SEASONS = {
           [
             309,
             "RM",
-            "NSH",
+            "NFC",
             1,
             0,
             1794970800,
@@ -4345,7 +4345,7 @@ window.UFL_SEASONS = {
           ],
           [
             314,
-            "NSH",
+            "NFC",
             "TK",
             0,
             1,
@@ -4413,7 +4413,7 @@ window.UFL_SEASONS = {
           [
             319,
             "NOB",
-            "NSH",
+            "NFC",
             1,
             0,
             1796180400,
@@ -4449,7 +4449,7 @@ window.UFL_SEASONS = {
           [
             323,
             "TFC",
-            "NSH",
+            "NFC",
             2,
             0,
             1796182200,
@@ -4504,7 +4504,7 @@ window.UFL_SEASONS = {
           ],
           [
             326,
-            "NSH",
+            "NFC",
             "ACM",
             0,
             5,
@@ -4532,7 +4532,7 @@ window.UFL_SEASONS = {
           [
             329,
             "PALA",
-            "NSH",
+            "NFC",
             2,
             3,
             1796787000,
