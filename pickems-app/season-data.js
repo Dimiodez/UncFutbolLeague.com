@@ -1189,8 +1189,8 @@ window.UFL_SEASONS = {
     "standingsSource": "https://ufl.virtualarena.app/competitions/1/seasons/2/standings",
     "teamsSource": "https://ufl.virtualarena.app/competitions/1/seasons/2/teams",
     "statsSource": "https://ufl.virtualarena.app/competitions/1/seasons/2/stats",
-    "syncedAt": "2026-12-18T03:59:37.000Z",
-    "statsFetchedAt": "2026-12-18T03:59:37.000Z",
+    "syncedAt": "2026-12-18T08:00:20.000Z",
+    "statsFetchedAt": "2026-12-18T08:00:20.000Z",
     "statsStatus": "available",
     "teams": {
       "ARS": [
