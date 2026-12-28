@@ -74,7 +74,7 @@ async function hydrateUflHomeCompetitions() {
 
 function uflSeasonPage() {
   return pageHero('UFL · League','Competitions','Choose a competition for its clubs, players, schedule and results.')+
-    '<section class="section"><div class="season-board" aria-label="Current competitions" data-season-board></div><div data-season-cups></div><nav class="directory-extras" aria-label="More league information"><a href="/schedules/community-events" data-link>Events</a><a href="/teams?division=house" data-link>House teams</a><a href="/coaching" data-link>Coaching</a><a href="/standings?season=1&division=6v6" data-link>Season 1 archive</a><a href="/rules" data-link>Rules</a></nav><div class="league-suite-entry" data-league-suite-entry hidden></div></section>';
+    '<section class="section"><div class="season-board" aria-label="Current competitions" data-season-board></div><div data-season-cups></div><nav class="directory-extras" aria-label="More league information"><a href="/schedules/community-events" data-link>Events</a><a href="/teams?division=house" data-link>House teams</a><a href="/coaching" data-link>Coaching</a><a href="/archives" data-link>Season archives</a><a href="/rules" data-link>Rules</a></nav><div class="league-suite-entry" data-league-suite-entry hidden></div></section>';
 }
 
 async function hydrateUflSeasonPage() {
@@ -84,6 +84,7 @@ async function hydrateUflSeasonPage() {
   function renderCards(statuses={},active=[]) {
     board.innerHTML=uflSeasonCards.map(card=>{
       const selected=active.find(s=>s.series===card.id);if(selected)return activeSeasonCard(selected);
+      if(card.id!=='international'&&window.UFL_SEASON_BRIEFS)return '<article class="season-competition card"><span class="section-kicker">Season 2 · Completed</span><h2>'+escapeHtml(card.name)+'</h2><a href="/archives?division='+card.id+'" data-link>Final standings, results &amp; stats →</a></article>';
       const details=statuses[card.id], status=details?.status;
       const registration=status==='registration';
       const domestic = card.id === '6v6' || card.id === '10v10';
