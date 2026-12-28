@@ -35,7 +35,12 @@ export async function previewLeagueResultsApi(request,env){
   if(payload.operation==='register'){
    if(row)return json({error:'This league already exists online. Open its shared results rather than replace them.'},409);
    const settings={...payload.draft.settings,collectionEnabled:true},draft=restoreAcceptedResults(buildLeagueSchedule(settings),payload.draft.acceptedResults||[]);
-   await env.DB.prepare('INSERT INTO preview_league_results(id,draft_json) VALUES(?,?)').bind(id,JSON.stringify({settings:draft.settings,acceptedResults:draft.acceptedResults})).run();return json({saved:true});
+   const snapshot=JSON.stringify({settings:draft.settings,acceptedResults:draft.acceptedResults});
+   if(settings.sharedPlanRevision){
+    const added=await env.DB.prepare('INSERT OR IGNORE INTO preview_league_results(id,draft_json) SELECT id,? FROM suite_planning_leagues WHERE id=? AND revision=?').bind(snapshot,id,settings.sharedPlanRevision).run();
+    if(!added.meta.changes)return json({error:'The shared setup changed. Reload before enabling collection.'},409);
+   }else await env.DB.prepare('INSERT INTO preview_league_results(id,draft_json) VALUES(?,?)').bind(id,snapshot).run();
+   return json({saved:true});
   }
   if(!row)throw Error('Register this league for shared tracking first.');
   const saved=JSON.parse(row.draft_json),draft={...buildLeagueSchedule(saved.settings),acceptedResults:saved.acceptedResults||[],pendingResults:saved.pendingResults||[]};

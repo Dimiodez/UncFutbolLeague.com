@@ -37,7 +37,6 @@ export function validateScheduleSettings(settings){
   zonedTimestamp(window.from,'12:00',settings.timeZone);zonedTimestamp(window.to,'12:00',settings.timeZone);
   if(window.from>window.to)throw Error('The window must end on or after it starts.');
   if(typeof window.name!=='string'||!window.name.trim()||window.name.length>80)throw Error('Name the window (up to 80 characters).');
-  if(window.type==='registration'&&window.to>=settings.startDate)throw Error('Registration must end before the league start date.');
   if(window.type==='transfer'&&window.from<settings.startDate)throw Error('Midseason transfers must start on or after the league start date.');
  }
  return {...settings,matchnightCount,secondWeekday:matchnightCount===2?secondWeekday:null,byePolicy,repeatWeeks:interval,breaks,windows};
