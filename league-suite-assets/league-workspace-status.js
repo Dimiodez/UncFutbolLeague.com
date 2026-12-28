@@ -1,5 +1,13 @@
 import {zonedTimestamp,leagueWindowState} from './league-engine.js';
 export const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+export function registrationTeamRows(teams){
+ if(!teams.length)return '<li>No teams registered yet.</li>';
+ return teams.map(team=>{
+  const id=team.eaClubId;
+  const status=!id?'EA club not linked':'EA club '+escape(id)+(team.eaClubLink?.id===id?' · Linked from EA search':' (not verified)');
+  return '<li><strong>'+escape(team.name)+'</strong> · '+status+'</li>';
+ }).join('');
+}
 export function registrationSummary(settings,open,now=Date.now()){
  if(!open)return 'Registration closed';
  const windows=(settings.windows||[]).filter(w=>w.type==='registration');

@@ -38,6 +38,10 @@ function setup() {
 
 test('staff can add extra rounds to an existing night without renumbering fixtures or changing other ballots',async()=>{
   const {send,form,env,source}=setup();
+  // The live feed may already have finals for both weeks. Only this test edits them.
+  for(const day of source.weeks.filter(day=>[8,9].includes(day.week))){
+    for(const match of day.matches)match[3]=match[4]=null;
+  }
   // Keep the collision case independent of the live date used for Week 8.
   const week8=source.weeks.find(day=>day.week===8);
   week8.scheduledAt=Date.parse('2026-12-18T02:00:00Z')/1000;
