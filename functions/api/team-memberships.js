@@ -10,9 +10,12 @@ export async function onRequest({request,env}){
   await ensureTeamAccess(env.DB);const teams=await accessTeams(env),url=new URL(request.url);
   if(request.method==='GET'){
    if(url.searchParams.has('league')){
-    const scope='season:'+url.searchParams.get('league'),seasonTeams=teams.filter(t=>t.scope===scope);
+    const scope='season:'+url.searchParams.get('league'),seasonTeams=teams.filter(t=>t.scope===scope||t.seasonLeagueIds?.includes(url.searchParams.get('league')));
     const users=(await env.DB.prepare("SELECT discord_id AS id,display_name AS name,username FROM users WHERE status='active' ORDER BY display_name COLLATE NOCASE").all()).results;
-    const members=(await env.DB.prepare("SELECT m.team_id,m.role,u.display_name AS name FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id IN (SELECT value FROM json_each(?)) AND m.active=1 AND u.status='active' ORDER BY u.display_name COLLATE NOCASE").bind(JSON.stringify(seasonTeams.map(t=>t.id))).all()).results;
+    const members=(await env.DB.prepare("SELECT m.team_id,m.role,m.user_id,u.display_name AS name FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id IN (SELECT value FROM json_each(?)) AND m.active=1 AND u.status='active' ORDER BY u.display_name COLLATE NOCASE").bind(JSON.stringify(seasonTeams.map(t=>t.id))).all()).results;
+    const memberIds=seasonTeams.filter(t=>t.kind==='member').map(t=>t.key);
+    const inherited=memberIds.length?(await env.DB.prepare("SELECT 'member:'||t.id AS team_id,'manager' AS role,t.manager_id AS user_id,u.display_name AS name FROM member_teams t JOIN users u ON u.discord_id=t.manager_id WHERE t.id IN (SELECT value FROM json_each(?)) AND u.status='active' AND NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id='member:'||t.id AND m.user_id=t.manager_id)").bind(JSON.stringify(memberIds)).all()).results:[];
+    members.push(...inherited);
     return json({accountId:actor.discord_id,teams:seasonTeams,users,members});
    }
    const userId=url.searchParams.get('user');if(!userId)return json({accountId:actor.discord_id,teams:teams.map(({managerId,...team})=>team)});

@@ -7,12 +7,12 @@ import {acceptedAppearances,leagueStandings,standardTrial} from './league-result
 import {playerTotals} from './league-player-stats.js?v=20261015-recovery1';
 import {renderSeasonCalendar} from './league-season-tools.js';
 import {renderCupPlanner} from './league-cup-planner.js';
-import {renderRegistrationInvites,renderSharedRoster} from './league-registration-invites.js?v=20261203-followup';
+import {renderRegistrationInvites,renderSharedRoster} from './league-registration-invites.js?v=registration2';
 import {renderSeasonTeamAccess} from './season-team-access.js';
 import {renderMatchManagement} from './league-match-management.js?v=20261209-mobile-scoring';
 import {matchdayReturn} from './matchday-location.js';
 import {visibleStatColumns} from './league-stat-columns.js';
-import {renderTeamReadiness} from './league-team-readiness.js';
+import {renderTeamReadiness} from './league-team-readiness.js?v=registration2';
 import {renderTeamClubLinks} from './league-team-search.js?v=20261203-followup';
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 // Derived public data pages are not separate league-configuration tasks.
@@ -98,7 +98,7 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
   if(settings.sharedPlanRevision)renderSeasonTeamAccess(body,draft,true);
   renderTeamClubLinks({host:body,draft,onLink:onTeamLink});
  }
- if(tab==='players'){body.replaceChildren();if(settings.sharedPlanRevision)renderSeasonTeamAccess(body,draft,false);if(settings.inviteBoardId||!settings.sharedPlanRevision)renderSharedRoster(body,draft);}
+ if(tab==='players'){body.replaceChildren();if(settings.sharedPlanRevision)renderSeasonTeamAccess(body,draft,false);if(!settings.sharedPlanRevision)renderSharedRoster(body,draft);}
  if(tab==='matches'){
   renderMatchManagement(body,draft,onCorrect,onReport);
   const collection=document.createElement('section');collection.className='card';collection.innerHTML='<h3>Shared background collection</h3><p>Owner/admin can enable this scheduled league for server collection. It runs with the browser closed. Shared writes require Discord sign-in; local corrections remain available.</p><button type="button">Enable background collection for this league</button>';collection.querySelector('button').dataset.registerCollection='';collection.querySelector('button').onclick=()=>onRegisterCollection();body.prepend(collection);

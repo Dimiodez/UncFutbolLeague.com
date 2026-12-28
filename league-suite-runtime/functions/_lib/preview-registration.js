@@ -1,6 +1,8 @@
 import {getSession,json,sameOrigin,randomToken,sha256} from './auth.js';
 import {validateScheduleSettings,registrationAllowed,leagueWindowState} from '../../league-engine.js';
 import {membershipSchema,gamingProfile,saveProfile,canManage} from './preview-membership.js';
+import {boardSeason,boardRoster,approveBoardPlayer} from '../../../functions/_lib/season-registration-board.js';
+import {applicationUrl} from '../../../functions/_lib/registration-sources.js';
 import {dashboardAction} from './preview-dashboard.js';
 const staff=user=>['owner','admin'].includes(user?.role);
 const clean=(value,max,label)=>{if(typeof value!=='string'||!value.trim()||value.length>max)throw Error(`Enter ${label} (up to ${max} characters).`);return value.trim();};
@@ -50,7 +52,8 @@ export async function previewRegistrationApi(request,env){
    const teams=(await env.DB.prepare('SELECT t.*,d.in_game_name,g.platform,g.account_name FROM preview_team_requests t LEFT JOIN preview_team_details d ON d.team_id=t.id LEFT JOIN preview_gaming_profiles g ON g.user_id=t.manager_id WHERE t.board_id=? ORDER BY t.created_at').bind(id).all()).results;
    const players=(await env.DB.prepare('SELECT p.*,g.platform,g.account_name FROM preview_player_requests p LEFT JOIN preview_gaming_profiles g ON g.user_id=p.user_id WHERE p.board_id=? ORDER BY p.created_at').bind(id).all()).results;
    const users=(await env.DB.prepare("SELECT u.discord_id AS id,u.display_name AS name,u.username,COALESCE(m.active,0) AS manager FROM users u LEFT JOIN preview_league_managers m ON m.user_id=u.discord_id AND m.board_id=? WHERE u.status='active' ORDER BY u.display_name COLLATE NOCASE").bind(id).all()).results;
-   const roster=(await env.DB.prepare('SELECT r.*,u.display_name,g.platform,g.account_name FROM preview_roster_members r JOIN users u ON u.discord_id=r.user_id LEFT JOIN preview_gaming_profiles g ON g.user_id=r.user_id WHERE r.board_id=?').bind(id).all()).results;
+   const season=await boardSeason(env,id);
+   const roster=season?await boardRoster(env,season,id,players):(await env.DB.prepare('SELECT r.*,u.display_name,g.platform,g.account_name FROM preview_roster_members r JOIN users u ON u.discord_id=r.user_id LEFT JOIN preview_gaming_profiles g ON g.user_id=r.user_id WHERE r.board_id=?').bind(id).all()).results;
    return json({board,teams,players,users,roster});
   }
   if(action==='approve'){
@@ -61,6 +64,12 @@ export async function previewRegistrationApi(request,env){
    if(!staff(user))return json({error:'Website owner/admin sign-in required.'},403);
    const pending=await env.DB.prepare("SELECT p.user_id FROM preview_player_requests p JOIN preview_team_requests t ON t.id=p.team_id WHERE p.team_id=? AND p.user_id=? AND p.board_id=? AND t.status='approved'").bind(input.teamId,input.userId,input.boardId).first();
    if(!pending)throw Error('Player request or approved team not found.');
+   const season=await boardSeason(env,input.boardId);
+   if(season){
+    await approveBoardPlayer(env,season,input,user.discord_id);
+    await env.DB.prepare("UPDATE preview_player_requests SET status='approved' WHERE team_id=? AND user_id=? AND board_id=?").bind(input.teamId,input.userId,input.boardId).run();
+    return json({approved:true});
+   }
    const existing=await env.DB.prepare('SELECT team_id FROM preview_roster_members WHERE board_id=? AND user_id=?').bind(input.boardId,input.userId).first();
    if(existing&&existing.team_id!==input.teamId)return json({error:'This player already belongs to another team in this league.'},409);
    await env.DB.batch([env.DB.prepare('INSERT OR IGNORE INTO preview_roster_members(board_id,team_id,user_id,approved_by) VALUES(?,?,?,?)').bind(input.boardId,input.teamId,input.userId,user.discord_id),env.DB.prepare("UPDATE preview_player_requests SET status='approved' WHERE team_id=? AND user_id=? AND board_id=?").bind(input.teamId,input.userId,input.boardId)]);return json({approved:true});
@@ -80,6 +89,11 @@ export async function previewRegistrationApi(request,env){
   const settings=JSON.parse(board.settings),open=registrationAllowed({settings,registrationOpen:!!board.is_open});
   if(!team&&user)team=await env.DB.prepare('SELECT * FROM preview_team_requests WHERE board_id=? AND manager_id=?').bind(board.id,user.discord_id).first();
   const playerInvite=!!(team&&team.player_hash===hash);
+  if(!playerInvite&&await boardSeason(env,board.id)){
+   const applyUrl=applicationUrl('board:'+board.id);
+   if(request.method==='GET')return json({applyUrl});
+   return json({error:'Apply to this season from My Teams.',applyUrl},409);
+  }
   const managerAccess=await canManage(env.DB,user,board.id),ownTeam=!!(team&&user?.discord_id===team.manager_id&&managerAccess);
   const profile=user?await env.DB.prepare('SELECT platform,account_name AS accountName FROM preview_gaming_profiles WHERE user_id=?').bind(user.discord_id).first():null;
   const details=team?await env.DB.prepare('SELECT in_game_name FROM preview_team_details WHERE team_id=?').bind(team.id).first():null;

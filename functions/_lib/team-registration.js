@@ -2,7 +2,7 @@ import {ensureTeamAccess,roleFor,accessGuardSql} from './team-access.js';
 import {getSession,json,sameOrigin,randomToken} from './auth.js';
 import {consumeRateLimit} from './rate-limit.js';
 import {searchEaClubs,verifyEaClub} from '../../league-suite-runtime/functions/_lib/ea-club-search.js';
-import {registrationAllowed} from '../../league-suite-runtime/league-engine.js';
+import {registrationSources,sourceOpen} from './registration-sources.js';
 
 export const TEAM_REGISTRATION_SCHEMA=[
  `CREATE TABLE IF NOT EXISTS member_teams(id TEXT PRIMARY KEY,name TEXT NOT NULL,name_key TEXT NOT NULL UNIQUE,manager_id TEXT NOT NULL REFERENCES users(discord_id),created_by TEXT NOT NULL,ea_club_id TEXT,ea_club_name TEXT,ea_verified_at TEXT,revision INTEGER NOT NULL DEFAULT 1,last_write TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
@@ -15,13 +15,6 @@ export const TEAM_REGISTRATION_SCHEMA=[
 ];
 const staff=actor=>['owner','admin'].includes(actor?.role);
 const clean=value=>{if(typeof value!=='string'||!value.trim()||value.trim().length>80||/[\u0000-\u001f\u007f]/.test(value))throw Error('Enter a team name between 1 and 80 characters.');return value.trim();};
-async function registrationSources(env){
- if(!env.LEAGUE_SUITE_DB)return [];
- const rows=(await env.LEAGUE_SUITE_DB.prepare("SELECT id,json_extract(draft_json,'$.settings') AS settings_json FROM preview_league_results").all()).results.map(r=>({id:r.id,settings:JSON.parse(r.settings_json),available:true}));
- let boards=[];try{boards=(await env.LEAGUE_SUITE_DB.prepare('SELECT id,settings,is_open,expires FROM preview_registration_boards').all()).results;}catch(error){if(!/no such table: preview_registration_boards/.test(String(error)))throw error;}
- return rows.concat(boards.map(b=>({id:'board:'+b.id,settings:JSON.parse(b.settings),available:!!b.is_open&&b.expires>Date.now()}))).filter(s=>s.settings.competitionKind!=='international');
-}
-const sourceOpen=(league,source)=>!!league.is_open&&!!source?.available&&registrationAllowed({settings:source.settings,registrationOpen:true});
 const audit=(db,actor,action,teamId,before,after,where='1',args=[])=>db.prepare(`INSERT INTO member_team_audit(id,team_id,actor,action,before_json,after_json) SELECT ?,?,?,?,?,? WHERE ${where}`).bind(randomToken(18),teamId,actor.discord_id,action,before?JSON.stringify(before):null,JSON.stringify(after),...args);
 
 // Both future bot commands and website flows must use these same durable team IDs.
@@ -88,7 +81,9 @@ export async function teamRegistrationApi(request,env,{session=getSession,search
   }
   const league=await db.prepare('SELECT * FROM member_team_leagues WHERE id=?').bind(String(input.leagueId||'')).first();if(!league)throw Error('Choose an available league.');
   if(input.action==='apply'){
-   if(!sourceOpen(league,(await registrationSources(env)).find(s=>s.id===league.id)))return json({error:'This league is not accepting team applications.'},409);if(!team.ea_club_id)throw Error('Link the correct EA club before applying.');
+   const source=(await registrationSources(env)).find(s=>s.id===league.id);
+   if(!sourceOpen(league,source))return json({error:'This league is not accepting team applications.'},409);if(!team.ea_club_id)throw Error('Link the correct EA club before applying.');
+   if(source.settings.teams?.some(t=>t.seasonTeamKey&&String(t.eaClubId)===String(team.ea_club_id)))return json({error:'This EA club is already entered in this season. Open your assigned Team Hub or ask league staff to assign its manager.'},409);
    const previous=await db.prepare('SELECT * FROM member_team_applications WHERE team_id=? AND league_id=?').bind(team.id,league.id).first();if(previous&&['pending','approved'].includes(previous.status))return json({error:'This team already has an application in this league.'},409);
    const write=randomToken(18),results=await db.batch([db.prepare(`INSERT INTO member_team_applications(team_id,league_id,ea_club_id,last_write) SELECT ?,?,?,? WHERE ${teamGuard} AND EXISTS(SELECT 1 FROM member_team_leagues WHERE id=? AND is_open=1 AND registration_settings=?) ON CONFLICT(team_id,league_id) DO UPDATE SET status='pending',ea_club_id=excluded.ea_club_id,last_write=excluded.last_write,revision=member_team_applications.revision+1 WHERE member_team_applications.status IN ('rejected','withdrawn')`).bind(team.id,league.id,team.ea_club_id,write,...guardArgs,league.id,league.registration_settings),audit(db,actor,'apply',team.id,previous,{leagueId:league.id,status:'pending'},'EXISTS(SELECT 1 FROM member_team_applications WHERE team_id=? AND league_id=? AND last_write=?)',[team.id,league.id,write])]);
    if(!results[0].meta.changes)return json({error:'The team or registration changed. Refresh before applying.'},409);return json({saved:true});

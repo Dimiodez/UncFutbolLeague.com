@@ -31,13 +31,25 @@ function render(){
  const create=root.querySelector('[data-create]');let selectedClub=null;
  clubSearch(root.querySelector('[data-create-search]'),club=>{selectedClub=club;create.querySelector('[data-selected]').textContent='Selected '+club.name+' · EA '+club.id;});
  create.onsubmit=event=>{event.preventDefault();save(create.querySelector('button'),{action:'create',name:create.elements.name.value,...(current.staff?{managerId:create.elements.managerId.value}:{}),...(selectedClub?{club:selectedClub}:{})},'Team created and saved online. Apply to an open league when you’re ready.');};
- const teams=root.querySelector('[data-teams]'),applicationFocus=location.hash==='#team-applications';
+ const requestedLeague=new URLSearchParams(location.search).get('apply');
+ const teams=root.querySelector('[data-teams]'),applicationFocus=!!requestedLeague||location.hash==='#team-applications';
+ if(requestedLeague){
+  const league=current.leagues.find(l=>l.id===requestedLeague);
+  const heading=root.querySelector('#team-applications h2');
+  heading.textContent=league?'Apply to '+league.name+' · '+league.season:'Team application';
+  if(!league?.open){
+   const note=document.createElement('p');note.textContent='This competition is currently closed to new team applications.';heading.after(note);
+  }else if(!current.teams.length){
+   root.querySelector('#create-team').open=true;
+   teams.textContent='Create your team below and link its EA club to apply.';
+  }
+ }
  const targetTeam=applicationFocus?new URLSearchParams(location.search).get('team'):null;
  if(applicationFocus){const registration=teams.closest('details');registration.open=true;if(!targetTeam||!current.teams.some(t=>t.id===targetTeam))requestAnimationFrame(()=>registration.scrollIntoView({block:'start'}));}
- if(!current.teams.length)teams.innerHTML='<p>No new team registrations. Your assigned Team Hubs are shown above.</p>';
+ if(!current.teams.length&&!requestedLeague)teams.innerHTML='<p>No new team registrations. Your assigned Team Hubs are shown above.</p>';
  for(const team of current.teams){
   const card=document.createElement('article');card.className='card';
-  const applications=current.applications.filter(a=>a.team_id===team.id),available=current.leagues.filter(l=>l.open&&!applications.some(a=>a.league_id===l.id&&['pending','approved'].includes(a.status)));
+  const applications=current.applications.filter(a=>a.team_id===team.id),available=current.leagues.filter(l=>l.open&&(!requestedLeague||requestedLeague===l.id)&&!applications.some(a=>a.league_id===l.id&&['pending','approved'].includes(a.status)));
   card.innerHTML=`<h3>${e(team.name)}</h3><p>Manager: ${e(team.manager_name)}</p><p>${team.ea_club_id?e(team.ea_club_name)+' · EA '+e(team.ea_club_id):'EA club not linked yet'}</p><details><summary>Edit team name</summary><form data-name><label>Team name<input name="name" maxlength="80" required value="${e(team.name)}"></label><button type="submit" class="button button-secondary">Save team name</button></form></details>${!applications.some(a=>['pending','approved'].includes(a.status))?'<details><summary>Link or change EA club</summary><div data-club-search></div></details>':'<p class="team-note">EA club locked while this team has a pending or accepted league entry.</p>'}${current.staff?`<details><summary>Assign or replace manager</summary><p>The selected member takes over this team. The team and its league entries stay together; the previous manager loses access.</p><form data-manager><label>New manager<select name="managerId" required>${managerOptions(team.manager_id)}</select></label><button class="button button-secondary" type="submit">Assign manager</button></form></details>`:''}<h4>League applications</h4><div data-applications></div>${available.length?`<form data-apply><label>Choose a league<select name="leagueId" required><option value="">Select an open league</option>${available.map(l=>`<option value="${e(l.id)}">${e(l.name)} · ${e(l.season)} · ${e(l.format)}</option>`).join('')}</select></label><button class="button button-primary" type="submit" ${!team.ea_club_id?'disabled':''}>Apply to league</button>${!team.ea_club_id?'<p>Link the correct EA club first.</p>':''}</form>`:'<p>No additional leagues are currently accepting team applications. Your team is saved for when registration opens.</p>'}`;
   teams.append(card);
   if(targetTeam===team.id)requestAnimationFrame(()=>card.scrollIntoView({block:'start'}));
@@ -45,9 +57,10 @@ function render(){
   const form=card.querySelector('[data-name]');form.onsubmit=event=>{event.preventDefault();save(form.querySelector('button'),{action:'rename',teamId:team.id,revision:team.revision,name:form.elements.name.value},'Team name saved online.');};
   if(card.querySelector('[data-club-search]'))clubSearch(card.querySelector('[data-club-search]'),async club=>{await request({action:'link-club',teamId:team.id,revision:team.revision,club});await load();status.textContent='EA club linked and saved online.';});
   const manager=card.querySelector('[data-manager]');if(manager)manager.onsubmit=event=>{event.preventDefault();save(manager.querySelector('button'),{action:'handoff',teamId:team.id,revision:team.revision,managerId:manager.elements.managerId.value},'Manager reassigned. The team and its league entries are preserved.');};
-  const apply=card.querySelector('[data-apply]');if(apply)apply.onsubmit=event=>{event.preventDefault();save(apply.querySelector('button'),{action:'apply',teamId:team.id,revision:team.revision,leagueId:apply.elements.leagueId.value},'Application submitted. League staff will review it.');};
+  const apply=card.querySelector('[data-apply]');if(apply&&requestedLeague)apply.elements.leagueId.value=requestedLeague;if(apply)apply.onsubmit=event=>{event.preventDefault();save(apply.querySelector('button'),{action:'apply',teamId:team.id,revision:team.revision,leagueId:apply.elements.leagueId.value},'Application submitted. League staff will review it.');};
   const list=card.querySelector('[data-applications]');if(!applications.length)list.textContent='No league applications yet.';
   for(const application of applications){const row=document.createElement('section');row.className='application';row.innerHTML=`<strong>${e(application.league_name)}</strong><p>${e(application.season)} · ${e(application.format)} · <b>${e(application.status)}</b></p>${application.status==='approved'?'<p>Accepted for this league. Staff will confirm fixtures.</p>':''}`;
+   if(application.status==='approved'&&team.hubUrl){const invite=document.createElement('a');invite.href=team.hubUrl+'#invite-players';invite.textContent='Invite players from Team Hub →';row.append(invite);}
    if(application.status==='pending'){const actions=document.createElement('div');actions.className='team-actions';row.append(actions);const choices=current.staff?[['Approve','review','approved'],['Reject','review','rejected'],['Withdraw','withdraw']]:[['Withdraw application','withdraw']];for(const [label,action,status] of choices){const button=document.createElement('button');button.type='button';button.className='button button-secondary';button.textContent=label;button.onclick=()=>save(button,{action,status,teamId:team.id,revision:team.revision,leagueId:application.league_id,applicationRevision:application.revision},'League application updated.');actions.append(button);}}
    list.append(row);
   }
