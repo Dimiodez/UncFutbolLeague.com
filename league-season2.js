@@ -15,6 +15,7 @@ const leagueOfficialClubLinks = {
     ROM:{teamId:16,key:'ROM'}, TLC:{teamId:14,key:'TLC'}
   },
   '10v10': {
+    NSH:{teamId:27,key:'NSH'},
     MAY:{teamId:19,key:'club-1790120967830'},
     RM:{teamId:22,key:'club-1790121392083'},
     PALA:{teamId:20,key:'PALA'},

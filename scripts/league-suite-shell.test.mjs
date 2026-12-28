@@ -44,3 +44,15 @@ test('League landing exposes the private Suite entry only after successful acces
  }
 });
 
+import {registrationTeamRows} from '../league-suite-assets/league-workspace-status.js';
+
+test('new leagues render an empty registration list without looking up an EA club',()=>{
+ assert.equal(registrationTeamRows([]),'<li>No teams registered yet.</li>');
+ const teams=[{name:'A & B'},{name:'Manual',eaClubId:'41'},{name:'Linked',eaClubId:'42',eaClubLink:{id:'42'}},{name:'Changed',eaClubId:'43',eaClubLink:{id:'44'}}];
+ assert.equal(registrationTeamRows(teams),[
+  '<li><strong>A &amp; B</strong> · EA club not linked</li>',
+  '<li><strong>Manual</strong> · EA club 41 (not verified)</li>',
+  '<li><strong>Linked</strong> · EA club 42 · Linked from EA search</li>',
+  '<li><strong>Changed</strong> · EA club 43 (not verified)</li>'
+ ].join(''));
+});
