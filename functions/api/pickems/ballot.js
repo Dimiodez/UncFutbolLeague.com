@@ -44,6 +44,7 @@ export async function onRequestPost({ request, env }) {
   const current = await syncPickemMatchesFromAsset(request, env, competition);
   if (!current.available) return json({ error: 'The official ballot is temporarily unavailable. Please try again.' }, 503);
   const day = current.fixtures.filter(match => match.week === week);
+  if (competition.startsWith('s3-') && day.some(match => match.homeScore !== null)) return json({error:'This matchday already has an accepted result. Voting is closed.'},409);
   if (day.some(match => match.datePending)) return json({ error: 'This gameweek’s date is to be confirmed. Voting is not open yet.' }, 409);
   const activeIds = new Set(day.map(match => String(match.id)));
   const matches = await env.DB.prepare(`SELECT id FROM pickem_matches WHERE competition_key = ? AND week = ? AND home_score IS NULL AND away_score IS NULL AND scheduled_at > unixepoch() ORDER BY id`).bind(competition, week).all();

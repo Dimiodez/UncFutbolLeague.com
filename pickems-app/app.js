@@ -3,6 +3,8 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const seasonData = { ...(window.UFL_SEASONS || { 's1-6v6': window.UFL_SEASON }) };
 const internationalKey = 's1-internationals';
 const competitions = {
+  's3-6v6': {season:3,division:'6v6',game:'FC27'},
+  's3-10v10': {season:3,division:'10v10',game:'FC27'},
   's2-6v6': { season: 2, division: '6v6', game: 'FC27' },
   's2-10v10': { season: 2, division: '10v10', game: 'FC27' },
   's1-6v6': { season: 1, division: '6v6', game: 'FC26', archived: true },
@@ -63,7 +65,7 @@ function displayedBallot(){const picks={};$$('[data-choice].selected').forEach(b
 function updateSaveState(){
  const key=ballotKey(state.competition,state.simpleWeek),server=serverBallots.get(key),current=displayedBallot();
  const saved=Boolean(Object.keys(server?.picks||{}).length)&&ballotSignature(current)===ballotSignature(server);
- const notice=saveNotices.get(key),status=$('#save-status'),button=$('#save-simple'),day=weekData(state.simpleWeek),locked=day.datePending||Date.now()>=(day.pickemLocksAt??day.scheduledAt)*1000||fixturesForWeek(state.simpleWeek).every(f=>Number.isFinite(f.hs)&&Number.isFinite(f.as));
+ const notice=saveNotices.get(key),status=$('#save-status'),button=$('#save-simple'),day=weekData(state.simpleWeek),locked=day.datePending||(state.selectedSeason===3&&day.matches.some(m=>m[3]!==null))||Date.now()>=(day.pickemLocksAt??day.scheduledAt)*1000||fixturesForWeek(state.simpleWeek).every(f=>Number.isFinite(f.hs)&&Number.isFinite(f.as));
  status.dataset.state=notice?.kind||(saved?'saved':'unsaved');
  status.textContent=notice?.message||(saved?'Saved ballot · Synced to your UFL account.':Object.keys(current.picks).length?'Unsaved changes · Selections are not submitted until you save.':'No saved ballot · Choose your picks, then save.');
  $('#progress-top').textContent=$('#progress-label').textContent+' · '+(saved?'Saved ballot':notice?.kind==='saving'?'Saving…':'Unsaved ballot');
@@ -77,7 +79,7 @@ function weekData(week) { return season.weeks?.find(item => item.week === week) 
 function fixturesForWeek(week) {
   return (weekData(week)?.matches || []).map(([id,home,away,hs,as,kickoff,round,sourceId]) => ({
     id: String(id), home: teamByKey[home], away: teamByKey[away], hs, as, kickoff, round,
-    url: `https://ufl.virtualarena.app/matches/${sourceId ?? id}`
+    url: state.selectedSeason===3?season.seriesSource:`https://ufl.virtualarena.app/matches/${sourceId ?? id}`
   }));
 }
 function ballotLabel(day) {
@@ -87,7 +89,7 @@ function ballotLabel(day) {
 function weekTabs(target,selected,type){
  if(type==='simple'){
   const index=season.weeks.findIndex(week=>week.week===selected);
-  const label=week=>{const complete=week.matches.every(m=>m[3]!==null&&m[4]!==null);return complete?'Final':week.datePending?'Date TBC':Date.now()>=(week.pickemLocksAt??week.scheduledAt)*1000?'Locked':'Open';};
+  const label=week=>{const complete=week.matches.every(m=>m[3]!==null&&m[4]!==null);return complete?'Final':state.selectedSeason===3&&week.matches.some(m=>m[3]!==null)?'Locked':week.datePending?'Date TBC':Date.now()>=(week.pickemLocksAt??week.scheduledAt)*1000?'Locked':'Open';};
   const pickerLabel = state.competition === internationalKey ? 'Choose match night' : 'Choose matchday';
   $(target).innerHTML='<label class="matchday-picker">'+pickerLabel+'<select id="pickem-matchday">'+season.weeks.map(week=>'<option value="'+week.week+'" '+(week.week===selected?'selected':'')+'>'+ballotLabel(week)+' '+week.week+' · '+label(week)+' · '+escapeHtml(formatKickoff(week.week))+'</option>').join('')+'</select></label><div class="pickem-week-actions"><button data-simple-week="'+(season.weeks[index-1]?.week||selected)+'" '+(index<=0?'disabled':'')+'>← Previous</button><button data-simple-week="'+(season.weeks[index+1]?.week||selected)+'" '+(index>=season.weeks.length-1?'disabled':'')+'>Next →</button></div>';
   return;
@@ -99,6 +101,7 @@ function fixtureKickoff(week,fixture){if(weekData(week)?.datePending)return form
 function byesForWeek(week){return (weekData(week)?.byes||[]).map(bye=>`${teamByKey[bye.team]?.name||bye.team} — BYE in round ${bye.round}`).join(' · ');}
 function clubUrl(team) {
   const key = encodeURIComponent(matchupClubAliases[team.key] || team.key);
+  if(state.selectedSeason===3)return season.seriesSource;
   return state.competition === internationalKey ? '/internationals/teams/' + key
     : `/clubs/${key}?season=${state.selectedSeason}&division=${state.selectedDivision}`;
 }
@@ -162,7 +165,7 @@ function renderSimple() {
   if (!data || !fixtures.length) return;
   if (hasMatchupRosters()) updateMatchupOptions(fixtures);
   const complete = fixtures.every(f => f.hs !== null && f.as !== null);
-  const open = !complete && !data.datePending && Date.now() < (data.pickemLocksAt ?? data.scheduledAt) * 1000, saved = getBallot(week);
+  const open = !complete && !(state.selectedSeason===3&&data.matches.some(m=>m[3]!==null)) && !data.datePending && Date.now() < (data.pickemLocksAt ?? data.scheduledAt) * 1000, saved = getBallot(week);
   $('#ballot-deadline').textContent=complete?'Final results · voting is closed':data.datePending?(data.date+' · Voting is not open.'):data.pickemLocksAt?'Voting closed at the original deadline · New kickoff '+formatKickoff(week):open?'Your whole ballot locks '+formatKickoff(week):'Voting locked '+formatKickoff(week)+' · awaiting official results';
   const label = ballotLabel(data);
   weekTabs('#simple-weeks',week,'simple'); $('#simple-title').textContent=`${label === 'Week' ? 'Gameweek' : label} ${week} · ${fixtures.length} match${fixtures.length===1?'':'es'}`;
@@ -172,10 +175,10 @@ function renderSimple() {
     const result=complete?(f.hs>f.as?'home':f.hs<f.as?'away':'draw'):null, chosen=saved.picks?.[f.id];
     const cls=choice=>`${choice===chosen?' selected':''}${complete&&choice===chosen?(choice===result?' correct':' incorrect'):''}`;
     return `<article class="simple-match"><header><span>${f.round?`Round ${f.round}`:`Match ${i+1}`} · ${fixtureKickoff(week,f)}</span><a href="${f.url}" target="_blank" rel="noopener noreferrer">${complete?`Final ${f.hs}–${f.as}`:open?'Pick one':data.datePending?'Date TBC':'Awaiting result'} ↗</a></header><div>
-      <button data-choice="home" data-match="${f.id}" class="${cls('home')}" ${open?'':'disabled'}>${badge(f.home)}<span><strong>${f.home.name}</strong><small>Home win</small></span></button>
+      <button data-choice="home" data-match="${f.id}" class="${cls('home')}" ${open?'':'disabled'}>${badge(f.home)}<span><strong>${escapeHtml(f.home.name)}</strong><small>Home win</small></span></button>
       <button data-choice="draw" data-match="${f.id}" class="draw${cls('draw')}" ${open?'':'disabled'}><b>×</b><span><strong>Draw</strong><small>Level</small></span></button>
-      <button data-choice="away" data-match="${f.id}" class="${cls('away')}" ${open?'':'disabled'}>${badge(f.away)}<span><strong>${f.away.name}</strong><small>Away win</small></span></button>
-    </div><footer class="fixture-club-links"><a href="${clubUrl(f.home)}" target="_top">${escapeHtml(f.home.name)} squad →</a><a href="${clubUrl(f.away)}" target="_top">${escapeHtml(f.away.name)} squad →</a></footer></article>`;
+      <button data-choice="away" data-match="${f.id}" class="${cls('away')}" ${open?'':'disabled'}>${badge(f.away)}<span><strong>${escapeHtml(f.away.name)}</strong><small>Away win</small></span></button>
+    </div><footer class="fixture-club-links">${state.selectedSeason===3?`<a href="${season.seriesSource}" target="_top">View season teams →</a>`:`<a href="${clubUrl(f.home)}" target="_top">${escapeHtml(f.home.name)} squad →</a><a href="${clubUrl(f.away)}" target="_top">${escapeHtml(f.away.name)} squad →</a>`}</footer></article>`;
   }).join('');
   const byeNote=byesForWeek(week);if(byeNote)$('#simple-fixtures').insertAdjacentHTML('beforeend',`<p class="pickem-byes">${escapeHtml(byeNote)}. No prediction needed.</p>`);
   const featured=fixtures.at(-1), finalTotal=complete?featured.hs+featured.as:null; $('#tb-question').textContent=`Total goals in ${featured.home.name} vs ${featured.away.name}?`; $('#tb-lock').textContent=complete?`Final total: ${finalTotal} · Your pick: ${saved.tiebreaker??'—'}`:data.pickemLocksAt?'Voting closed at the original deadline':data.datePending?'Voting is paused until the date is confirmed':`Entire ${state.competition === internationalKey ? 'match night' : 'matchday'} locks ${formatKickoff(week)}`;
@@ -186,11 +189,11 @@ function renderSimple() {
 function updateProgress(){ const total=fixturesForWeek(state.simpleWeek).length, count=new Set($$('[data-choice].selected').map(b=>b.dataset.match)).size; $('#progress-label').textContent=`${count}/${total} picks made`; $('#progress-top').textContent=`${count}/${total} picks selected · save your ballot when ready`; $$('[data-choice]').forEach(button=>button.setAttribute('aria-pressed',String(button.classList.contains('selected')))); $('#progress-bar').style.width=`${total?count/total*100:0}%`; updateSaveState(); }
 function renderSimpleLeaders(){
   $('#simple-leader-title').textContent=`${competitions[state.competition].division} standings`;
-  $('#standings-origin').textContent = state.competition === internationalKey ? 'UFL Internationals' : 'Virtual Arena';
+  $('#standings-origin').textContent = state.competition === internationalKey ? 'UFL Internationals' : state.selectedSeason===3?'UFL worker results':'Virtual Arena';
   const source=$('#standings-source');if(source)source.href=season.standingsSource||season.seriesSource||'#';
   $('#simple-leaders').innerHTML=season.standings.map(([key,played,wins,draws,losses,gf,ga,gd,points],index)=>{
     const team=teamByKey[key];
-    return `<a class="standing-row" href="${season.standingsSource}" target="_blank" rel="noopener noreferrer"><b>${index+1}</b>${badge(team)}<p><strong>${team.name}</strong><small>${wins}W · ${draws}D · ${losses}L</small></p><span>${played}</span><span>${gd>0?'+':''}${gd}</span><strong>${points}</strong></a>`;
+    return `<a class="standing-row" href="${season.standingsSource}" target="_blank" rel="noopener noreferrer"><b>${index+1}</b>${badge(team)}<p><strong>${escapeHtml(team.name)}</strong><small>${wins}W · ${draws}D · ${losses}L</small></p><span>${played}</span><span>${gd>0?'+':''}${gd}</span><strong>${points}</strong></a>`;
   }).join('');
 }
 function renderActivity(){
@@ -415,12 +418,12 @@ async function renderCompetition(requestedWeek){
   }
   const syncedLabel = $('#data-source');
   if (syncedLabel) syncedLabel.textContent = international ? 'UFL Internationals · official fixtures'
-    : season.syncedAt ? `Virtual Arena · synced ${new Date(season.syncedAt).toLocaleString()}` : 'Virtual Arena · awaiting first sync';
+    : config.season===3?'UFL · accepted worker results': season.syncedAt ? `Virtual Arena · synced ${new Date(season.syncedAt).toLocaleString()}` : 'Virtual Arena · awaiting first sync';
   if(ready){
     $('#subtitle').textContent=international
       ? 'Pick the result of each match on a night’s ballot. The ballot covers both rounds when scheduled and locks at the night’s first kickoff.'
       : config.archived?'Season 1 is closed and preserved here with its final results and leaderboard.':`Pick every ${config.division} match across both rounds. The full matchday ballot locks at the first kickoff; BYEs need no pick. Times use your display timezone, labelled beside each kickoff.`;
-    $('#live-badge').innerHTML=`<i></i> ${international?'INTERCONTINENTAL CUP':config.archived?'ARCHIVED':`${config.division} · SEASON 2`}`;
+    $('#live-badge').innerHTML=`<i></i> ${international?'INTERCONTINENTAL CUP':config.archived?'ARCHIVED':`${config.division} · SEASON ${config.season}`}`;
     $('#season-heading').textContent=international?'UFL Internationals · FC27':`${config.game} · UFL Season ${config.season}${config.archived?' · Archive':''}`;
     await Promise.all([loadBallot(state.simpleWeek),loadLeaderboard()]);
     if (renderId !== competitionRender) return;
@@ -432,7 +435,7 @@ async function renderCompetition(requestedWeek){
     $('#future-title').textContent=`UFL Season ${config.season} · ${config.division} Pick’ems`;
     $('#future-copy').textContent=config.unavailable
       ? `${config.division} was not contested in UFL Season ${config.season}, so there are no fixtures or Pick’ems to archive in this division.`
-      : `The ${config.division} competition is connected to Virtual Arena${registered?` with ${registered} registered team${registered===1?'':'s'}`:''}. Pick’ems will open automatically when the official schedule is published.`;
+      : config.season===3?'Ballots will appear when this division is active and its matchdays are scheduled.': `The ${config.division} competition is connected to Virtual Arena${registered?` with ${registered} registered team${registered===1?'':'s'}`:''}. Pick’ems will open automatically when the official schedule is published.`;
     $('#live-badge').innerHTML=`<i></i> ${config.unavailable?'ARCHIVED':`${config.division} · REGISTRATION`}`;
     $('#subtitle').textContent=config.unavailable?`Season ${config.season} ${config.division} was not contested.`:`UFL Season ${config.season} ${config.division} is ready for teams and fixtures.`;
   }
@@ -452,7 +455,7 @@ document.addEventListener('change',async event=>{
 });
 async function initialize(){
  const params=new URLSearchParams(location.search);
- const seasonNumber = params.get('season') === '1' ? 1 : 2;
+ const seasonNumber = params.get('season') === '3' ? 3 : params.get('season') === '1' ? 1 : 2;
  const division = params.get('division') === '10v10' ? '10v10' : '6v6';
  const requestedWeek=Number(params.get('matchday'));
  selectCompetition(params.get('competition') === internationalKey ? internationalKey : `s${seasonNumber}-${division}`, requestedWeek);
@@ -464,15 +467,15 @@ window.addEventListener('ufl-timezone-change',()=>{if(season.weeks?.length)rende
 let checkingCalendar = false;
 async function checkBallotCalendar(){
   const competition=state.competition, renderId=competitionRender;
-  if(checkingCalendar||document.hidden||!['s2-6v6','s2-10v10'].includes(competition)||!season.weeks?.length)return;
+  if(checkingCalendar||document.hidden||!['s2-6v6','s2-10v10','s3-6v6','s3-10v10'].includes(competition)||!season.weeks?.length)return;
   checkingCalendar=true;
   try{
     const response=await fetch('/api/league/approved?competition='+competition,{cache:'no-store',signal:AbortSignal.timeout(10000)});
     if(!response.ok)return;
     const updated=await response.json();
-    if(renderId!==competitionRender||competition!==state.competition||!(updated.calendarRevision>(season.calendarRevision||0)))return;
+    if(renderId!==competitionRender||competition!==state.competition||(competition.startsWith('s3-')?updated.revision===season.revision&&updated.leagueId===season.leagueId:!(updated.calendarRevision>(season.calendarRevision||0))))return;
     const week=state.simpleWeek;
-    seasonData[competition]=updated;useCompetition(competition,week);renderSimple();
+    seasonData[competition]=updated;if(competition.startsWith('s3-')){await renderCompetition(week);return;}useCompetition(competition,week);renderSimple();
   }catch{/* Keep the visible ballot until the next successful refresh. */}
   finally{checkingCalendar=false;}
 }
