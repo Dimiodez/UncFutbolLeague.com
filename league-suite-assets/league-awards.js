@@ -1,4 +1,4 @@
-import {AWARD_FORMATIONS,AWARD_POSITIONS,awardSlots,awardLeagueKey,defaultAwardBoard,validateAwardBoard,awardBoardKey,awardPeriod,rankAwardCandidates,assignAwardCandidate} from './league-awards-model.js?v=20261203-gameweeks';
+import {AWARD_FORMATIONS,AWARD_POSITIONS,awardSlots,awardLeagueKey,defaultAwardBoard,validateAwardBoard,awardBoardKey,awardPeriod,rankAwardCandidates,suggestAwardLineup,assignAwardCandidate} from './league-awards-model.js?v=20261203-awards3';
 import {updatePageSettings} from './league-page-model.js';
 import {downloadAwardImage} from './league-awards-export.js';
 import {awardComplete,publicationIdentity,validatePublication} from './league-awards-publication.js';
@@ -17,6 +17,19 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
  let board=validateAwardBoard(content.workbench||defaultAwardBoard(settings)),activeSlot=awardSlots(board.formation)[0].id,demo=false,selectedCandidate=null,dragId=null,dirty=false;
  host.innerHTML=`<div class="awards-intro"><h3>Team of the Week / Team of the Season</h3><p>Always an 11-player award team, including a goalkeeper. ${escape(settings.format)} match rules do not change this formation.</p><p>League: <strong>${escape(settings.league)}</strong> · Season: <strong>${escape(settings.season)}</strong></p></div><form class="awards-filters"><label>Award<select name="type"><option value="week">Team of the Week</option><option value="season">Team of the Season</option></select></label><label data-week-filter>Gameweek<select name="period" required></select></label><label>Formation<select name="formation">${Object.keys(AWARD_FORMATIONS).map(formation=>`<option>${formation}</option>`).join('')}</select></label><label>Minimum appearances<input type="number" name="minAppearances" min="1" max="100" required></label><button class="button button-primary">Apply filters / load selection</button><small>Team of the Week uses the fixtures assigned to that gameweek. Team of the Season uses every accepted game in this league season.</small></form><div class="awards-actions"><button type="button" data-save-award>Save selection on this device</button><button type="button" data-export-award>Download PNG</button><label class="workshop-checkbox"><input type="checkbox" data-sample-award>Preview with sample players</label></div><p role="status" aria-live="polite" data-award-status></p><div class="awards-layout"><section class="awards-pitch-panel"><h3 data-board-title></h3><p data-board-period></p><div class="awards-pitch" aria-label="11-player award formation"></div><p>Choose a slot, then drag an eligible player onto it. You can also use a player’s Select button and choose a slot — no dragging required. Selected players may be removed individually.</p></section><aside class="awards-sidebar"><section class="award-eligibility"><h3>Position eligibility</h3><label>Winning position<select data-active-slot></select></label><p>Choose which played positions qualify for this slot. Goalkeepers remain goalkeeper-only. Eligibility uses recorded positions, never guesses from broad “defender” or “midfielder” labels.</p><div class="eligibility-options"></div></section><section class="award-candidates"><h3>Highest-rated eligible players</h3><p data-candidate-context></p><label>Find a candidate<input type="search" data-candidate-search placeholder="Player name"></label><div class="award-candidate-list"></div></section></aside></div>`;
  const form=host.querySelector('form'),pitch=host.querySelector('.awards-pitch'),slotSelect=host.querySelector('[data-active-slot]'),status=host.querySelector('[data-award-status]'),list=host.querySelector('.award-candidate-list');
+ const suggest=document.createElement('button');
+ suggest.type='button';suggest.textContent='Suggest lineup by rating';
+ host.querySelector('.awards-actions').prepend(suggest);
+ suggest.onclick=()=>{
+  if(demo)return;
+  try{
+   const before=Object.keys(board.selections).length;
+   const next=suggestAwardLineup(board,records,{leagueKey:awardLeagueKey(settings),season:settings.season,timeZone:settings.timeZone,gameweekFixtures:fixtureIds(),excludeDisconnectRatings:settings.pageContent?.stats?.excludeDisconnectRatings??true},{includeKeeper:keeperMode.value==='player'});
+   const added=Object.keys(next.selections).length-before;
+   if(added){board=next;dirty=true;draw();}
+   report(added?'Filled '+added+' open places. Review the lineup before saving or publishing.':'No eligible players for the open places. Check recorded positions and minimum appearances.');
+  }catch(e){report(e.message);}
+ };
  const ratings=document.createElement('details');ratings.className='award-ratings-panel';ratings.open=true;
  ratings.innerHTML='<summary data-ratings-heading>Player ratings</summary><div class="award-ratings-scroll" tabindex="0" aria-label="Player ratings table"></div>';
  form.after(ratings);
@@ -41,7 +54,7 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
  const intro=host.querySelector('.awards-intro');
  intro.querySelector('h3').remove();
  intro.querySelector('p').remove();
- if(competition)intro.querySelector('p').textContent='UFL '+settings.format+' · Season 2';
+ if(competition)intro.querySelector('p').textContent='UFL '+settings.format+' · Season '+(competition.startsWith('s3-')?'3':'2');
  form.elements.type.options[0].textContent='TOTW';
  form.elements.type.options[1].textContent='TOTS';
  form.querySelector('button').textContent='Apply lineup settings';
@@ -63,15 +76,15 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
   publishButton.textContent=existing?'Replace published selection':publicView?'Publish to public awards':'Publish to Suite archive';
   host.querySelector('[data-replace-label]').hidden=!existing;
   host.querySelector('[data-publish-week]').hidden=board.type!=='week'||Boolean(board.gameweek)||publicView;
-  const params=publicView?new URLSearchParams({season:'2',division:settings.format,award:board.type==='season'?'tots':'totw',...(board.gameweek?{week:board.gameweek}:{})}):null;
+  const params=publicView?new URLSearchParams({season:competition.startsWith('s3-')?'3':'2',division:settings.format,award:board.type==='season'?'tots':'totw',...(board.gameweek?{week:board.gameweek}:{})}):null;
   const link=host.querySelector('.award-publish-panel a');
-  link.href=params?'/totw?'+params:'/league-suite/awards';
+  link.href=params?(board.type==='season'?'/tots?':'/totw?')+params:'/league-suite/awards';
   link.textContent=publicView?'View public awards':'View Suite award archive';
  }
  function keeperFields(){keeperMode.value=board.aiKeeper?'ai':board.selections['GK-1']?'player':'blank';aiName.value=board.aiKeeper?.name||'';host.querySelector('[data-ai-label]').hidden=!board.aiKeeper;}
  keeperMode.onchange=()=>{delete board.selections['GK-1'];board.aiKeeper=keeperMode.value==='ai'?{name:aiName.value}:null;host.querySelector('[data-ai-label]').hidden=keeperMode.value!=='ai';dirty=true;draw();};
  aiName.oninput=()=>{board.aiKeeper={name:aiName.value};dirty=true;draw();};publicAward.onchange=weekInput.oninput=()=>{host.querySelector('[data-replace-award]').checked=false;publishState();};
- Promise.all([fetch('/api/auth/session').then(r=>r.json()),fetch('/api/league-suite/awards').then(async r=>{const data=await r.json();if(!r.ok)throw Error(data.error);return data;})]).then(([session,archive])=>{canPublish=['owner','admin'].includes(session.user?.role);publications=archive.publications;archiveReady=true;host.querySelector('[data-publish-access]').innerHTML=canPublish?'Owner/admin publishing enabled. Choose where to publish this selection.':'Publishing requires a website owner/admin. <a href="/api/auth/discord">Sign in with Discord</a>.';publishState();}).catch(()=>{host.querySelector('[data-publish-access]').textContent='Publishing is unavailable right now. Local saves and image download still work.';});
+ Promise.all([fetch('/api/auth/session').then(r=>r.json()),fetch('/api/league-suite/awards').then(async r=>{const data=await r.json();if(!r.ok)throw Error(data.error);return data;})]).then(([session,archive])=>{canPublish=['owner','admin'].includes(session.user?.role);if(!Array.isArray(archive.publications))throw Error('Award archive unavailable');publications=archive.publications;archiveReady=true;host.querySelector('[data-publish-access]').innerHTML=canPublish?'Owner/admin publishing enabled. Choose where to publish this selection.':'Publishing requires a website owner/admin. <a href="/api/auth/discord">Sign in with Discord</a>.';publishState();}).catch(()=>{host.querySelector('[data-publish-access]').textContent='Publishing is unavailable right now. Local saves and image download still work.';});
  publishButton.onclick=async()=>{
   publishing=true;publishButton.disabled=true;
   try{
@@ -154,6 +167,7 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
   const week=activeWeek();
   host.querySelector('[data-board-title]').textContent=`${demo?'SAMPLE · ':''}${board.type==='week'?'Team of the Week':'Team of the Season'} · ${board.formation}`;
   host.querySelector('[data-board-period]').textContent=board.type==='week'?(week?`${settings.format} · ${awardGameweekLabel(week)}${week.rounds.length?' · Rounds '+week.rounds.join(' & '):''}`:`Saved date range · ${period.from} – ${period.to}`):`${settings.format} · Full season · ${settings.season}`;
+  suggest.disabled=demo||board.type==='week'&&!week;
   host.querySelector('[data-save-award]').disabled=demo;
   pitch.innerHTML=slots.map(slot=>{const player=board.selections[slot.id];return `<div class="award-slot ${activeSlot===slot.id?'is-active':''}" style="left:${slot.x}%;top:${slot.y}%;width:${slot.width}%" data-slot="${slot.id}"><button type="button" aria-label="${slot.id}${player?`, ${escape(player.name)}`:', empty'}" aria-pressed="${activeSlot===slot.id}">${player?image(player.portraitUrl,player.name,'award-player-face'):'<span class="slot-plus">+</span>'}<strong>${player?escape(player.name):slot.position}</strong>${player?`<span>${image(player.badgeUrl,player.teamName,'award-team-badge')}${player.averageRating.toFixed(2)}</span>`:`<small>${slot.id}</small>`}</button>${player?`<button type="button" class="remove-award-player" aria-label="Remove ${escape(player.name)} from ${slot.id}">×</button>`:''}</div>`;}).join('');
   pitch.querySelectorAll('[data-slot]').forEach(slot=>{
@@ -206,7 +220,7 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
   fetch('/api/league/approved?competition='+key,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(season=>{
    if(season?.leagueId!==settings.serverLeagueId)return;
    competition=key;host.querySelector('[data-public-award-label]').hidden=false;
-   publishPanel.querySelector('a').href='/totw?season=3&division='+settings.format;publishState();
+   publishState();
   }).catch(()=>{});
  }
  if(competition)fetch('/api/league/approved?competition='+competition,{cache:'no-store',signal:AbortSignal.timeout(10000)})

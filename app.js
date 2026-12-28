@@ -1311,7 +1311,8 @@ function render(refreshCalendar=true) {
   const hadClubTabFocus = document.activeElement?.matches?.('[aria-label="Club sections"] a');
   const canonicalPath = path === '/' ? '/' : path;
   document.querySelector('link[rel="canonical"]')?.setAttribute('href', `https://www.uncfutbolleague.com${canonicalPath}`);
-  if (params.get('season')==='3'&&['/standings','/stats','/totw','/tots','/schedules'].includes(path)){
+  if(path==='/totw'&&params.get('season')==='3'&&params.get('award')==='tots')path='/tots';
+  if (path==='/motm'||params.get('season')==='3'&&['/standings','/stats','/totw','/tots','/schedules'].includes(path)){
     const division=(params.get('division')||params.get('type'))==='10v10'?'10v10':'6v6';
     main.innerHTML=workerMatchdayPage(division,path);
     hydrateWorkerMatchday(main.querySelector('[data-worker-matchday]'),division,path,params);
@@ -1354,7 +1355,7 @@ function render(refreshCalendar=true) {
   else if(path==='/') main.innerHTML = homePage(); else main.innerHTML=pageHero('Page not found','This page is off the pitch.','The address may have changed. Use the navigation above or return to a hub.')+'<section class="section"><a class="button button-primary" href="/" data-link>Back to Home</a> <a class="button button-secondary" href="/league" data-link>League hub</a></section>';
   document.querySelectorAll('.nav-actions > a').forEach(a => a.classList.toggle('active', new URL(a.href).pathname === path));
   document.querySelectorAll('.nav-group-link').forEach(a => a.classList.toggle('active', path === new URL(a.href).pathname || path.startsWith(`${new URL(a.href).pathname}/`)));
-  const activeHub = path === '/utility' || path.startsWith('/wheel') || path === '/coaching' || path.startsWith('/coaching/') ? 'utility' : path === '/fun' || path === '/sound' || path === '/func' || path === '/pickems' || path.startsWith('/arcade') ? 'fun' : path === '/league' || path === '/season' || path.startsWith('/competitions/') || ['/teams','/clubs','/players','/stats','/standings'].includes(path) || path.startsWith('/clubs/') || path.startsWith('/players/') || path.startsWith('/schedules') || path === '/totw' || path === '/tots' ? 'league' : '';
+  const activeHub = path === '/utility' || path.startsWith('/wheel') || path === '/coaching' || path.startsWith('/coaching/') ? 'utility' : path === '/fun' || path === '/sound' || path === '/func' || path === '/pickems' || path.startsWith('/arcade') ? 'fun' : path === '/league' || path === '/season' || path.startsWith('/competitions/') || ['/teams','/clubs','/players','/stats','/standings'].includes(path) || path.startsWith('/clubs/') || path.startsWith('/players/') || path.startsWith('/schedules') || path === '/totw' || path === '/tots' || path === '/motm' ? 'league' : '';
   document.querySelectorAll('[data-nav-hub]').forEach(group => group.classList.toggle('active', group.dataset.navHub === activeHub));
   if (path === '/arcade' || (path.startsWith('/arcade/') && path !== '/arcade/submit')) {
     const returnTo = encodeURIComponent(path + window.location.search);
