@@ -79,3 +79,12 @@
 @media(max-width:650px){.home-hero .hero-inner{display:block;padding:1.4rem 0}.home-hero .button-row{margin-top:1rem}.home-hero .hero-copy{font-size:.95rem}.home-overview-heading{align-items:start;flex-wrap:wrap}.home-overview-tabs{flex-wrap:wrap;gap:.35rem}.home-overview-tabs button{flex:1 1 calc(30% - .35rem);padding:.65rem .4rem;font-size:.95rem}.home-spotlight-card{grid-template-columns:1fr}.home-spotlight-art{min-height:160px}.home-spotlight-info{padding:1.2rem}.home-overview.section{padding-top:1.5rem}.home-overview-table th,.home-overview-table td{padding-top:.75rem;padding-bottom:.75rem}}
 @media(prefers-reduced-motion:reduce){.home-overview *{scroll-behavior:auto!important}}
 @media(max-width:1050px){.home-overview-tabs{position:sticky;top:82px;z-index:20;background:var(--paper);padding-top:.5rem}.home-overview-heading>.page-context{flex-basis:100%;justify-content:flex-start}}
+
+[data-season-archive] > nav { margin-block-end:1rem }
+[data-season-archive] .directory-extras { margin-block:2rem }
+[data-season-archive] select { min-height:44px; max-width:100%; margin:.25rem .5rem 1rem }
+[data-season-archive] table { width:100%; border-collapse:collapse }
+[data-season-archive] th,[data-season-archive] td { padding:.6rem .75rem; text-align:start; border-bottom:1px solid var(--line); white-space:nowrap }
+.archive-match { border-bottom:1px solid var(--line); padding:.5rem 0; min-width:0 }
+.archive-match summary { padding:.65rem .25rem; cursor:pointer }
+.archive-match h4 { margin:1rem 0 .4rem }
