@@ -119,6 +119,7 @@ function leagueOfficialSource(context,kind) {
 function leagueFeedNote(context,kind) {
   if(!context.selected.divisions[context.division])return '<p class="sync-note">This division was not contested in the selected season.</p>';
   const live=context.selected.current&&!context.season?.ownerOverridesAffectStandings?leagueLiveFeeds.get(`${context.division}:${kind}`):null, stamp=live?.syncedAt||context.season?.syncedAt;
+  if(window.UFL_SEASON_BRIEFS&&context.selected.id==='2')return '<p class="sync-note"><a href="/archives?division='+context.division+'" data-link>Final Season 2 archive →</a></p>';
   return `<p class="sync-note">${context.archive?'Archived official results':live?'Official VA feed · refreshes every 5 minutes':'Official VA feed · showing the last saved update'}${stamp?` · ${escapeHtml(new Date(stamp).toLocaleString())}`:''}. Updates follow results recorded on Virtual Arena.</p><a class="button button-secondary" href="${leagueOfficialSource(context,kind)}" target="_blank" rel="noopener noreferrer">Open official ${kind} ↗</a>`;
 }
 function leagueViewContext(params) {
@@ -372,6 +373,7 @@ async function refreshPublicScheduleSnapshot(path, overviewDivision) {
 }
 async function refreshLeagueFeed() {
   clearTimeout(leagueLiveRefreshTimer);
+  if(window.UFL_SEASON_BRIEFS)return;
   const path=window.location.pathname;
   const overviewDivision = /^\/competitions\/(6v6|10v10)$/.exec(path)?.[1];
   if(path==='/schedules'||overviewDivision)return refreshPublicScheduleSnapshot(path,overviewDivision);
