@@ -61,6 +61,21 @@ export function rankAwardCandidates(records,{leagueKey,season,timeZone,board,slo
  }
  return [...rows.values()].filter(player=>player.appearances>=board.minAppearances&&player.ratingCount&&(!slot||qualifies(player.positions,allowed,slot,board.manualPlacement===true))).map(player=>({...player,averageRating:player.ratingTotal/player.ratingCount})).sort((a,b)=>b.averageRating-a.averageRating||b.appearances-a.appearances||a.name.localeCompare(b.name));
 }
+export function suggestAwardLineup(board,records,scope,{includeKeeper=false}={}){
+ const next=validateAwardBoard(board);
+ const rankedBoard={...next,manualPlacement:false};
+ const used=new Set(Object.values(next.selections).map(p=>p.id));
+ const openings=awardSlots(board.formation)
+  .filter(s=>!next.selections[s.id]&&(s.position!=='GK'||includeKeeper&&!board.aiKeeper))
+  .map(slot=>({slot,candidates:rankAwardCandidates(records,{...scope,board:rankedBoard,slotId:slot.id}).filter(p=>!used.has(p.id))}))
+  .sort((a,b)=>a.candidates.length-b.candidates.length);
+ for(const {slot,candidates} of openings){
+  const player=candidates.find(p=>!used.has(p.id));
+  if(player){next.selections[slot.id]=player;used.add(player.id);}
+ }
+ return validateAwardBoard(next);
+}
+
 export function assignAwardCandidate(board,slotId,player){
  if(Object.entries(board.selections).some(([id,selected])=>id!==slotId&&selected.id===player.id))throw Error('That player is already selected. Remove them from their current slot first.');
  return validateAwardBoard({...board,selections:{...board.selections,[slotId]:player}});

@@ -10,6 +10,19 @@ export function clubPlayers(game,clubId){
  return Object.entries(players).filter(([,p])=>p&&String(p.clubId)===String(clubId));
 }
 export function detailedStats(player){const aliases={passes:'passattempts',passesCompleted:'passesmade',tackles:'tackleattempts',tacklesWon:'tacklesmade',redCards:'redcards',yellowCards:'yellowcards',manOfTheMatch:'mom'};return Object.fromEntries(DETAIL_FIELDS.map(key=>[key,numeric(player[key]??player[aliases[key]])]));}
+// Use the EA flag from the selected match. On corrected matches the original
+// feed identifies the winner; the accepted appearance supplies the display name.
+export function matchAwardWinner(result){
+ if(!result?.matchId||String(result.matchId).startsWith('manual:')||result.provenance?.kind?.startsWith('va-')||result.forfeitAward||result.correction?.statsReview||result.correction?.localOnly||result.finish==='pending')return null;
+ const players=result.appearances||[];
+ const source=result.eaOriginal?.appearances??players;
+ const winners=source.filter(p=>Number(p.details?.manOfTheMatch)===1);
+ if(winners.length!==1)return null;
+ const winner=winners[0];
+ if(!winner.playerId||!winner.teamId)return null;
+ return players.find(p=>p.playerId===winner.playerId&&p.teamId===winner.teamId)||null;
+}
+
 export function playerTotals(records,{excludeDisconnectRatings=true}={}){
  const rows=new Map(),fields=['goals','assists',...DETAIL_FIELDS];
  for(const p of records){const key=JSON.stringify([p.teamId,p.playerId]);if(!rows.has(key))rows.set(key,{...p,apps:0,totals:Object.fromEntries(fields.map(k=>[k,0])),known:Object.fromEntries(fields.map(k=>[k,true])),ratingSum:0,ratingCount:0});const r=rows.get(key);r.apps++;

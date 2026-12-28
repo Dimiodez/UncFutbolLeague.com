@@ -1,7 +1,7 @@
 import {statsLocked} from './competition-rules.js';
 import {matchClockLabel,matchUsesOvertime} from './league-results.js?v=20261209-clock';
 import {installLeagueNightPicker} from './league-night-picker.js?v=20261204-ea-history';
-import {DETAIL_FIELDS,PLAYER_POSITIONS,numeric} from './league-player-stats.js';
+import {DETAIL_FIELDS,PLAYER_POSITIONS,numeric,matchAwardWinner} from './league-player-stats.js';
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 
 const managementViews=new Map();
@@ -37,6 +37,8 @@ export function renderMatchManagement(host,draft,onCorrect,onReport){
  const acceptedByFixture=new Map((draft.acceptedResults||[]).map(result=>[result.fixtureId,result]));
  const pendingByFixture=new Map((draft.pendingResults||[]).map(result=>[result.fixtureId,result]));
  for(const fixture of draft.fixtures){const accepted=acceptedByFixture.get(fixture.id),pending=!accepted&&pendingByFixture.get(fixture.id);const result=accepted||pending?.candidates[0];const card=document.createElement('details');card.className='match-centre-card';card.dataset.search=`${fixture.home.name} ${fixture.away.name}`.toLowerCase();card.dataset.matchStatus=statuses.get(fixture.id).status;card.dataset.matchFixture=fixture.id;cards.set(fixture.id,card);card.innerHTML=`<summary>${esc(fixture.home.name)} <strong>${result?`${result.homeScore} – ${result.awayScore}`:'Pending'}</strong> ${esc(fixture.away.name)} <small>Round ${fixture.round||fixture.week} · ${pending?'Needs review · not counted':result?.correction?'Manually corrected':result?'EA imported':'Awaiting result'}</small></summary><div data-match-content></div>`;
+  const winner=matchAwardWinner(accepted);
+  if(winner){const award=document.createElement('small');award.textContent='★ '+winner.name+' · Man of the Match';card.querySelector('summary').append(award);}
   const group=containers.get(statuses.get(fixture.id).date);
   group.querySelector('[data-day-matches]').append(card);
   const open=()=>{if(!card.open)return;if(!card.dataset.editorMounted){card.dataset.editorMounted='true';mountEditor(card,fixture,accepted,pending);}};

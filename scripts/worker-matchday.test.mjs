@@ -34,7 +34,7 @@ test('both domestic series publish only active Season 3 fixtures, accepted score
   const settings={league:'League '+division,season:'Third season',format:division,timeZone:'America/New_York',weekday:4,time:'21:00',startDate:'2098-01-09',spacingMinutes:30,collectionEnabled:true,competitionRules:{pointsSystem:division==='6v6'?'overtime':'standard'},teams:['One','Two','Three','Four'].map((name,i)=>({id:'team-'+(i+1),name,eaClubId:String(123+i)}))};
   const draft=buildLeagueSchedule(settings),[a,b,c]=draft.fixtures;
   const board={...defaultAwardBoard(settings),manualPlacement:true,gameweek:1};
-  const players=awardSlots(board.formation).filter(s=>s.position!=='GK').map((s,i)=>({slot:s.id,name:'Player '+i,playerId:'p'+i,teamId:a.home.id,teamName:a.home.name,position:'MID',rating:8.5,goals:i===0?1:0,assists:null}));
+  const players=awardSlots(board.formation).filter(s=>s.position!=='GK').map((s,i)=>({slot:s.id,name:'Player '+i,playerId:'p'+i,teamId:a.home.id,teamName:a.home.name,position:'MID',rating:8.5,goals:i===0?1:0,assists:null,details:{manOfTheMatch:i===1?1:0}}));
   const result={fixtureId:a.id,homeScore:1,awayScore:0,matchId:'ea-1',finish:'extraTime',timestamp:a.startsAt,appearances:players};
   const saved={settings,acceptedResults:[result,{...result,fixtureId:b.id,matchId:'ea-2',homeScore:0,awayScore:0,finish:'regular',correction:{statsReview:true}}],pendingResults:[{fixtureId:c.id,homeScore:3,awayScore:0}]};
   sql.prepare('INSERT INTO suite_planning_leagues VALUES(?,?,?,?,?)').run(id,'season-3',JSON.stringify({settings,scheduleGenerated:false}),1,'2026-12-10');
@@ -44,6 +44,7 @@ test('both domestic series publish only active Season 3 fixtures, accepted score
   const snap=await workerSeason(env,key);
   assert.equal(snap.standings.find(r=>r[0]===a.home.id)[8],division==='6v6'?2:3);
   assert.deepEqual(snap.weeks[0].matches.slice(0,3).map(m=>m.slice(3,5)),[[1,0],[0,0],[null,null]]);
+  assert.deepEqual(snap.matchAwards,{[snap.weeks[0].matches[0][0]]:{name:'Player 1',teamId:a.home.id,rating:8.5}});
   assert.equal(snap.players.length,10);assert.equal(snap.players[0].rating,8.5);assert.equal(snap.players[0].apps,1);assert.equal(snap.players[0].assists,null);
   assert.doesNotMatch(JSON.stringify(snap),/eaClubId|pendingResults|playerId|statsReview/);
   const sync=()=>syncPickemMatchesFromAsset(new Request('https://ufl.test'),env,key);

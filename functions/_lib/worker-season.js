@@ -1,6 +1,6 @@
 import {buildLeagueSchedule} from '../../league-suite-runtime/league-engine.js';
 import {leagueStandings,acceptedAppearances} from '../../league-suite-runtime/league-results.js';
-import {playerTotals} from '../../league-suite-runtime/league-player-stats.js';
+import {playerTotals,matchAwardWinner} from '../../league-suite-runtime/league-player-stats.js';
 
 export const workerSeries={'s3-6v6':'6v6','s3-10v10':'10v10'};
 
@@ -37,14 +37,16 @@ export async function workerSeason(env,key){
  const players=playerTotals(acceptedAppearances(draft).filter(p=>!p.statsUnderReview),settings.pageContent?.stats).map(p=>({name:p.name,teamId:p.teamId,apps:p.apps,goals:p.known.goals?p.totals.goals:null,assists:p.known.assists?p.totals.assists:null,rating:p.averageRating}));
  const ids=await Promise.all(fixtures.map(f=>ballotId(row.id,f)));
  if(new Set(ids).size!==ids.length)throw Error('Conflicting fixture identities.');
- const byWeek=new Map();
+ const byWeek=new Map(),matchAwards={};
  fixtures.forEach((f,i)=>{
   const week=byWeek.get(f.week)||{week:f.week,matches:[],scheduledAt:null,datePending:false};
   const kickoff=f.datePending?null:Math.floor(f.startsAt/1000),result=results.get(f.id);
   if(kickoff)week.scheduledAt=Math.min(week.scheduledAt??Infinity,kickoff);
   else week.datePending=true;
   week.matches.push([ids[i],f.home.id,f.away.id,result?.homeScore??null,result?.awayScore??null,kickoff,f.round]);
+  const winner=matchAwardWinner(result);
+  if(winner)matchAwards[ids[i]]={name:winner.name,teamId:winner.teamId,rating:winner.rating??null};
   byWeek.set(f.week,week);
  });
- return {...base,status:'published',leagueId:row.id,revision:row.revision,syncedAt:row.updated_at,timeZone:settings.timeZone,teams,players,standings,weeks:[...byWeek.values()].sort((a,b)=>a.week-b.week)};
+ return {...base,status:'published',leagueId:row.id,revision:row.revision,syncedAt:row.updated_at,timeZone:settings.timeZone,teams,players,standings,matchAwards,weeks:[...byWeek.values()].sort((a,b)=>a.week-b.week)};
 }

@@ -26,3 +26,16 @@
  .award-week-picker select{min-height:44px;padding:.5rem;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:6px}
  .award-pitch-live{min-height:360px}
 }
+
+.match-award-controls{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:1rem 0}
+.match-award-controls .tabs,.match-award-controls .award-season-picker{margin:0}
+[data-award-body]>p{margin:0;padding:1.25rem;color:var(--muted)}
+.match-award-list{list-style:none;padding:0;margin:0}
+.match-award-list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.25rem;padding:1rem 1.5rem}
+.match-award-list li+li{border-top:1px solid var(--line)}
+.match-award-list li>div{display:grid;align-content:center;gap:.3rem;overflow-wrap:anywhere}
+.match-award-list small,.motm-unconfirmed{font-size:.85rem;color:var(--muted)}
+.motm-star{color:#966300}
+html[data-theme="dark"] .motm-star{color:#ffd667}
+@media(max-width:600px){.match-award-list li{grid-template-columns:1fr;gap:.75rem;padding:1rem}.match-award-controls .award-season-picker{min-width:9rem}}
+@media(max-width:600px){.competition-context-tabs[aria-label="Season 3 matchday"]{flex-wrap:wrap;margin-inline:0}}
