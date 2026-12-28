@@ -1,4 +1,5 @@
 import {registerLeagueTeam,registrationAllowed} from './league-engine.js';
+import {registrationSources,registrationSource} from './league-season-rollover.js?v=team-only1';
 import {escape} from './league-workspace-status.js';
 
 const seasonName=s=>s.season.trim().replace(/\s*·\s*EA Test$/i,'').trim();
@@ -55,19 +56,16 @@ export function renderTeamImport(host,target,drafts,shared,onSave){
   if(!panel.open){area.replaceChildren();return;}
   if(!registrationAllowed(target)){area.textContent='Open registration for this league before importing teams.';return;}
   const sources=earlierLeagues(target,drafts,shared);
-  if(!sources.length){
-   area.textContent='No earlier '+target.settings.format+' teams available. Check that the new league has a different season name and a later start date. Shared leagues load automatically. Open a saved draft to use another local season.';
-   return;
-  }
+  const boards=new Map();
   const form=document.createElement('form');
   // Selection is temporary. Keep the workspace save indicator for actual edits.
   form.addEventListener('input',event=>event.stopPropagation());
-  form.innerHTML=`<label>Previous league<select name="source">${sources.map((s,i)=>`<option value="${i}">${escape(seasonName(s))} · ${escape(s.trialSchedule?'UFL '+s.format:s.league)} (${s.teams.length})</option>`).join('')}</select></label>
+  form.innerHTML=`<label>Previous league<select name="source">${sources.map((s,i)=>`<option value="${i}">${escape(seasonName(s))} · ${escape(s.trialSchedule?'UFL '+s.format:s.league)} (${s.teams.length})</option>`).join('')}</select></label><button data-boards type="button">Find previous registration boards</button>
    <p>Copy team names and EA club IDs into <strong>${escape(target.settings.league)} · ${escape(target.settings.season)}</strong>. Check the IDs before scheduling. Managers, players and results stay in the original season.</p>
    <label class="import-choice"><input type="checkbox" data-all> Select all available teams</label>
    <div class="import-options"></div><p role="status"></p><button type="submit" class="button button-primary" disabled>Import selected teams</button>`;
   area.replaceChildren(form);
-  const select=form.elements.source,all=form.querySelector('[data-all]'),list=form.querySelector('.import-options'),status=form.querySelector('[role=status]'),submit=form.querySelector('button');
+  const select=form.elements.source,all=form.querySelector('[data-all]'),list=form.querySelector('.import-options'),status=form.querySelector('[role=status]'),submit=form.querySelector('[type=submit]');
   const source=()=>sources[Number(select.value)];
   const choices=()=>[...list.querySelectorAll('input:enabled')];
   const selected=()=>choices().filter(box=>box.checked).map(box=>box.value);
@@ -80,10 +78,31 @@ export function renderTeamImport(host,target,drafts,shared,onSave){
    if(count)form.dataset.unsaved='true';else delete form.dataset.unsaved;
   };
   const show=()=>{
+   if(!source()){list.replaceChildren();update();status.textContent='Choose an earlier league or find a registration board.';return;}
    list.innerHTML=importOptions(target,source()).map(t=>`<label class="import-choice"><input type="checkbox" value="${escape(t.id)}" ${t.duplicate?'disabled':''}><span>${escape(t.name)}<small>${t.duplicate?'Already in this league':t.eaClubId?'EA '+escape(t.eaClubId):'EA club ID needed'}</small></span></label>`).join('');
    update();
   };
-  select.onchange=show;list.onchange=update;
+  select.onchange=async()=>{
+   const value=select.value,board=boards.get(value);
+   if(!board||sources[value]){show();return;}
+   show();status.textContent='Loading approved teams…';
+   try{sources[value]=await registrationSource(board);if(select.value===value)show();}
+   catch(error){if(select.value===value)status.textContent=error.message;}
+  };
+  const lookup=form.querySelector('[data-boards]');
+  lookup.onclick=async()=>{
+   lookup.disabled=true;
+   try{
+    const previous=await registrationSources(target.settings);
+    for(const b of previous){
+     const value=String(sources.length);sources.push(null);boards.set(value,b);
+     select.add(new Option(b.settings.season+' · '+b.settings.league+' (registrations)',value));
+    }
+    if(previous.length){select.value=[...boards.keys()][0];await select.onchange();}
+    else status.textContent='No earlier registration boards for this season and format.';
+   }catch(error){status.textContent=error.message;lookup.disabled=false;}
+  };
+  list.onchange=update;
   all.onchange=()=>{for(const box of choices())box.checked=all.checked;update();};
   form.onsubmit=event=>{
    event.preventDefault();

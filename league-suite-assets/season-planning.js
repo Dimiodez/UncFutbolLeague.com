@@ -32,6 +32,9 @@ export async function savePlan(draft,season){
  if(!season)throw Error('Create a shared season first.');
  if(draft.acceptedResults?.length||draft.pendingResults?.length)throw Error('Use the results workspace for a league with match records.');
  const id=draft.settings.workspaceId;
+ for(const team of draft.settings.teams){
+  if(!team.remoteTeamId&&!team.seasonTeamKey)team.seasonTeamKey=crypto.randomUUID();
+ }
  const payload=draftPlan(draft);
  const result=await planningRequest({action:'league',id,revision:draft.settings.sharedPlanRevision||0,seasonId:season.id,draft:payload});
  records.set(id,{...result,season_id:season.id,draft:payload});
