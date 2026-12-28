@@ -1,12 +1,19 @@
-import {ensureTeamAccess} from './team-access.js';
+import {ensureTeamAccess,optionalRows} from './team-access.js';
 
 export async function seasonRosterCountError(db,leagueId,settings,registrationOpen){
  const rule=settings.competitionRules?.roster;
  if(!db||!rule)return '';
  const teams=settings.teams.filter(team=>team.seasonTeamKey||team.remoteTeamId);
+ const registration=settings.inviteBoardId?'board:'+settings.inviteBoardId:leagueId;
+ const accepted=await optionalRows(db,"SELECT a.team_id,t.name FROM member_team_applications a JOIN member_teams t ON t.id=a.team_id WHERE a.league_id=? AND a.status='approved'",[registration]);
+ if(!registrationOpen){
+  const missing=accepted.find(a=>!teams.some(team=>team.remoteTeamId===a.team_id));
+  if(missing)return 'Add the approved team '+missing.name+' to the shared schedule before closing registration.';
+ }
  if(!teams.length)return '';
  await ensureTeamAccess(db);
- const keys=teams.map(team=>team.seasonTeamKey?'season:'+leagueId+':'+team.seasonTeamKey:'member:'+team.remoteTeamId);
+ const memberIds=new Set((await optionalRows(db,'SELECT team_id FROM member_team_hubs WHERE team_id IN (SELECT value FROM json_each(?))',[JSON.stringify(teams.map(t=>t.remoteTeamId).filter(Boolean))])).map(r=>r.team_id));
+ const keys=teams.map(t=>!t.seasonTeamKey&&memberIds.has(t.remoteTeamId)?'member:'+t.remoteTeamId:'season:'+leagueId+':'+(t.seasonTeamKey||t.remoteTeamId));
  const rows=(await db.prepare("SELECT team_id,COUNT(*) AS n FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE team_id IN (SELECT value FROM json_each(?)) AND active=1 AND m.role='player' AND u.status='active' GROUP BY team_id").bind(JSON.stringify(keys)).all()).results;
  const counts=new Map(rows.map(row=>[row.team_id,row.n]));
  for(const [i,key] of keys.entries()){

@@ -1,6 +1,7 @@
 import {getSession,json,sameOrigin,randomToken,sha256} from '../_lib/auth.js';
-import {ensureTeamAccess,accessTeams,roleFor,userAssignments,managerGuard,teamsConflict,explicitRole,playerCompetitions,optionalRows} from '../_lib/team-access.js';
+import {ensureTeamAccess,accessTeams,roleFor,userAssignments,managerGuard,teamsConflict,explicitRole,optionalRows} from '../_lib/team-access.js';
 import {consumeRateLimit} from '../_lib/rate-limit.js';
+import {enrollPlayer} from '../_lib/enroll-player.js';
 const safeTeam=t=>({id:t.id,name:t.name,division:t.division,season:t.season});
 import {rosterMoveError,seasonPlayerCount,releaseFloor} from '../_lib/season-roster-policy.js';
 export async function onRequest({request,env}){
@@ -23,7 +24,7 @@ export async function onRequest({request,env}){
    const blocked=rosterMoveError(team,'signing');if(blocked)return json({error:blocked},409);
    const assignments=await userAssignments(env,actor.discord_id,teams);
    if(assignments.some(a=>a.role==='player'&&teamsConflict(teams.find(t=>t.id===a.teamId),team)))return json({error:'You already play for another team in this competition. Ask league staff to arrange a transfer.'},409);
-   const issuer=managerGuard(team),write=randomToken(18),now=Date.now(),max=team.maxPlayers||10000;
+   const issuer=managerGuard(team),now=Date.now(),max=team.maxPlayers||10000;
    // Existing official roster members count toward capacity. Account links prevent
    // counting the same person twice; names are never used to merge identities.
    let capacity="(SELECT COUNT(*) FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id=? AND m.active=1 AND u.status='active')",capacityArgs=[team.id];
@@ -34,13 +35,8 @@ export async function onRequest({request,env}){
    }
    const guard=`EXISTS(SELECT 1 FROM team_access_invites WHERE id=? AND token_hash=? AND revoked=0 AND expires_at>?) AND ${issuer.sql} AND EXISTS(SELECT 1 FROM users WHERE discord_id=? AND status='active')`;
    const args=[invite.id,await sha256(token),now,...issuer.args(invite.created_by),invite.created_by];
-   const changed=await env.DB.batch([
-    env.DB.prepare(`INSERT INTO team_access_memberships(team_id,user_id,role,active,player_scope,assigned_by) SELECT ?,?,'player',1,?,? WHERE ${guard} AND ${capacity}<? ON CONFLICT(team_id,user_id) DO NOTHING`).bind(team.id,actor.discord_id,team.scope,invite.created_by,...args,...capacityArgs,max),
-    env.DB.prepare(`INSERT INTO team_access_versions(user_id,revision,last_write) SELECT ?,1,? WHERE changes()>0 ON CONFLICT(user_id) DO UPDATE SET revision=revision+1,last_write=excluded.last_write`).bind(actor.discord_id,write),
-    ...playerCompetitions(team).map(competition=>env.DB.prepare('INSERT INTO team_access_player_entries(user_id,competition_id,team_id) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM team_access_versions WHERE user_id=? AND last_write=?)').bind(actor.discord_id,competition,team.id,actor.discord_id,write)),
-    env.DB.prepare("INSERT INTO team_access_audit(id,team_id,user_id,actor,action,details) SELECT ?,?,?,?,'join-team-link',? WHERE EXISTS(SELECT 1 FROM team_access_versions WHERE user_id=? AND last_write=?)").bind(randomToken(18),team.id,actor.discord_id,actor.discord_id,JSON.stringify({inviteId:invite.id,role:'player'}),actor.discord_id,write)
-   ]);
-   if(!changed[0].meta.changes)return json({error:'The team is full or this link changed. Ask a manager to check registration.'},409);
+   const changed=await enrollPlayer(env.DB,{team,userId:actor.discord_id,assignedBy:invite.created_by,actorId:actor.discord_id,action:'join-team-link',details:{inviteId:invite.id,role:'player'},guard,args,capacity,capacityArgs,max});
+   if(!changed)return json({error:'The team is full or this link changed. Ask a manager to check registration.'},409);
    return json({joined:true,team:safeTeam(team),hubUrl:'/team-hub?team='+encodeURIComponent(team.id)});
   }
   if(!actor)return json({error:'Sign in to manage team signup links.'},401);

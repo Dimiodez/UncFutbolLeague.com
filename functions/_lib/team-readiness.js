@@ -2,7 +2,7 @@ import {json} from './auth.js';
 import {APPROVED_COMPETITIONS} from './approved-results.js';
 import {INTL_ID} from './internationals.js';
 import {ROSTER_CLUBS} from './roster-clubs.js';
-import {domesticAccessTeams,optionalRows} from './team-access.js';
+import {domesticAccessTeams,optionalRows,accessTeams} from './team-access.js';
 
 const placeholders=count=>Array(count).fill('?').join(',');
 
@@ -42,7 +42,8 @@ export async function teamReadinessApi(request,env){
   return {id:'member:'+row.team_id,remoteId:row.team_id,name:row.name,eaClubId:row.ea_club_id,verified:!!row.ea_verified_at,registration:row.status,
    leagueId:pending[0]?.league_id||row.league_id,pending:pending.length,managerId:row.manager_id,managerName:row.manager_name};
  });
- const teams=[...official,...members],now=Date.now();
+ const seasonTeams=league&&!scope?(await accessTeams(env)).filter(team=>team.kind==='season'&&team.scope==='season:'+league):[];
+ const teams=[...official,...members,...seasonTeams.map(team=>({id:team.id,seasonTeamKey:team.key,name:team.name,remoteId:team.remoteTeamId,registration:'approved'}))],now=Date.now();
  for(let offset=0;offset<teams.length;offset+=80){
   const batch=teams.slice(offset,offset+80),ids=batch.map(t=>t.id);
   const [memberships,invites]=await Promise.all([
@@ -64,8 +65,11 @@ export async function teamReadinessApi(request,env){
    delete team.managerName;
   }
  }
- for(const team of preview)teams.push({remoteId:team.id,name:team.name,eaClubId:team.ea_id,managers:[team.manager_name].filter(Boolean),
+ for(const team of preview){
+  const shared=teams.find(t=>t.remoteId===team.id);if(shared){shared.preview=true;shared.pending=team.pending;continue;}
+  teams.push({remoteId:team.id,name:team.name,eaClubId:team.ea_id,managers:[team.manager_name].filter(Boolean),
   roster:team.roster_count,pending:team.pending+(team.status==='pending'?1:0),registration:team.status,preview:true,
   invite:team.status!=='approved'?'approval':team.expires<=now?'expired':'inbox'});
+ }
  return json({teams});
 }

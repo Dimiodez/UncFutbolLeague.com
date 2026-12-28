@@ -10,7 +10,7 @@ import {bindTeamRuleControls,readTeamRuleControls} from './team-rule-controls.js
 import {bindMatchnightControls} from './league-matchnight-controls.js';
 import {renderAdministration} from './league-administration.js?v=shared-seasons1';
 import {competitionEditor,installCompetitionFields,readCompetitionRules} from './competition-rule-editor.js';
-import {renderLeaguePage} from './league-page.js?v=season-team-access1';
+import {renderLeaguePage} from './league-page.js?v=registration2';
 import {linkDraftTeamClub} from './league-team-linking.js';
 import {eaClubRequest,mountTeamClubSearch} from './league-team-search.js?v=20261112-link1';
 import {renderTeamImport} from './league-team-import.js?v=season-team-access1';

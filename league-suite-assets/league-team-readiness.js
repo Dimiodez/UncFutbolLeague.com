@@ -4,13 +4,14 @@ const inviteLabel={active:'Active link',expired:'Expired',none:'No active link',
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
 export function matchTeamReadiness(teams,local){
+ if(local.seasonTeamKey){const match=only(teams.filter(row=>row.seasonTeamKey===local.seasonTeamKey));if(match)return match;}
  if(local.remoteTeamId)return only(teams.filter(row=>row.remoteId===local.remoteTeamId));
  return (local.eaClubId&&only(teams.filter(row=>row.eaClubId===local.eaClubId)))||
   only(teams.filter(row=>!row.remoteId&&normalize(row.name)===normalize(local.name)));
 }
 
 export function renderTeamReadiness(host,draft){
- const settings=draft.settings,league=settings.serverLeagueId||settings.trialSchedule,board=settings.inviteBoardId;
+ const settings=draft.settings,league=settings.serverLeagueId||settings.trialSchedule||(settings.sharedPlanRevision&&settings.workspaceId),board=settings.inviteBoardId;
  const section=document.createElement('section');
  section.className='card team-readiness';
  section.id='team-readiness';

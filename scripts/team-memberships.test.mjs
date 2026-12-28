@@ -196,3 +196,56 @@ test('season signup, move windows, roster floors and series rollover use the sav
   assert.equal((await series('series-clear',2)).status,200);assert.deepEqual((await read()).seasons,[]);assert.deepEqual(await directory(),['10v10']);
  }finally{s.sql.close();}
 });
+
+
+test('team applications and older approved signup requests feed the same shared season roster',async()=>{
+ const s=await setup();
+ try{
+  const {previewRegistrationApi,ensureRegistrationSchema}=await import('../league-suite-runtime/functions/_lib/preview-registration.js');
+  const {onRequestGet:directory}=await import('../functions/api/league/active-seasons.js');
+  s.env.LEAGUE_SUITE_DB=s.DB;
+  s.sql.exec(fs.readFileSync('migrations/202612_shared_season_planning.sql','utf8'));
+  s.sql.exec('CREATE TABLE preview_league_results(id TEXT PRIMARY KEY,draft_json TEXT,revision INTEGER)');
+  await ensureRegistrationSchema(s.DB);
+  const board='b'.repeat(24),token='m'.repeat(43),playerToken='p'.repeat(43),key='old-team',leagueId='six',settings={league:'New sixes',season:'UFL Season 3',format:'6v6',size:6,maxTeamSize:8,competitionRules:{roster:{min:1,max:8,signing:'window',managerRelease:'always',selfRelease:'always'}},teams:[{id:'team-1',remoteTeamId:key,name:'Rovers'}],inviteBoardId:board,weekday:4,time:'21:00',spacingMinutes:30,timeZone:'America/New_York',startDate:'2027-01-07'};
+  const draft=createLeagueDraft(settings);
+  const scoped={DB:s.DB,PUBLIC_DB:s.DB,SUITE_ACTOR:{role:'admin',discord_id:'admin'}};
+  const post=body=>new Request(origin,{method:'POST',headers:{origin},body:JSON.stringify(body)});
+  const save=body=>seasonPlanningApi(post(body),scoped);
+  s.sql.prepare('INSERT INTO preview_registration_boards VALUES(?,?,?,?,?,?)').run(board,'admin',JSON.stringify(settings),1,Date.now()+86400000,await sha256(token));
+  s.sql.prepare("INSERT INTO preview_team_requests(id,board_id,manager_id,manager_name,name,name_key,ea_id,status,player_hash) VALUES(?,?,?,?,?,?,?,'approved',?)").run(key,board,'manager','Manager','Rovers','rovers','123',await sha256(playerToken));
+  assert.equal((await save({action:'league',id:leagueId,revision:0,seasonId:'season-3',draft})).status,200);
+  assert.equal((await save({action:'series-activate',id:leagueId,revision:0})).status,200);
+  const active=async()=> (await (await directory({env:s.env,request:new Request(origin+'/?series=6v6')})).json()).seasons[0];
+  assert.equal((await active()).registration,false);
+  const register=body=>teamRegistrationApi(new Request(origin,{method:'POST',headers:{origin,cookie:'__Host-ufl_session=admin'},body:JSON.stringify({accountId:'admin',...body})}),s.env);
+  assert.equal((await register({action:'league',open:true,leagueId:'board:'+board})).status,200);
+  assert.equal((await active()).registration,true);
+  const legacy=body=>previewRegistrationApi(post(body),scoped);
+  const oldLink=await (await previewRegistrationApi(new Request(origin+'/?token='+token),scoped)).json();
+  assert.equal(oldLink.applyUrl,(await active()).applyUrl);
+  assert.equal((await legacy({action:'team',token})).status,409);
+  const {onRequest:oldRegistration}=await import('../functions/api/league/registration-link.js');
+  const resolveLink=async(token,action,user)=>oldRegistration({request:new Request(origin,{method:'POST',headers:{origin,cookie:'__Host-ufl_session='+user},body:JSON.stringify({token,action,accountId:user})}),env:s.env});
+  assert.equal((await (await resolveLink(token,'check','manager')).json()).applyUrl,oldLink.applyUrl);
+  assert.equal((await (await resolveLink(playerToken,'join','other')).json()).requested,true);
+  assert.equal((await resolveLink(playerToken,'join','other')).status,409);
+  for(const user of ['player'])s.sql.prepare("INSERT INTO preview_player_requests(team_id,board_id,user_id,display_name,ea_name,status) VALUES(?,?,?,?,?,'pending')").run(key,board,user,user,user);
+  const teamId='season:'+leagueId+':'+key;await s.grant('manager',teamId);
+  const link=await s.create('manager',teamId);
+  assert.equal((await s.join('player',link)).status,200);
+  const approve=user=>legacy({action:'approvePlayer',boardId:board,teamId:key,userId:user});
+  assert.equal((await approve('player')).status,200);assert.equal((await approve('other')).status,200);assert.equal((await approve('other')).status,200);
+  const official=await s.call(assignments,'admin',null,'?league='+leagueId);
+  assert.deepEqual(official.members.filter(m=>m.role==='player').map(m=>m.name).sort(),['other','player']);
+  const inbox=await (await previewRegistrationApi(new Request(origin+'/?board='+board),scoped)).json();
+  assert.deepEqual(inbox.roster.map(p=>p.user_id).sort(),['other','player']);
+  const hub=await s.call(liveTeamHub,'other',null,'?team='+teamId);
+  assert.equal(hub.team.canEdit,false);assert.deepEqual(hub.roster.map(p=>p.name).sort(),['other','player']);
+  assert.equal((await s.call(invites,'other',{action:'release',teamId,userId:'other'})).status,200);
+  assert.equal((await approve('other')).status,200);
+  assert.equal((await s.call(liveTeamHub,'other',null,'?team='+teamId)).status,403);
+  assert.equal((await save({action:'league',id:leagueId,revision:1,seasonId:'season-3',draft:{...draft,registrationOpen:false}})).status,200);
+  assert.equal((await active()).registration,false);
+ }finally{s.sql.close();}
+});
