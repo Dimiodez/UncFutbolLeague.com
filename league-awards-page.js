@@ -62,12 +62,12 @@
    <nav class="award-week-tabs" aria-label="Award gameweek">${Array.from({length:count},(_,i)=>tab('Gameweek '+(i+1),href({week:String(i+1)}),i+1===week)).join('')}</nav>`:'';
   return pageHero('UFL · League awards','League awards','Team of the Week and Team of the Season selections for 6v6 and 10v10.')+
    `<section class="section award-page" data-award-division="${divisionFilter}">
-    <label class="award-season-picker">Season<select data-award-season>${leagueSeasonOptions.map(option=>`<option value="${escape(option.id)}" ${option.id===season.id?'selected':''}>${escape(option.label)} · ${escape(option.game)}</option>`).join('')}</select></label>
+    <label class="award-season-picker">Season<select data-award-season><option value="3">Season 3 · FC27</option>${leagueSeasonOptions.map(option=>`<option value="${escape(option.id)}" ${option.id===season.id?'selected':''}>${escape(option.label)} · ${escape(option.game)}</option>`).join('')}</select></label>
     ${divisionsNav}<nav class="tabs award-type-tabs" aria-label="Award type">${tab('Team of the Week',href({award:'totw',week:String(week)}),kind==='totw')}${tab('Team of the Season',href({award:'tots',week:''}),kind==='tots')}</nav>
     ${weeklyControls}<div class="award-division-grid ${activeDivisions.length===1?'award-division-grid-single':''}">${cards}</div>
     <details class="award-competition-links"><summary>Competition pages</summary>${leagueViewNavigation('/totw',leagueViewContext(params))}</details></section>`;
  }
- window.UFLAwards={gameweeks,page,sources};
+ window.UFLAwards={gameweeks,page,sources,publishedLineup};
  window.hydrateLeagueAwards=()=>{
  document.querySelectorAll('.award-player-avatar img').forEach(img=>{
   const fallback=()=>img.remove();

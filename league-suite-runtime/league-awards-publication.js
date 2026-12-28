@@ -17,7 +17,7 @@ export function validatePublication(payload){
  return {settings,leagueKey,board,weekNumber,revision};
 }
 export const publicationIdentity=p=>p.publicCompetition
- ?JSON.stringify(['public',p.publicCompetition,p.board.type,p.weekNumber])
+ ?JSON.stringify(['public',p.publicCompetition,...(p.publicCompetition.startsWith('s3-')?[p.leagueKey||awardLeagueKey(p.settings)]:[]),p.board.type,p.weekNumber])
  :JSON.stringify([p.settings.season,p.settings.format,p.leagueKey,p.board.type,p.weekNumber]);
 // AI keeper is presentation-only: never a player award, rating or roster member.
 export const officialAwardPlayers=board=>Object.entries(board.selections).map(([slotId,player])=>({slotId,...player}));

@@ -166,6 +166,7 @@ function renderDrafts({sectionOnly=false}={}){
    onTeamRemove:id=>{drafts[index]=removeDraftTeam(drafts[index],id);renderDrafts();persistDrafts();pageReport('Team removed from this draft league only. No live data was changed. Restore an exported draft backup to recover it.');},onReport:pageReport});
  }
  enhanceLeagueWorkshop({drafts,activeLeague,activeTab,pageHost,sectionOnly});
+ refreshOpeningCards();
  const heading=document.querySelector('.league-library-heading');
  heading.after(directory);
  directory.hidden=activeLeague!==null;
@@ -442,10 +443,28 @@ async function syncSharedResults(force=false){
    return row?buildLeagueSchedule({...d.settings,...row.draft.settings,serverLeagueId:row.id,collectionEnabled:true}):d;
   });
   const updated=reconcileSharedLeagues(local,data.leagues),changed=JSON.stringify(updated)!==JSON.stringify(drafts);
-  for(const row of data.leagues)sharedLeagues.set(row.id,row);
+  sharedLeagues.clear();for(const row of data.leagues)sharedLeagues.set(row.id,row);
   if(changed){drafts=updated;restoreWorkspace();renderDrafts();if(draftStorageReadable){try{persistDrafts();}catch{message.textContent='Shared leagues loaded. Browser backup could not be saved; server records are safe.';}}}
-  showCollectorHealth();
+  refreshOpeningCards();showCollectorHealth();
  }catch(error){message.textContent=`Shared leagues could not be loaded: ${error.message}. Existing browser drafts and server records have not been cleared. Reload to retry.`;const status=document.querySelector('[data-collector-health]');if(status)status.textContent=message.textContent;}finally{syncingShared=false;}
+}
+function openingStatus(draft,row){
+ if(!row)return 'Collection not enabled';
+ if(!row.enabled)return 'Collector paused';
+ const teams=draft.settings.teams,ids=teams.map(t=>t.eaClubId).filter(Boolean);
+ const checked=row.health?.openingCheck?.clubs||{},ok=ids.filter(id=>checked[id]?.available).length,failed=ids.filter(id=>checked[id]?.checkedAt&&!checked[id]?.available).length;
+ const stamp=row.checked_at&&Date.parse(row.checked_at.includes('T')?row.checked_at:row.checked_at.replace(' ','T')+'Z');
+ const heartbeat=!stamp?'Awaiting first worker run':Date.now()-stamp>20*60000?'Worker overdue':'Worker running';
+ const when=Object.values(checked).map(c=>c.checkedAt).filter(Boolean).sort().at(-1);
+ return heartbeat+(row.health?.error||row.health?.upstreamStatus==='failed'?' · Latest collection failed':'')+' · '+ids.length+'/'+teams.length+' EA clubs linked · '+ok+'/'+teams.length+' friendly feeds verified'+(failed?' · '+failed+' failed':'')+(when?' · checked '+new Date(when).toLocaleString():'')+' · '+(row.draft.acceptedResults?.length||0)+' accepted games · '+(row.draft.pendingResults?.length||0)+' in review';
+}
+function refreshOpeningCards(){
+ document.querySelectorAll('#league-drafts>.workshop-league').forEach((card,index)=>{
+  const draft=drafts[index],s=draft?.settings;if(!s||s.trialSchedule||s.internationalSchedule)return;
+  const summary=card.querySelector('.league-card-status');if(!summary)return;
+  const info=summary.querySelector('[data-opening-status]')||document.createElement('span');
+  info.dataset.openingStatus='';info.textContent=openingStatus(draft,sharedLeagues.get(s.serverLeagueId||s.workspaceId));summary.append(info);
+ });
 }
 function showCollectorHealth(){
  const draft=activeLeague===null?null:drafts[activeLeague],id=draft?.settings.serverLeagueId||draft?.settings.trialSchedule,row=sharedLeagues.get(id);
@@ -454,12 +473,24 @@ function showCollectorHealth(){
  const status=document.createElement('section');status.dataset.collectorHealth='';status.className='league-tracking-summary';status.setAttribute('role','status');
  const label=document.createElement('strong');label.textContent=`Server collector · every 5 minutes · ${row.health?.upstreamStatus==='failed'?'Friendly feed failed — attention required':row.health?.mode==='catchup'?'Recovering missed games':row.health?.polling?'Polling active':'Outside scheduled match window'}`;
  const detail=document.createElement('p');detail.textContent=`Last scheduler check: ${row.checked_at?row.checked_at+' UTC':'awaiting first cron'} · Last EA attempt: ${row.health?.lastEAcheck||'not attempted'} · Last successful friendly check: ${row.health?.lastEAsuccess||'not verified'} · Revision ${row.revision}.`;
- const schedule=document.createElement('p');schedule.textContent='Live EA checks run from 15 minutes before the first kickoff until 90 minutes after it. Missed fixtures are retried every 30 minutes for seven days. Pending reviews do not count until accepted.';
+ const schedule=document.createElement('p');schedule.textContent='Live EA checks run from 15 minutes before the first kickoff until 120 minutes after the last kickoff. Missed fixtures are retried every 30 minutes for seven days. Pending reviews do not count until accepted.';
  const health=document.createElement('p');health.textContent=row.health?.error||row.health?.warnings?.join(' ')||'No collection errors recorded.';
  const disclosure=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Collection status & diagnostics';disclosure.append(summary,detail,schedule,health);status.append(label);
  const diagnostics=document.createElement('button');diagnostics.type='button';diagnostics.textContent='Recent collection runs';
  diagnostics.addEventListener('click',async()=>{diagnostics.disabled=true;try{const response=await fetch(`/api/league-suite/league-results?diagnostics=${encodeURIComponent(id)}`,{cache:'no-store'}),data=await response.json();if(!response.ok)throw Error(data.error);const output=document.createElement('div');for(const run of data.runs||[]){const line=document.createElement('p');line.textContent=`${run.checked_at} · ${run.mode} · ${run.status} · ${run.diagnostics.added||0} added · ${run.diagnostics.pending||0} pending${run.diagnostics.error?' · '+run.diagnostics.error:''}`;output.append(line);}disclosure.append(output);}catch(error){const line=document.createElement('p');line.textContent=error.message;disclosure.append(line);diagnostics.disabled=false;}});disclosure.append(diagnostics);
  if(draft.settings.vaSchedule){const calendar=document.createElement('p'),next=draft.fixtures.find(f=>f.startsAt>=Date.now());calendar.textContent=`Full VA calendar · ${draft.fixtures.length} fixtures · refreshes automatically every 6 hours. ${next?'Next kickoff: '+new Date(next.startsAt).toLocaleString('en-US',{timeZone:globalThis.UFLTime?.zone()||draft.settings.timeZone,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'No remaining fixtures.'}`;status.append(calendar);}
+ if(draft.settings.collectionEnabled&&!draft.settings.trialSchedule&&!draft.settings.internationalSchedule&&!draft.settings.vaSchedule){
+  const readiness=document.createElement('p');readiness.textContent=openingStatus(draft,row);status.append(readiness);
+  const records=row.health?.openingCheck?.clubs||{};
+  for(const team of draft.settings.teams){
+   const feed=records[team.eaClubId],line=document.createElement('p');
+   line.textContent=team.name+' · '+(!team.eaClubId?'Missing EA club ID':feed?.available?'Feed verified · '+feed.count+' recent friendlies':feed?.checkedAt?'Feed unavailable':feed?.requestedAt?'Check queued':'Awaiting check');disclosure.append(line);
+  }
+  const check=document.createElement('button');check.type='button';check.textContent='Check EA feeds';check.onclick=async()=>{
+   check.disabled=true;
+   try{const response=await fetch('/api/league-suite/league-results',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({operation:'opening-check',id,revision:row.revision})}),out=await response.json();if(!response.ok)throw Error(out.error);readiness.textContent='Check queued. The worker checks up to four clubs per batch.';}catch(e){readiness.textContent=e.message;check.disabled=false;}
+  };status.append(check);
+ }
  status.append(disclosure);pageHost.querySelector('.league-page-hero').append(status);
 }
 setInterval(syncSharedResults,60000);syncSharedResults();

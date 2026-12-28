@@ -37,8 +37,10 @@ export async function onRequestGet({ request, env }) {
     ORDER BY u.display_name COLLATE NOCASE ASC
   `);
   const result = weekly ? await statement.bind(competition, requestedWeek).all() : await statement.bind(competition).all();
+  const activeIds=new Set(current.fixtures.map(m=>String(m.id)));
   const members = new Map();
   for (const row of result.results) {
+    if (!activeIds.has(String(row.matchId))) continue;
     if (!members.has(row.discordId)) members.set(row.discordId, {
       displayName: row.displayName, username: row.username, avatarUrl: row.avatarUrl,
       score: 0, scoredMatches: 0, picksMade: 0, tiebreaker: row.tiebreaker,

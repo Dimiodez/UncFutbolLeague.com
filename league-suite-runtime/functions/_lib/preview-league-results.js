@@ -48,6 +48,13 @@ export async function previewLeagueResultsApi(request,env){
   }
   if(!row)throw Error('Register this league for shared tracking first.');
   const saved=JSON.parse(row.draft_json),draft={...buildLeagueSchedule(saved.settings),acceptedResults:saved.acceptedResults||[],pendingResults:saved.pendingResults||[]};
+  if(payload.operation==='opening-check'){
+   if(!row.enabled||!saved.settings.collectionEnabled||saved.settings.trialSchedule||saved.settings.internationalSchedule||saved.settings.vaSchedule)return json({error:'Enable collection on a native league first.'},409);
+   if(!draft.fixtures.some(f=>!f.datePending&&f.startsAt>Date.now()))return json({error:'Schedule a future fixture first.'},409);
+   const now=new Date(),cutoff=new Date(+now-15*60000).toISOString();
+   const changed=await env.DB.prepare("UPDATE preview_league_results SET health=json_set(COALESCE(health,'{}'),'$.openingRequestedAt',?),revision=revision+1 WHERE id=? AND revision=? AND COALESCE(json_extract(health,'$.openingRequestedAt'),'')<?").bind(now.toISOString(),id,payload.revision,cutoff).run();
+   return changed.meta.changes?json({queued:true}):json({error:'A check was recently requested or the league changed. Refresh the collector status.'},409);
+  }
   if(payload.operation==='roster-windows'){
    if(!Array.isArray(payload.windows)||payload.windows.some(w=>!['registration','transfer'].includes(w?.type)))throw Error('Choose valid roster windows.');
    const windows=[...(saved.settings.windows||[]).filter(w=>!['registration','transfer'].includes(w.type)),...payload.windows];

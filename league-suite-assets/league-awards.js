@@ -10,7 +10,8 @@ const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&l
 export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
  const awardShell=host.closest('.league-page')||host;
  const settings=draft.settings,content=settings.pageContent?.awards||{},saved=content.savedBoards||[];
- const competition=awardCompetition(settings),defaultBoard=defaultAwardBoard(settings);
+ let competition=awardCompetition(settings);
+ const defaultBoard=defaultAwardBoard(settings);
  let weeks=competition?[]:awardGameweeks(draft),calendarReady=!competition;
  const fixtureMap=new Map(draft.fixtures.map(f=>[f.id,f]));
  let board=validateAwardBoard(content.workbench||defaultAwardBoard(settings)),activeSlot=awardSlots(board.formation)[0].id,demo=false,selectedCandidate=null,dragId=null,dirty=false;
@@ -48,7 +49,7 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
  const activeWeek=()=>weeks.find(week=>week.number===board.gameweek);
  const fixtureIds=()=>new Set(activeWeek()?.fixtures.map(f=>f.id)||[]);
  const publishingPublic=()=>Boolean(competition&&publicAward.value==='public');
- const publicationPayload=()=>({settings:publishingPublic()?{...settings,id:competition}:settings,board,weekNumber:board.type==='week'?(board.gameweek||Number(weekInput.value)):null,...(publishingPublic()?{publicCompetition:competition}:{})});
+ const publicationPayload=()=>({settings:publishingPublic()?{...settings,id:competition.startsWith('s3-')?settings.serverLeagueId:competition}:settings,board,weekNumber:board.type==='week'?(board.gameweek||Number(weekInput.value)):null,...(publishingPublic()?{publicCompetition:competition}:{})});
  const currentPublication=()=>{const payload=publicationPayload();return publications.find(entry=>publicationIdentity(entry)===publicationIdentity({...payload,leagueKey:awardLeagueKey(payload.settings)}));};
  function publishState(){
   const existing=currentPublication(),publicView=publishingPublic();
@@ -57,7 +58,7 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
   const week=activeWeek();
   const period=board.type==='season'?'Team of the Season':week?awardGameweekLabel(week):`Archive week ${weekInput.value}`;
   lineup.textContent=`Lineup · ${filled}/${slots.length} outfield slots filled`;
-  publishPanel.querySelector('[data-publish-period]').textContent=`${competition?'UFL '+settings.format+' · Season 2':settings.league+' · '+settings.season} · ${period} · ${filled}/${slots.length} outfield slots`;
+  publishPanel.querySelector('[data-publish-period]').textContent=`${competition?.startsWith('s2-')?'UFL '+settings.format+' · Season 2':settings.league+' · '+settings.season} · ${period} · ${filled}/${slots.length} outfield slots`;
   publishButton.disabled=publishing||demo||!canPublish||!archiveReady||!awardComplete(board)||(publicView&&board.type==='week'&&!week);
   publishButton.textContent=existing?'Replace published selection':publicView?'Publish to public awards':'Publish to Suite archive';
   host.querySelector('[data-replace-label]').hidden=!existing;
@@ -200,6 +201,14 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
  host.querySelector('[data-save-award]').onclick=()=>{try{if(demo)throw Error('Sample awards cannot be saved.');const checked=validateAwardBoard(board),key=awardBoardKey(checked),boards=[...saved.filter(entry=>awardBoardKey(entry)!==key),checked];onSettings(updatePageSettings(settings,'awards',{...content,workbench:checked,savedBoards:boards}));dirty=false;(awardShell.querySelector('[data-award-local-feedback]')||localFeedback).textContent='Lineup draft saved on this device.';}catch(error){localFeedback.textContent=error.message;}};
  host.querySelector('[data-export-award]').onclick=async event=>{const button=event.currentTarget;button.disabled=true;try{const checked=validateAwardBoard(board);if(!Object.keys(checked.selections).length)throw Error('Select players before downloading an image.');const missing=await downloadAwardImage({settings,board:checked,demo});report(`PNG downloaded${!awardComplete(checked)?' — incomplete lineup labelled DRAFT':''}.${missing?' Some artwork could not load; initials/placeholders were used.':''}`);}catch(error){report(error.message);}finally{button.disabled=false;}};
  chooseInitialWeek();keeperFields();syncForm();draw();
+ if(!competition&&settings.serverLeagueId&&!settings.trialSchedule&&['6v6','10v10'].includes(settings.format)){
+  const key='s3-'+settings.format;
+  fetch('/api/league/approved?competition='+key,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(season=>{
+   if(season?.leagueId!==settings.serverLeagueId)return;
+   competition=key;host.querySelector('[data-public-award-label]').hidden=false;
+   publishPanel.querySelector('a').href='/totw?season=3&division='+settings.format;publishState();
+  }).catch(()=>{});
+ }
  if(competition)fetch('/api/league/approved?competition='+competition,{cache:'no-store',signal:AbortSignal.timeout(10000)})
   .then(response=>{if(!response.ok)throw Error('League calendar unavailable');return response.json();})
   .then(season=>{

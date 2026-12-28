@@ -1,7 +1,7 @@
 import { INTERNATIONAL_PICKEM_KEY, loadInternationalPickemSeason } from './international-pickems.js';
 import {loadApprovedSeason} from './approved-results.js';
 
-export const PICKEM_COMPETITIONS = new Set(['s1-6v6', 's2-6v6', 's2-10v10', INTERNATIONAL_PICKEM_KEY]);
+export const PICKEM_COMPETITIONS = new Set(['s1-6v6', 's2-6v6', 's2-10v10', 's3-6v6', 's3-10v10', INTERNATIONAL_PICKEM_KEY]);
 
 export function validPickemCompetition(value) {
   const key = typeof value === 'string' && value ? value : 's2-6v6';
@@ -16,7 +16,7 @@ export async function syncPickemMatchesFromAsset(request, env, competition) {
     } catch {
       return { available: false, matches: 0 };
     }
-  } else if (competition === 's2-6v6' || competition === 's2-10v10') {
+  } else if (competition === 's2-6v6' || competition === 's2-10v10' || competition.startsWith('s3-')) {
     try { season = await loadApprovedSeason(env, competition); }
     catch { return { available: false, matches: 0 }; }
   } else {
@@ -36,12 +36,13 @@ export async function syncPickemMatchesFromAsset(request, env, competition) {
     awayScore
   }))).filter(match => Number.isInteger(match.id) && match.id > 0 && Number.isInteger(match.week) && match.week > 0 && (match.datePending || Number.isFinite(match.scheduledAt)));
   const scheduledMatches = matches.filter(match => !match.datePending);
-  if (scheduledMatches.length) await env.DB.batch(scheduledMatches.map(match => env.DB.prepare(`
+  for(let i=0;i<scheduledMatches.length;i+=60) await env.DB.batch(scheduledMatches.slice(i,i+60).map(match => env.DB.prepare(`
     INSERT INTO pickem_matches (id,week,scheduled_at,home_key,away_key,home_score,away_score,competition_key)
     VALUES (?,?,?,?,?,?,?,?)
     ON CONFLICT(id) DO UPDATE SET week=excluded.week,scheduled_at=excluded.scheduled_at,home_key=excluded.home_key,
       away_key=excluded.away_key,home_score=excluded.home_score,away_score=excluded.away_score,
       competition_key=excluded.competition_key,updated_at=CURRENT_TIMESTAMP
+    WHERE week IS NOT excluded.week OR scheduled_at IS NOT excluded.scheduled_at OR home_score IS NOT excluded.home_score OR away_score IS NOT excluded.away_score OR home_key IS NOT excluded.home_key OR away_key IS NOT excluded.away_key OR competition_key IS NOT excluded.competition_key
   `).bind(match.id, match.week, match.scheduledAt, match.home, match.away, match.homeScore, match.awayScore, competition)));
   return { available: true, matches: matches.length, fixtures: matches, season };
 }

@@ -1000,9 +1000,9 @@ function pickemsPage() {
     options.set('competition', 's1-internationals');
   } else {
     options.set('division', requested.get('division') === '10v10' ? '10v10' : '6v6');
-    options.set('season', requested.get('season') === '1' ? '1' : '2');
+    options.set('season', requested.get('season') === '3' ? '3' : requested.get('season') === '1' ? '1' : '2');
   }
-  const contextNav=requested.get('competition')==='s1-internationals'?'<header class="competition-context"><div class="competition-context-heading"><strong>UFL Internationals</strong><small>FC27 · International calendar</small></div><nav class="competition-context-tabs" aria-label="Internationals sections">'+[['/internationals','Overview'],['/internationals/teams','Nations'],['/internationals/standings','Standings'],['/internationals/schedules','Schedule'],['/internationals/results','Results'],['/internationals/stats','Stats'],['/internationals/totw','TOTW'],['/pickems?competition=s1-internationals','Pick’ems']].map(([href,label])=>'<a href="'+href+'" '+(label==='Pick’ems'?'aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav></header>':leagueViewNavigation('/pickems',leagueViewContext(requested));
+  const contextNav=requested.get('competition')==='s1-internationals'?'<header class="competition-context"><div class="competition-context-heading"><strong>UFL Internationals</strong><small>FC27 · International calendar</small></div><nav class="competition-context-tabs" aria-label="Internationals sections">'+[['/internationals','Overview'],['/internationals/teams','Nations'],['/internationals/standings','Standings'],['/internationals/schedules','Schedule'],['/internationals/results','Results'],['/internationals/stats','Stats'],['/internationals/totw','TOTW'],['/pickems?competition=s1-internationals','Pick’ems']].map(([href,label])=>'<a href="'+href+'" '+(label==='Pick’ems'?'aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav></header>':requested.get('season')==='3'?workerMatchdayNav(options.get('division'),'/pickems'):leagueViewNavigation('/pickems',leagueViewContext(requested));
   return `<section class="section competition-picks-context">${contextNav}</section><section class="integrated-app pickems-host" aria-label="UFL Pick’ems"><iframe class="integrated-app-frame" src="/pickems-app/?${escapeHtml(options)}" title="UFL Pick’ems application" scrolling="no"></iframe></section>`;
 
 }
@@ -1304,14 +1304,18 @@ function render(refreshCalendar=true) {
     path = '/wheel/aggregate-byot';
   }
   const params = new URLSearchParams(window.location.search);
-  if(refreshCalendar)refreshMatchdayCalendar(path,params);
+  if(refreshCalendar&&params.get('season')!=='3')refreshMatchdayCalendar(path,params);
   document.body.classList.toggle('matchday-route',path==='/schedules'&&['6v6','10v10'].includes(params.get('type')));
   document.body.classList.toggle('aggregate-embed', path === '/wheel/aggregate-byot' && params.get('embed') === '1');
   const main = document.querySelector('main');
   const hadClubTabFocus = document.activeElement?.matches?.('[aria-label="Club sections"] a');
   const canonicalPath = path === '/' ? '/' : path;
   document.querySelector('link[rel="canonical"]')?.setAttribute('href', `https://www.uncfutbolleague.com${canonicalPath}`);
-  if (path === routes.arcade) main.innerHTML = mountainArcadePage();
+  if (params.get('season')==='3'&&['/standings','/stats','/totw','/tots','/schedules'].includes(path)){
+    const division=(params.get('division')||params.get('type'))==='10v10'?'10v10':'6v6';
+    main.innerHTML=workerMatchdayPage(division,path);
+    hydrateWorkerMatchday(main.querySelector('[data-worker-matchday]'),division,path,params);
+  } else if (path === routes.arcade) main.innerHTML = mountainArcadePage();
   else if (path === routes.sound) main.innerHTML = window.soundPage();
   else if (path === '/totw' || path === '/tots') { if(path === '/tots')params.set('award','tots'); main.innerHTML = window.UFLAwards.page(params); }
   else if (path === routes.coaching || path.startsWith('/coaching/')) main.innerHTML = window.coachingPage();
@@ -1359,7 +1363,7 @@ function render(refreshCalendar=true) {
   }
   bindDynamicActions();
   if(path === routes.sound)window.hydrateSound();
-  if(path === '/totw' || path === '/tots')window.hydrateLeagueAwards();
+  if(params.get('season')!=='3'&&(path === '/totw' || path === '/tots'))window.hydrateLeagueAwards();
   if(path === routes.coaching || path.startsWith('/coaching/'))window.hydrateCoaching();
   else window.disposeCoaching?.();
   if(typeof bindSandyTrackerPreview==='function')bindSandyTrackerPreview();

@@ -18,6 +18,8 @@ export async function onRequestGet({request,env}){
   const registration=sourceOpen(enabled.find(l=>l.id===id),sources.find(l=>l.id===id));
   const out={series:row.series,season:s.season,name:s.league,registration,teams:s.teams.length,...(registration?{applyUrl:applicationUrl(id)}:{})};
   if(requested){
+   const plan=await db.prepare("SELECT season_id FROM suite_planning_leagues WHERE id=?").bind(row.active_league).first();
+   if(plan?.season_id==='season-3'&&['6v6','10v10'].includes(row.series))out.matchday=true;
    out.clubs=s.teams.map(t=>t.name);
    out.fixtures=data.tracked||draft.scheduleGenerated?buildLeagueSchedule(s).fixtures.map(f=>({home:f.home.name,away:f.away.name,date:f.date,startsAt:f.startsAt})):[];out.timeZone=s.timeZone;
   }
