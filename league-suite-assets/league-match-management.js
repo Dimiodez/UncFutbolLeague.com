@@ -88,10 +88,11 @@ export function renderMatchManagement(host,draft,onCorrect,onReport){
   playerEditor.className='match-review-tools';playerEditor.innerHTML='<summary>Player stats &amp; roster edits</summary>';
   const addPlayer=form.querySelector('fieldset');
   stats.before(playerEditor);playerEditor.append(stats,addPlayer,form.elements.statsReview.closest('label'));
+  const initialStats=JSON.stringify(readAppearances());
   const locked=statsLocked(draft.settings,accepted);
   if(locked){
-   playerEditor.querySelectorAll('input,select,button').forEach(control=>control.disabled=true);
-   const notice=document.createElement('p');notice.textContent='Player stats are locked. You can still correct the score and finish.';playerEditor.before(notice);
+
+   const notice=document.createElement('p');notice.textContent='The posting window has closed. Staff can still correct player stats with a reason.';playerEditor.before(notice);
   }
   const overview=document.createElement('section');overview.className='match-player-overview';playerEditor.before(overview);
   function showSelectedScore(){showFinish(result);card.querySelector(':scope > summary strong').textContent=result.homeScore+' – '+result.awayScore;}
@@ -133,7 +134,7 @@ export function renderMatchManagement(host,draft,onCorrect,onReport){
    button.disabled=true;
    try{
     view.fixtures.add(fixture.id);
-    await onCorrect(fixture.id,{awardForfeit:form.elements.awardForfeit.value,acceptNight:usingNightCandidate&&!form.elements.awardForfeit.value,acceptPending:!!pending&&!usingNightCandidate&&!form.elements.awardForfeit.value,eaMatchId:result?.matchId,reviewKey:result?.reviewKey,homeScore:form.elements.homeScore.value,awayScore:form.elements.awayScore.value,finish:result?.finish==='auto'&&form.elements.finish.value===form.elements.finish.dataset.initialScoring?'auto':form.elements.finish.value,reason:form.elements.reason.value,statsReview:form.elements.awardForfeit.value?!!accepted?.correction?.statsReview:form.elements.statsReview.checked,...(locked?{}:{appearances:form.elements.awardForfeit.value?accepted?.appearances??[]:readAppearances()})},destination);
+    await onCorrect(fixture.id,{awardForfeit:form.elements.awardForfeit.value,acceptNight:usingNightCandidate&&!form.elements.awardForfeit.value,acceptPending:!!pending&&!usingNightCandidate&&!form.elements.awardForfeit.value,eaMatchId:result?.matchId,reviewKey:result?.reviewKey,homeScore:form.elements.homeScore.value,awayScore:form.elements.awayScore.value,finish:result?.finish==='auto'&&form.elements.finish.value===form.elements.finish.dataset.initialScoring?'auto':form.elements.finish.value,reason:form.elements.reason.value,statsReview:form.elements.awardForfeit.value?!!accepted?.correction?.statsReview:form.elements.statsReview.checked,...(locked&&JSON.stringify(readAppearances())===initialStats?{}:{appearances:form.elements.awardForfeit.value?accepted?.appearances??[]:readAppearances()})},destination);
     delete form.dataset.unsaved;
     const updated=[...page.querySelectorAll('[data-match-fixture]')].find(el=>el.dataset.matchFixture===fixture.id);
     const feedback=updated&&!updated.hidden&&!updated.closest('.management-matchday')?.hidden?updated.querySelector('[data-save-status]'):page.querySelector('[data-management-count]');

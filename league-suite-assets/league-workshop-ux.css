@@ -55,6 +55,8 @@
 .season-team-import small{display:block;font-weight:400}
 .season-team-import button{justify-self:start}
 
+.creation-card fieldset:has([name="rosterMin"]){grid-column:1/-1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.75rem}
+.creation-card fieldset:has([name="rosterMin"]) small{grid-column:1/-1}
 /* Keep setup focused while leaving the competition directory one click away. */
 .is-creating-league .suite-task-overview,
 .is-creating-league .shared-season-directory {display:none!important}

@@ -70,3 +70,18 @@ test('active settings persist through the shared API and reject stale or non-adm
   assert.deepEqual(JSON.parse(sql.prepare('SELECT draft_json FROM preview_league_results').get().draft_json),{...saved,settings:{...saved.settings,competitionRules:update.rules}});
  }finally{sql.close();}
 });
+
+test('delayed results lock from first posting and staff corrections preserve the deadline',()=>{
+ const d=draft(),f=d.fixtures[0],posted=f.startsAt+48*3600000;
+ const values={homeScore:0,awayScore:0,reason:'Confirmed delayed report'};
+ const first=correctFixture(d,f.id,values,{now:new Date(posted).toISOString()});
+ const saved=restoreAcceptedResults(d,first.acceptedResults).acceptedResults[0];
+ assert.equal(saved.postedAt,posted);
+ assert.equal(statsLocked(d.settings,saved,posted+3599999),false);
+ assert.equal(statsLocked(d.settings,saved,posted+3600000),true);
+ const appearances=[{playerId:'one',teamId:f.home.id,name:'One',position:'MID',goals:0,assists:0,rating:8}];
+ const now=new Date(posted+3600000).toISOString();
+ assert.throws(()=>correctFixture(first,f.id,{...values,appearances},{now}),/locked/);
+ const staff=correctFixture(first,f.id,{...values,appearances},{now,staffOverride:true}).acceptedResults[0];
+ assert.equal(staff.postedAt,posted);assert.equal(staff.appearances.length,1);
+});

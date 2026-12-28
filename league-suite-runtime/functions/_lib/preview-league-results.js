@@ -1,3 +1,4 @@
+import {seasonRosterCountError} from '../../../functions/_lib/season-roster-policy.js';
 import {validateCompetitionRules} from '../../competition-rules.js';
 import {getSession,json,sameOrigin} from './auth.js';
 import {buildLeagueSchedule} from '../../league-engine.js';
@@ -36,6 +37,8 @@ export async function previewLeagueResultsApi(request,env){
   if(payload.operation==='register'){
    if(row)return json({error:'This league already exists online. Open its shared results rather than replace them.'},409);
    const settings={...payload.draft.settings,collectionEnabled:true},draft=restoreAcceptedResults(buildLeagueSchedule(settings),payload.draft.acceptedResults||[]);
+   const rosterError=await seasonRosterCountError(env.PUBLIC_DB,id,draft.settings,false);
+   if(rosterError)return json({error:rosterError},409);
    const snapshot=JSON.stringify({settings:draft.settings,acceptedResults:draft.acceptedResults});
    if(settings.sharedPlanRevision){
     const added=await env.DB.prepare('INSERT OR IGNORE INTO preview_league_results(id,draft_json) SELECT id,? FROM suite_planning_leagues WHERE id=? AND revision=?').bind(snapshot,id,settings.sharedPlanRevision).run();
@@ -45,10 +48,21 @@ export async function previewLeagueResultsApi(request,env){
   }
   if(!row)throw Error('Register this league for shared tracking first.');
   const saved=JSON.parse(row.draft_json),draft={...buildLeagueSchedule(saved.settings),acceptedResults:saved.acceptedResults||[],pendingResults:saved.pendingResults||[]};
+  if(payload.operation==='roster-windows'){
+   if(!Array.isArray(payload.windows)||payload.windows.some(w=>!['registration','transfer'].includes(w?.type)))throw Error('Choose valid roster windows.');
+   const windows=[...(saved.settings.windows||[]).filter(w=>!['registration','transfer'].includes(w.type)),...payload.windows];
+   buildLeagueSchedule({...saved.settings,windows});
+   const changed=await env.DB.prepare("UPDATE preview_league_results SET draft_json=json_set(draft_json,'$.settings.windows',json(?)),revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND revision=?").bind(JSON.stringify(windows),id,payload.revision).run();
+   return changed.meta.changes?json({saved:true}):json({error:'League changed. Reload before saving windows.'},409);
+  }
   if(payload.operation==='competition-settings'){
    const rules=validateCompetitionRules(payload.rules,saved.settings.startDate);
    if(payload.revision!==row.revision)return json({error:'League changed. Reload before saving settings.'},409);
-   const result=await env.DB.prepare("UPDATE preview_league_results SET draft_json=json_set(draft_json,'$.settings.competitionRules',json(?)),revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND revision=?").bind(JSON.stringify(rules),id,row.revision).run();
+   const settings={...saved.settings,competitionRules:rules,...(rules.roster?{maxTeamSize:rules.roster.max}:{})};
+   buildLeagueSchedule(settings);
+   const rosterError=await seasonRosterCountError(env.PUBLIC_DB,id,settings,false);
+   if(rosterError)return json({error:rosterError},409);
+   const result=await env.DB.prepare("UPDATE preview_league_results SET draft_json=json_set(draft_json,'$.settings',json(?)),revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND revision=?").bind(JSON.stringify(settings),id,row.revision).run();
    return result.meta.changes?json({saved:true,revision:row.revision+1}):json({error:'Concurrent change. Reload before saving.'},409);
   }
   const fixture=draft.fixtures.find(f=>f.id===payload.fixtureId);
@@ -59,7 +73,7 @@ export async function previewLeagueResultsApi(request,env){
    return json(await readLeagueNightGames(env,id,draft,fixture,{refresh:true,includeOtherDates:payload.operation==='check-match-history'}));
   }
   if(payload.revision!==row.revision)return json({error:'Results changed online. Refresh and review before saving again.'},409);
-  const options={actor:actor.discord_id};
+  const options={actor:actor.discord_id,staffOverride:true};
   let corrected;
   if(payload.operation==='accept-night'){
    const matchId=String(payload.matchId??'');

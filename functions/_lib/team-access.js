@@ -29,12 +29,26 @@ export async function accessTeams(env){
  for(const row of registered){const previous=teams.find(t=>t.id==='member:'+row.id),settings=JSON.parse(row.registration_settings||'{}');if(previous){previous.leagueIds.push(row.league_id);continue;}teams.push({id:'member:'+row.id,key:row.id,name:row.name,division:row.format,season:row.season,scope:null,kind:'member',managerId:row.manager_id,leagueIds:[row.league_id],maxPlayers:Number.isSafeInteger(settings.maxTeamSize)?settings.maxTeamSize:null,publicUrl:'/my-teams'});}
  if(env.LEAGUE_SUITE_DB){const saved=await optionalRows(env.LEAGUE_SUITE_DB,"SELECT json_extract(draft_json,'$.settings') AS settings FROM preview_league_results");for(const row of saved){const s=JSON.parse(row.settings||'{}');if(/Season 2/i.test(s.season||'')&&Number.isSafeInteger(s.maxTeamSize))for(const t of teams.filter(t=>t.kind==='league'&&t.division===s.format))t.maxPlayers=s.maxTeamSize;}}
  if(env.LEAGUE_SUITE_DB){
-  const plans=await optionalRows(env.LEAGUE_SUITE_DB,`SELECT l.id,l.name,s.name AS season,
-   json_extract(l.payload,'$.settings.format') AS format,json_extract(l.payload,'$.settings.maxTeamSize') AS capacity,
-   json_extract(t.value,'$.seasonTeamKey') AS team_key,json_extract(t.value,'$.name') AS team_name
-   FROM suite_planning_leagues l JOIN suite_planning_seasons s ON s.id=l.season_id,
-   json_each(l.payload,'$.settings.teams') t WHERE json_type(t.value,'$.seasonTeamKey')='text'`);
-  for(const row of plans)teams.push({id:'season:'+row.id+':'+row.team_key,key:row.team_key,name:row.team_name,leagueName:row.name,season:row.season,division:row.format,scope:'season:'+row.id,kind:'season',maxPlayers:row.capacity});
+  const plans=await optionalRows(env.LEAGUE_SUITE_DB,`WITH saved AS (
+   SELECT l.id,l.name,s.name AS season,coalesce(json_extract(r.draft_json,'$.settings'),json_extract(l.payload,'$.settings')) AS settings,
+   CASE WHEN r.id IS NULL THEN json_extract(l.payload,'$.registrationOpen') ELSE 0 END AS registrationOpen
+   FROM suite_planning_leagues l JOIN suite_planning_seasons s ON s.id=l.season_id LEFT JOIN preview_league_results r ON r.id=l.id)
+   SELECT p.id,p.name,p.season,p.registrationOpen,json_extract(settings,'$.format') AS format,json_extract(settings,'$.maxTeamSize') AS capacity,
+   json_extract(settings,'$.timeZone') AS zone,json_extract(settings,'$.windows') AS windows,json_extract(settings,'$.competitionRules.roster') AS policy,
+   json_extract(t.value,'$.seasonTeamKey') AS team_key,json_extract(t.value,'$.remoteTeamId') AS member_id,json_extract(t.value,'$.name') AS team_name
+   FROM saved p,json_each(p.settings,'$.teams') t`);
+  for(const row of plans){
+   let team;
+   if(row.team_key){
+    team={id:'season:'+row.id+':'+row.team_key,key:row.team_key,name:row.team_name,leagueName:row.name,season:row.season,division:row.format,scope:'season:'+row.id,kind:'season',maxPlayers:row.capacity};
+    teams.push(team);
+   }else if(row.member_id)team=teams.find(t=>t.id==='member:'+row.member_id);
+   if(team&&row.policy){
+    const rule=JSON.parse(row.policy);
+    (team.rosterPolicies??=[]).push({rule,windows:JSON.parse(row.windows||'[]').filter(w=>['registration','transfer'].includes(w.type)),zone:row.zone,registrationOpen:!!row.registrationOpen});
+    team.maxPlayers=team.rosterPolicies.length===1?rule.max:Math.min(team.maxPlayers,rule.max);
+   }
+  }
  }
  return teams;
 }
@@ -56,10 +70,10 @@ export async function userAssignments(env,userId,teams){
  });
 }
 export async function accountRoster(db,teamId,roster=[]){
- const rows=(await db.prepare(`SELECT m.user_id,u.display_name AS name,u.username FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id=? AND m.active=1 AND u.status='active' AND (?=0 OR m.role='player') ORDER BY u.display_name`).bind(teamId,teamId.startsWith('season:')?1:0).all()).results;
- if(teamId.startsWith('member:'))rows.push(...await optionalRows(db,`SELECT t.manager_id AS user_id,u.display_name AS name,u.username FROM member_teams t JOIN users u ON u.discord_id=t.manager_id WHERE t.id=? AND u.status='active' AND NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=? AND m.user_id=t.manager_id)`,[teamId.slice(7),teamId]));
+ const rows=(await db.prepare(`SELECT m.user_id,m.role,u.display_name AS name,u.username FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id=? AND m.active=1 AND u.status='active' AND (?=0 OR m.role='player') ORDER BY u.display_name`).bind(teamId,teamId.startsWith('season:')?1:0).all()).results;
+ if(teamId.startsWith('member:'))rows.push(...await optionalRows(db,`SELECT t.manager_id AS user_id,'manager' AS role,u.display_name AS name,u.username FROM member_teams t JOIN users u ON u.discord_id=t.manager_id WHERE t.id=? AND u.status='active' AND NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=? AND m.user_id=t.manager_id)`,[teamId.slice(7),teamId]));
  const links=await optionalRows(db,'SELECT discord_id,player_id FROM team_hub_accounts');
- const result=[...roster];for(const row of rows){const linked=links.find(l=>l.discord_id===row.user_id);if(linked&&result.some(p=>p.id===linked.player_id))continue;result.push({id:'account:'+row.user_id,name:row.name||row.username,accountMember:true});}return result;
+ const result=[...roster];for(const row of rows){const linked=links.find(l=>l.discord_id===row.user_id);if(linked&&result.some(p=>p.id===linked.player_id))continue;result.push({id:'account:'+row.user_id,name:row.name||row.username,accountMember:true,membershipRole:row.role});}return result;
 }
 export function accessGuardSql(teamAlias='t'){
  return `((NOT EXISTS(SELECT 1 FROM team_access_memberships x WHERE x.team_id='member:'||${teamAlias}.id AND x.user_id=?) AND ${teamAlias}.manager_id=?) OR EXISTS(SELECT 1 FROM team_access_memberships x WHERE x.team_id='member:'||${teamAlias}.id AND x.user_id=? AND x.active=1 AND x.role='manager'))`;

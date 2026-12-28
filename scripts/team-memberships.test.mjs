@@ -150,3 +150,49 @@ test('imported season teams start empty, support multiple assigned managers, and
   assert.equal(blocked.status,410);
  }finally{s.sql.close();}
 });
+
+test('season signup, move windows, roster floors and series rollover use the saved policy',async()=>{
+ const s=await setup();try{
+  s.env.LEAGUE_SUITE_DB=s.DB;
+  s.sql.exec(fs.readFileSync('migrations/202612_shared_season_planning.sql','utf8'));
+  s.sql.exec('CREATE TABLE preview_league_results(id TEXT PRIMARY KEY,draft_json TEXT,revision INTEGER)');
+  const key=crypto.randomUUID(),teamId='season:new-six:'+key;
+  const roster={min:1,max:6,signing:'window',managerRelease:'window',selfRelease:'window'};
+  const settings={league:'Sixes',season:'UFL Season 3',format:'6v6',size:6,maxTeamSize:6,competitionRules:{roster},teams:[{id:'team-1',seasonTeamKey:key,name:'One'}],weekday:4,time:'21:00',spacingMinutes:30,timeZone:'America/New_York',startDate:'2020-01-02'};
+  const draft={...createLeagueDraft(settings)};
+  const call=async body=>{const res=await seasonPlanningApi(new Request(origin,{method:'POST',headers:{origin},body:JSON.stringify(body)}),{DB:s.DB,PUBLIC_DB:s.DB,SUITE_ACTOR:{role:'admin',discord_id:'admin'}});return {status:res.status,...await res.json()};};
+  const save=revision=>call({action:'league',id:'new-six',seasonId:'season-3',revision,draft});
+  assert.equal((await save(0)).status,200);
+  assert.equal((await s.grant('manager',teamId)).status,200);
+  const link=await s.create('manager',teamId);draft.registrationOpen=false;
+  assert.match((await save(1)).error,/requires 1/);
+  assert.equal((await s.join('player',link)).status,200);
+  assert.equal((await save(1)).status,200);
+  assert.match((await s.join('other',link)).error,/signings are closed/);
+  const release=(actor,userId)=>s.call(invites,actor,{action:'release',teamId,userId});
+  assert.match((await release('manager','player')).error,/releases are closed/);
+  assert.match((await release('player','player')).error,/releases are closed/);
+  draft.settings.windows=[{type:'transfer',from:'2020-01-02',to:'2099-12-31',name:'Transfers'}];
+  assert.equal((await save(2)).status,200);
+  assert.equal((await s.join('other',link)).status,200);
+  assert.equal((await release('other','player')).status,403);
+  assert.equal((await release('other','other')).status,200);
+  assert.match((await release('manager','player')).error,/minimum roster/);
+  assert.equal((await s.join('other',link)).status,200);
+  assert.equal((await release('manager','other')).status,200);
+  const series=(action,revision)=>call({action,id:'new-six',revision});
+  const defaults=await series('series-defaults',0);
+  assert.equal(defaults.status,200);assert.equal(defaults.defaults.competitionRules.roster.min,1);assert.equal(defaults.defaults.teams,undefined);assert.equal(defaults.defaults.windows,undefined);
+  assert.equal((await series('series-activate',0)).status,409);
+  assert.equal((await series('series-activate',1)).status,200);
+  const tens=createLeagueDraft({...settings,league:'Tens',format:'10v10',size:10,maxTeamSize:14,competitionRules:{roster:{...roster,min:6,max:14}},teams:[]});
+  assert.equal((await call({action:'league',id:'new-ten',revision:0,seasonId:'season-3',draft:tens})).status,200);
+  assert.equal((await call({action:'series-activate',id:'new-ten',revision:0})).status,200);
+  const {onRequestGet}=await import('../functions/api/league/active-seasons.js');
+  const directory=async()=> (await (await onRequestGet({env:s.env,request:new Request(origin)})).json()).seasons.map(s=>s.series).sort();
+  assert.deepEqual(await directory(),['10v10','6v6']);
+  const read=async()=>await (await onRequestGet({env:s.env,request:new Request(origin+'/?series=6v6')})).json();
+  assert.deepEqual((await read()).seasons[0].clubs,['One']);
+  assert.equal((await series('series-clear',2)).status,200);assert.deepEqual((await read()).seasons,[]);assert.deepEqual(await directory(),['10v10']);
+ }finally{s.sql.close();}
+});

@@ -1,3 +1,4 @@
+import {setSeries,installDefaultsPicker,seriesControls} from './competition-series.js';
 import {createLeagueDraft,registerLeagueTeam,buildLeagueSchedule,fixtureCandidates,zonedTimestamp,validateScheduleSettings,validateTeamRules,registrationAllowed,upgradeDraftByePolicy} from './league-engine.js?v=20261021-calendar1';
 import {mergeSharedTestDraft} from './league-va-schedule.js';
 import {reconcileSharedLeagues} from './league-shared-workspace.js';
@@ -17,7 +18,7 @@ import {installInternationalTeamSetup} from './league-international-setup.js?v=2
 import {editDraftTeam,removeDraftTeam,updatePageSettings} from './league-page-model.js';
 import {acceptFixtureResult,restoreAcceptedResults} from './league-results.js?v=20261016-suite1';
 import {importAutomaticTrial} from './league-ea-auto.js?v=20261016-suite1';
-import {enhanceLeagueWorkshop} from './league-workshop-ux.js?v=creation-guide1';
+import {enhanceLeagueWorkshop} from './league-workshop-ux.js?v=season-rosters1';
 import {registrationRequest} from './league-registration-invites.js';
 import {installWorkshopBrand} from './league-workshop-brand.js?v=20261206-worker-preview';
 import {watchUnsaved,registrationTeamRows} from './league-workspace-status.js?v=20261211-registration';
@@ -109,12 +110,18 @@ function renderDrafts({sectionOnly=false}={}){
  root.querySelectorAll('[data-registration]').forEach(button=>button.addEventListener('click',async()=>{
   const index=Number(button.dataset.registration),draft=drafts[index];if(!draft.registrationOpen&&draft.scheduleGenerated&&!confirm('Reopen registration and clear this draft schedule? Teams are preserved. No live results are affected.'))return;
   button.disabled=true;try{
-   if(draft.settings.inviteBoardId)await registrationRequest({action:'update',boardId:draft.settings.inviteBoardId,settings:draft.settings,open:!draft.registrationOpen});
-   drafts[index]=draft.registrationOpen?{...draft,registrationOpen:false}:createLeagueDraft(draft.settings);review.hidden=true;persistDrafts();renderDrafts();pageReport('Registration updated and saved, including the shared invitation when connected.');
+   const changed=draft.registrationOpen?{...draft,registrationOpen:false}:createLeagueDraft(draft.settings);
+   if(draft.settings.sharedPlanRevision&&!draft.settings.collectionEnabled)changed.settings.sharedPlanRevision=await savePlan(changed,findPlanningSeason(changed.settings.season));
+   drafts[index]=changed;review.hidden=true;persistDrafts();renderDrafts();
+   if(draft.settings.inviteBoardId){
+    try{await registrationRequest({action:'update',boardId:draft.settings.inviteBoardId,settings:draft.settings,open:changed.registrationOpen});}
+    catch{pageReport('League registration saved. Use Update invite settings in Teams to retry syncing the signup board.');return;}
+   }
+   pageReport('Registration updated and saved.');
   }catch(error){button.disabled=false;pageReport(`Registration was not changed: ${error.message}`);}
  }));
  root.querySelectorAll('[data-generate]').forEach(button=>button.addEventListener('click',()=>{try{const index=Number(button.dataset.generate);drafts[index]=buildLeagueSchedule(drafts[index].settings);renderDrafts();message.textContent='Draft fixtures generated. Nothing was published or counted as an official result.';}catch(error){message.textContent=error.message;}}));
- renderAdministration({drafts,seasons:[...new Set([...seasons,...[...planningSeasons.values()].map(s=>s.name)])],competitions,updateLeague,addSeason,addCompetition,report:text=>message.textContent=text});
+ renderAdministration({drafts,seasons:[...new Set([...seasons,...[...planningSeasons.values()].map(s=>s.name)])],competitions,updateLeague,updateWindows,addSeason,addCompetition,report:text=>message.textContent=text});
  root.querySelectorAll('[data-registration],[data-generate]').forEach(button=>{const index=Number(button.dataset.registration??button.dataset.generate);if(drafts[index].acceptedResults?.length){button.disabled=true;button.title='Accepted results exist. Export a backup before starting a new season draft.';}});
  root.querySelectorAll('.workshop-league').forEach((card,index)=>{
   const button=document.createElement('button');button.type='button';button.textContent='Open league tabs';button.onclick=()=>{try{persistDrafts();navigateWorkspace(index,'overview');pageHost.scrollIntoView({block:'start'});}catch(error){message.textContent=`Could not save this draft: ${error.message}`;}};card.querySelector('h2').after(button);
@@ -132,7 +139,7 @@ function renderDrafts({sectionOnly=false}={}){
   renderLeaguePage({host:pageHost,card:root.querySelector(`#league-${index}`),draft:drafts[index],allDrafts:drafts,index,tab:activeTab,
    onTab:tab=>{if(tab===activeTab)return;navigateWorkspace(activeLeague,tab,true);const panel=pageHost.querySelector('[role="tabpanel"]');panel.scrollIntoView({block:'start'});const compact=pageHost.querySelector("[data-league-section]"),selected=compact?.offsetWidth?compact:pageHost.querySelector(`[data-tab="${tab}"]`);selected.scrollIntoView({block:'nearest',inline:'nearest'});selected.focus({preventScroll:true});},onClose:()=>{navigateWorkspace(null);document.querySelector('.league-library-heading').scrollIntoView({block:'start'});document.querySelector('[data-new-league]').focus({preventScroll:true});},
    onSettings:settings=>{updateLeague(index,settings);persistDrafts();},
-   onCorrect:async(fixtureId,values,destination)=>{if(destination==='online'){const id=drafts[index].settings.serverLeagueId||drafts[index].settings.trialSchedule,row=sharedLeagues.get(id);if(!row)throw Error('Enable shared collection for this league first.');const response=await fetch('/api/league-suite/league-results',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,revision:row.revision,fixtureId,values,...(values.acceptNight||values.acceptPending?{operation:values.acceptNight?'accept-night':'accept-pending',matchId:values.eaMatchId,reviewKey:values.reviewKey}:{})})}),data=await response.json();if(!response.ok)throw Error(data.error);await syncSharedResults(true);pageReport('Correction saved online. Future EA checks will not overwrite it.');}else{drafts[index]=values.acceptPending?acceptPendingResult(drafts[index],fixtureId,values.eaMatchId,values):correctFixture(drafts[index],fixtureId,values);drafts[index].acceptedResults.find(r=>r.fixtureId===fixtureId).correction.localOnly=true;persistDrafts();renderDrafts();pageReport('Correction saved on this device only. EA data retained; totals recalculated.');}},
+   onCorrect:async(fixtureId,values,destination)=>{if(destination==='online'){const id=drafts[index].settings.serverLeagueId||drafts[index].settings.trialSchedule,row=sharedLeagues.get(id);if(!row)throw Error('Enable shared collection for this league first.');const response=await fetch('/api/league-suite/league-results',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,revision:row.revision,fixtureId,values,...(values.acceptNight||values.acceptPending?{operation:values.acceptNight?'accept-night':'accept-pending',matchId:values.eaMatchId,reviewKey:values.reviewKey}:{})})}),data=await response.json();if(!response.ok)throw Error(data.error);await syncSharedResults(true);pageReport('Correction saved online. Future EA checks will not overwrite it.');}else{drafts[index]=values.acceptPending?acceptPendingResult(drafts[index],fixtureId,values.eaMatchId,values):correctFixture(drafts[index],fixtureId,values,{staffOverride:true});drafts[index].acceptedResults.find(r=>r.fixtureId===fixtureId).correction.localOnly=true;persistDrafts();renderDrafts();pageReport('Correction saved on this device only. EA data retained; totals recalculated.');}},
    onRegisterCollection:async()=>{try{const setup=drafts[index];
     if(setup.settings.sharedPlanRevision){
      setup.settings.sharedPlanRevision=await savePlan(setup,findPlanningSeason(setup.settings.season));
@@ -181,13 +188,14 @@ function renderDrafts({sectionOnly=false}={}){
     if(!response.ok)throw Error(data.error||'Could not save competition settings.');
     await syncSharedResults(true);
    }else{
-    const next={...current,settings:{...current.settings,competitionRules:rules}};
+    const next={...current,settings:{...current.settings,...(rules.roster?{maxTeamSize:rules.roster.max}:{}),competitionRules:rules}};
     if(current.settings.sharedPlanRevision)next.settings.sharedPlanRevision=await savePlan(next,findPlanningSeason(next.settings.season));
     drafts[drafts.indexOf(current)]=next;persistDrafts();renderDrafts();
    }
    const msg=id||current.settings.sharedPlanRevision?'Competition settings saved for all admins.':'Competition settings saved on this device.';
    pageReport(msg);return msg;
   });
+  if(['overview','rules'].includes(activeTab))seriesControls(pageHost.querySelector('[data-page-body]'),current);
   sharedControls(pageHost,current,async season=>{
    const revision=await savePlan(current,season);
    current.settings.sharedPlanRevision=revision;persistDrafts();
@@ -216,6 +224,21 @@ function renderDrafts({sectionOnly=false}={}){
  const guide=pageHost.querySelector('.league-setup-next')?.closest('.league-next-actions');
  if(guide)guide.parentElement.prepend(guide);
  showCollectorHealth();
+}
+async function updateWindows(index,values){
+ const draft=drafts[index],id=draft.settings.serverLeagueId||draft.settings.trialSchedule;
+ const rosterWindows=list=>(list||[]).filter(w=>['registration','transfer'].includes(w.type));
+ if(!id||JSON.stringify(rosterWindows(values.windows))===JSON.stringify(rosterWindows(draft.settings.windows))){
+  updateLeague(index,values);
+  if(!id&&draft.settings.sharedPlanRevision){
+   const next=drafts[index];next.settings.sharedPlanRevision=await savePlan(next,findPlanningSeason(next.settings.season));persistDrafts();pageReport('League windows saved for all admins.');
+  }
+  return;
+ }
+ const row=sharedLeagues.get(id);if(!row)throw Error('Reload the shared league before saving windows.');
+ const response=await fetch('/api/league-suite/league-results',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({operation:'roster-windows',id,revision:row.revision,windows:rosterWindows(values.windows)})});
+ const data=await response.json();if(!response.ok)throw Error(data.error||'Could not save roster windows.');
+ await syncSharedResults(true);pageReport('Roster windows saved for all admins.');
 }
 function updateLeague(index,values){
  const settings=settingsFrom(values),draft=drafts[index];
@@ -255,7 +278,7 @@ function addCompetition(fields){
 form.addEventListener('submit',async event=>{event.preventDefault();const submit=form.querySelector('[type=submit]');if(submit.disabled)return;submit.disabled=true;try{
  const fields=readTeamRuleControls(form);
  const competitionRules=readCompetitionRules(form,fields.startDate);
- for(const key of Object.keys(competitionRules))delete fields[key];
+ for(const key of [...Object.keys(competitionRules),'rosterMin','signing','managerRelease','selfRelease'])delete fields[key];
  const settings=settingsFrom({...fields,competitionRules,size:Number(fields.size),teams:[]});
  if(drafts.length>=20)throw Error('This preview supports up to 20 league drafts.');
  zonedTimestamp(settings.startDate,settings.time,settings.timeZone);
@@ -339,6 +362,8 @@ try{
   const draft=restorePlan(row);
   if(index<0)drafts.push(draft);else drafts[index]=draft;
  }
+ setSeries(catalog.series);
+ form.querySelector('[data-series-picker]')?.remove();installDefaultsPicker(form);
  planningReady=true;
  form.elements.season.value=findPlanningSeason('UFL Season 3')?.name||planningSeasons.values().next().value?.name||form.elements.season.value;
 }catch(error){planningStatus='Shared seasons unavailable. '+error.message;}
