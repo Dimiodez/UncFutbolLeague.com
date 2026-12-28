@@ -105,6 +105,6 @@ export function acceptLeagueNightCandidate(draft, fixture, candidates, matchId, 
   const selected = candidates.find(candidate => candidate.matchId === String(matchId) && (!options?.reviewKey || candidate.reviewKey === options.reviewKey));
   if (!selected || selected.usedBy) throw Error('This EA record is unavailable or already assigned to a fixture. Refresh the review list.');
   const {usedBy,outsideKickoff,outsideLeagueNight,flagged,reviewKey,observedAt,playerCounts,...candidate} = selected;
-  const corrected = correctFixture({...draft,acceptedResults:[...(draft.acceptedResults || []),candidate]},fixture.id,values,options);
+  const corrected = correctFixture({...draft,acceptedResults:[...(draft.acceptedResults || []),candidate]},fixture.id,values,{...options,initialReview:true});
   return {...corrected,pendingResults:(draft.pendingResults || []).filter(result => result.fixtureId !== fixture.id)};
 }

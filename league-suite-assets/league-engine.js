@@ -2,6 +2,7 @@ import {EA_TRIAL_ID,buildEaTrial} from './league-ea-trial.js?v=20261014-trial1';
 import {EA_TEN_TRIAL_ID,buildEaTenTrial} from './league-ea-ten-trial.js';
 import {buildVaSchedule} from './league-va-schedule.js';
 import {buildInternationalSchedule} from './league-international-schedule.js';
+import {validateCompetitionRules} from './competition-rules.js';
 // Shared schedule and candidate matching logic. Never treats raw EA games as league results.
 export function validateTeamRules(values){
  if(!['6v6','10v10','Custom'].includes(values.format))throw Error('Choose a valid format.');
@@ -14,6 +15,7 @@ export function validateTeamRules(values){
 }
 export function validateScheduleSettings(settings){
  settings=validateTeamRules(settings);
+ if(settings.competitionRules!==undefined)settings={...settings,competitionRules:validateCompetitionRules(settings.competitionRules,settings.startDate)};
  const byePolicy=settings.byePolicy??'split';
  if(!['split','fullNight'].includes(byePolicy))throw Error('Choose split byes or a full-night double bye.');
  const interval=Number(settings.repeatWeeks??1),weekday=Number(settings.weekday),spacing=Number(settings.spacingMinutes);

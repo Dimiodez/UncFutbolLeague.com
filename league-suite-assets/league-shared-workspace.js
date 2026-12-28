@@ -20,7 +20,8 @@ export function reconcileSharedLeagues(localDrafts,rows){
    // Do not re-run today's candidate window against previously accepted evidence.
    next.push(mergeSharedTestDraft(draft,row.draft));
   }else{
-   const merged=mergeSharedTestDraft(next[index],row.draft);
+   const local=next[index],rules=row.draft.settings.competitionRules;
+   const merged=mergeSharedTestDraft(rules?{...local,settings:{...local.settings,competitionRules:rules}}:local,row.draft);
    next[index]=row.draft.settings.vaSchedule?merged:reconcileTeamClubLinks(merged,row.draft.settings.teams);
   }
  }

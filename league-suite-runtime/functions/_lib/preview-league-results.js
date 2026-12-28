@@ -1,3 +1,4 @@
+import {validateCompetitionRules} from '../../competition-rules.js';
 import {getSession,json,sameOrigin} from './auth.js';
 import {buildLeagueSchedule} from '../../league-engine.js';
 import {restoreAcceptedResults} from '../../league-results.js';
@@ -5,7 +6,7 @@ import {correctFixture} from '../../league-result-corrections.js';
 import {acceptPendingResult} from '../../league-pending-results.js';
 import {acceptLeagueNightCandidate,readLeagueNightGames} from './league-night-ea-review.js';
 import {consumeRateLimit} from './rate-limit.js';
-const publicDraft=draft=>({...(draft.internationalBaseline?{internationalBaseline:Object.fromEntries(['id','source','importedAt','fixtureIds','playerLinks'].map(key=>[key,draft.internationalBaseline[key]]))}:{}),pendingResults:draft.pendingResults||[],acceptedResults:draft.acceptedResults||[],settings:Object.fromEntries(['trialSchedule','serverLeagueId','season','league','format','size','maxTeamSize','keepersEnabled','startDate','weekday','secondWeekday','time','timeZone','spacingMinutes','repeatWeeks','matchnightCount','byePolicy','byePolicyRevision','collectionEnabled','scoringMode','vaSchedule','internationalSchedule','competitionKind'].filter(k=>draft.settings[k]!==undefined).map(k=>[k,draft.settings[k]]).concat([['teams',draft.settings.teams.map(t=>({id:t.id,name:t.name,eaClubId:t.eaClubId,...(t.eaClubLink?{eaClubLink:t.eaClubLink}:{}),...(t.eaClubReplacement?{eaClubReplacement:t.eaClubReplacement}:{})}))]]))});
+const publicDraft=draft=>({...(draft.internationalBaseline?{internationalBaseline:Object.fromEntries(['id','source','importedAt','fixtureIds','playerLinks'].map(key=>[key,draft.internationalBaseline[key]]))}:{}),pendingResults:draft.pendingResults||[],acceptedResults:draft.acceptedResults||[],settings:Object.fromEntries(['trialSchedule','serverLeagueId','season','league','format','size','maxTeamSize','keepersEnabled','startDate','weekday','secondWeekday','time','timeZone','spacingMinutes','repeatWeeks','matchnightCount','byePolicy','byePolicyRevision','collectionEnabled','competitionRules','scoringMode','vaSchedule','internationalSchedule','competitionKind'].filter(k=>draft.settings[k]!==undefined).map(k=>[k,draft.settings[k]]).concat([['teams',draft.settings.teams.map(t=>({id:t.id,name:t.name,eaClubId:t.eaClubId,...(t.eaClubLink?{eaClubLink:t.eaClubLink}:{}),...(t.eaClubReplacement?{eaClubReplacement:t.eaClubReplacement}:{})}))]]))});
 export async function previewLeagueResultsApi(request,env){
  try{
   const url=new URL(request.url);
@@ -44,6 +45,12 @@ export async function previewLeagueResultsApi(request,env){
   }
   if(!row)throw Error('Register this league for shared tracking first.');
   const saved=JSON.parse(row.draft_json),draft={...buildLeagueSchedule(saved.settings),acceptedResults:saved.acceptedResults||[],pendingResults:saved.pendingResults||[]};
+  if(payload.operation==='competition-settings'){
+   const rules=validateCompetitionRules(payload.rules,saved.settings.startDate);
+   if(payload.revision!==row.revision)return json({error:'League changed. Reload before saving settings.'},409);
+   const result=await env.DB.prepare("UPDATE preview_league_results SET draft_json=json_set(draft_json,'$.settings.competitionRules',json(?)),revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND revision=?").bind(JSON.stringify(rules),id,row.revision).run();
+   return result.meta.changes?json({saved:true,revision:row.revision+1}):json({error:'Concurrent change. Reload before saving.'},409);
+  }
   const fixture=draft.fixtures.find(f=>f.id===payload.fixtureId);
   if(!fixture)return json({error:'Fixture not found.'},404);
   if(payload.operation==='check-match-night'||payload.operation==='check-match-history'){

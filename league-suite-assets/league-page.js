@@ -1,4 +1,5 @@
 import {LEAGUE_TABS as SITE_LEAGUE_TABS,setPagePublished} from './league-page-model.js';
+import {pointsDescription} from './competition-rules.js';
 import {renderSectionTools,renderTeamManagement} from './league-editors.js';
 import {renderAwardsWorkbench} from './league-awards.js?v=20261203-followup';
 import {registrationAllowed} from './league-engine.js';
@@ -26,7 +27,7 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
  const moved=[];sectionMoves.set(host,moved);
  const move=(node,target)=>{if(!node)return;moved.push([node,node.parentElement]);target.append(node);};
  const settings=draft.settings,content=settings.pageContent?.[tab]||{};
- if(settings.trialSchedule){const status=document.createElement('p');status.dataset.autoTrialStatus='';status.className='workshop-warning';status.textContent='Automatic EA trial checking enabled every 5 minutes while this workshop stays open. Scheduled results populate stats and standings automatically. Test scoring: win 3, draw 1, loss 0.';host.before(status);document.querySelectorAll('[data-auto-trial-status]').forEach((el,i)=>{if(i)el.remove();});}
+ if(settings.trialSchedule){const status=document.createElement('p');status.dataset.autoTrialStatus='';status.className='workshop-warning';status.textContent='Automatic EA trial checking enabled every 5 minutes while this workshop stays open. Scheduled results populate stats and standings automatically.';host.before(status);document.querySelectorAll('[data-auto-trial-status]').forEach((el,i)=>{if(i)el.remove();});}
  let awardController=null;
  host.hasUnsavedWorkspace=()=>Boolean(host.querySelector('form[data-unsaved="true"]')||awardController?.hasUnsavedChanges());
  const guard=action=>{
@@ -80,6 +81,11 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
  else if(tab==='awards'&&content.formation)note('Formation and eligibility settings saved. No lineup selected yet; candidate selection and award publishing are not connected.');
  else if(empty[tab]&&!(['stats','standings'].includes(tab)&&draft.acceptedResults?.length))note(settings.trialSchedule&&['stats','standings'].includes(tab)?'Waiting for accepted October 15 fixtures. Historical club games are excluded; these totals update after scheduled EA results are reviewed.':empty[tab]);
  if(tab==='overview'){
+  const end=settings.competitionRules?.endDate;
+  if(end){
+   const beyond=draft.fixtures.filter(f=>!f.datePending&&f.date>end).length;
+   note('Season ends '+end+(beyond?' · '+beyond+' fixture(s) scheduled after this date. Review the schedule if needed.':''));
+  }
   if(!content.text)note('Your league page is ready before any teams register. Set the rules and calendar now; add teams later.');
   note(`First eligible matchnight: ${settings.startDate} · ${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][Number(settings.weekday)]}${Number(settings.matchnightCount)===2?' & '+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][Number(settings.secondWeekday)]:''} · ${settings.time} (${settings.timeZone}) · ${settings.matchnightCount||1} night(s) every ${settings.repeatWeeks||1} week(s).`);
   const controls=card.querySelector('.workshop-settings');if(controls){controls.open=false;move(controls,admin);}
@@ -111,7 +117,7 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
  }
  if(tab==='standings'){
   const pending=(draft.acceptedResults||[]).filter(r=>r.finish==='pending');if(pending.length&&!standardTrial(draft))note(`${pending.length} result(s) awaiting finish classification.`);
-  note(standardTrial(draft)?'Test scoring: regulation win 3 · overtime win 2 · draw or overtime loss 1 · regulation loss 0. Scheduled EA fixtures only.':`Regular-time win/loss: ${content.win??3}/${content.loss??0} points · Extra-time win/loss: ${content.extraTimeWin??2}/${content.extraTimeLoss??1} · No draws. Accepted local test fixtures only.`);
+  note(standardTrial(draft)?pointsDescription(settings):`Regular-time win/loss: ${content.win??3}/${content.loss??0} points · Extra-time win/loss: ${content.extraTimeWin??2}/${content.extraTimeLoss??1} · No draws. Accepted local test fixtures only.`);
   const table=document.createElement('table');table.innerHTML=`<caption>Local preview standings · ${(draft.acceptedResults||[]).length} accepted fixtures</caption><thead><tr><th>Team</th><th>P</th><th>W</th><th>ET W</th><th>ET L</th><th>L</th><th>GF</th><th>GA</th><th>Pts</th></tr></thead><tbody>${leagueStandings(draft).map(t=>`<tr><td>${escape(t.name)}</td><td>${t.played}</td><td>${t.regularWins}</td><td>${t.extraWins}</td><td>${t.extraLosses}</td><td>${t.regularLosses}</td><td>${t.goalsFor}</td><td>${t.goalsAgainst}</td><td>${t.points}</td></tr>`).join('')}</tbody>`;body.append(table);
  }
  if(tab==='standings'&&standardTrial(draft)){
@@ -123,6 +129,6 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
   const columns=visibleStatColumns(rows);
   const table=document.createElement('table');table.innerHTML=`<caption>Scheduled EA results only · Unavailable means not supplied. Percentages use combined totals, not averages of percentages.</caption><thead><tr><th>Player</th><th>Team</th><th>EA role</th><th>Apps</th><th>Rating</th>${columns.map(([,label])=>`<th>${label}</th>`).join('')}<th>Pass %</th><th>Tackle %</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${escape(p.name)}</td><td>${escape(p.teamName)}</td><td>${escape(p.position||'Unknown')}</td><td>${p.apps}</td><td>${p.averageRating===null?'Unavailable':p.averageRating.toFixed(2)}</td>${columns.map(([key])=>`<td>${p.known[key]?p.totals[key]:'Unavailable'}</td>`).join('')}<td>${p.passAccuracy===null?'—':p.passAccuracy.toFixed(1)}</td><td>${p.tackleAccuracy===null?'—':p.tackleAccuracy.toFixed(1)}</td></tr>`).join('')}</tbody>`;body.append(table);
  }
- if(!(settings.trialSchedule&&['stats','standings'].includes(tab)))renderSectionTools({host,admin,body,tab,settings,onSettings,onReport});
- if(tab==='rules')renderSectionTools({host,admin,body:admin,tab:'standings',settings,onSettings,onReport});
+ if(!(settings.trialSchedule&&['stats','standings'].includes(tab))&&!(standardTrial(draft)&&tab==='standings'))renderSectionTools({host,admin,body,tab,settings,onSettings,onReport});
+ if(tab==='rules'&&!standardTrial(draft))renderSectionTools({host,admin,body:admin,tab:'standings',settings,onSettings,onReport});
 }
