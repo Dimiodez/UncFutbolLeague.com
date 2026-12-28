@@ -11,6 +11,7 @@ import {renderAdministration} from './league-administration.js';
 import {renderLeaguePage} from './league-page.js?v=20261209-mobile-scoring';
 import {linkDraftTeamClub} from './league-team-linking.js';
 import {eaClubRequest,mountTeamClubSearch} from './league-team-search.js?v=20261112-link1';
+import {renderTeamImport} from './league-team-import.js?v=20261211-team-import';
 import {installInternationalTeamSetup} from './league-international-setup.js?v=20261112-link1';
 import {editDraftTeam,removeDraftTeam,updatePageSettings} from './league-page-model.js';
 import {acceptFixtureResult,restoreAcceptedResults} from './league-results.js?v=20261016-suite1';
@@ -24,7 +25,7 @@ import {installEaTestLab} from './league-ea-test.js?v=20261015-ux1';
 import {correctFixture,applyConfirmedTrialCorrection} from './league-result-corrections.js';
 import {workspaceId,workspaceLocation,workspaceUrl} from './workspace-location.js';
 import {LEAGUE_TABS} from './league-page-model.js';
-const uxStyle=document.createElement('link');uxStyle.rel='stylesheet';uxStyle.href='/league-suite-assets/league-workshop-ux.css?v=20261203-followup';document.head.append(uxStyle);
+const uxStyle=document.createElement('link');uxStyle.rel='stylesheet';uxStyle.href='/league-suite-assets/league-workshop-ux.css?v=20261211-team-import';document.head.append(uxStyle);
 const clubLinkStyle=document.createElement('link');clubLinkStyle.rel='stylesheet';clubLinkStyle.href='/league-suite-assets/league-team-search.css?v=20261112-link1';document.head.append(clubLinkStyle);
 installWorkshopBrand();
 installEaTestLab();
@@ -148,6 +149,20 @@ function renderDrafts({sectionOnly=false}={}){
    onTeamRemove:id=>{drafts[index]=removeDraftTeam(drafts[index],id);renderDrafts();persistDrafts();pageReport('Team removed from this draft league only. No live data was changed. Restore an exported draft backup to recover it.');},onReport:pageReport});
  }
  enhanceLeagueWorkshop({drafts,activeLeague,activeTab,pageHost,sectionOnly});
+ if(activeLeague!==null&&['teams','overview'].includes(activeTab)){
+  const index=activeLeague,current=drafts[index];
+  renderTeamImport(pageHost.querySelector('[data-page-body]'),current,drafts,sharedLeagues,next=>{
+   if(drafts[index]!==current||activeLeague!==index)throw Error('The league changed. Reopen the import and review your selection.');
+   drafts[index]=next;
+   try{persistDrafts();}catch(error){drafts[index]=current;throw error;}
+   const count=next.settings.teams.length-current.settings.teams.length;
+   renderDrafts();
+   const feedback=count+(count===1?' team imported':' teams imported')+' and saved on this device. Review EA club IDs in Teams before scheduling.';
+   const panel=pageHost.querySelector('.season-team-import');
+   const saved=document.createElement('p');saved.setAttribute('role','status');saved.textContent=feedback;
+   panel.after(saved);panel.querySelector('summary').focus({preventScroll:true});panel.scrollIntoView({block:'center'});
+  });
+ }
  showCollectorHealth();
 }
 function updateLeague(index,values){

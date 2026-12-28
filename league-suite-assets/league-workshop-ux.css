@@ -41,3 +41,16 @@
 }
 
 .team-readiness.card{padding:clamp(12px,2.5vw,20px)}
+
+.season-team-import{margin-block:0 1rem;min-width:0}
+.season-team-import summary{cursor:pointer;padding-block:.65rem;font-weight:800}
+.season-team-import [data-content]{padding:.5rem 0;overflow-wrap:anywhere}
+.season-team-import form{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}
+.season-team-import select{min-width:0;width:100%;text-overflow:ellipsis}
+.season-team-import .import-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.5rem}
+.season-team-import label.import-choice{display:flex;align-items:center;gap:.75rem;min-height:46px;padding:.65rem;border:1px solid #37536c;border-radius:.4rem;cursor:pointer;margin:0}
+.season-team-import .import-choice:has(:checked){border-color:#5eb6ff;background:#399cec1a}
+.season-team-import .import-choice:has(:disabled){opacity:.72;cursor:default}
+.season-team-import .import-choice input{width:1.2rem;height:1.2rem;min-height:0;flex:none;margin:0}
+.season-team-import small{display:block;font-weight:400}
+.season-team-import button{justify-self:start}
