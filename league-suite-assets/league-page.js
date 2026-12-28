@@ -7,7 +7,7 @@ import {playerTotals} from './league-player-stats.js?v=20261015-recovery1';
 import {renderSeasonCalendar} from './league-season-tools.js';
 import {renderCupPlanner} from './league-cup-planner.js';
 import {renderRegistrationInvites,renderSharedRoster} from './league-registration-invites.js?v=20261203-followup';
-import {renderSeasonRollover} from './league-season-rollover.js';
+import {renderSeasonTeamAccess} from './season-team-access.js';
 import {renderMatchManagement} from './league-match-management.js?v=20261209-mobile-scoring';
 import {matchdayReturn} from './matchday-location.js';
 import {visibleStatColumns} from './league-stat-columns.js';
@@ -89,10 +89,10 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
   move(card.querySelector('.workshop-registration'),body);
   renderTeamManagement({host,admin,draft,onTeamEdit,onTeamRemove,onReport});
   renderRegistrationInvites({host:admin,draft,onSettings,onImport:onImportTeam,onReport});
-  renderSeasonRollover(admin,draft);
+  if(settings.sharedPlanRevision)renderSeasonTeamAccess(body,draft,true);
   renderTeamClubLinks({host:body,draft,onLink:onTeamLink});
  }
- if(tab==='players'){body.replaceChildren();renderSharedRoster(body,draft);}
+ if(tab==='players'){body.replaceChildren();if(settings.sharedPlanRevision)renderSeasonTeamAccess(body,draft,false);if(settings.inviteBoardId||!settings.sharedPlanRevision)renderSharedRoster(body,draft);}
  if(tab==='matches'){
   renderMatchManagement(body,draft,onCorrect,onReport);
   const collection=document.createElement('section');collection.className='card';collection.innerHTML='<h3>Shared background collection</h3><p>Owner/admin can enable this scheduled league for server collection. It runs with the browser closed. Shared writes require Discord sign-in; local corrections remain available.</p><button type="button">Enable background collection for this league</button>';collection.querySelector('button').dataset.registerCollection='';collection.querySelector('button').onclick=()=>onRegisterCollection();body.prepend(collection);

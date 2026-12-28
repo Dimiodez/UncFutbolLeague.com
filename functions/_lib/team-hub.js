@@ -25,11 +25,11 @@ export async function liveTeamHub(request,env){
  const id=request.method==='GET'?new URL(request.url).searchParams.get('team'):input.teamId;
  if(!id&&request.method==='GET'){
   const catalog=await accessTeams(env),assigned=await userAssignments(env,actor.discord_id,catalog),teams=[];
-  for(const team of catalog){const role=assigned.find(a=>a.teamId===team.id)?.role;if(role||actor.role==='owner'||team.kind==='member'&&actor.role==='admin')teams.push({...team,...(team.kind==='member'?{memberTeam:true}:{}),allowed:true,membershipRole:role||'inspection',canEdit:role==='manager',isOwner:actor.role==='owner'});}
+  for(const team of catalog){const role=assigned.find(a=>a.teamId===team.id)?.role;if(role||actor.role==='owner'||['member','season'].includes(team.kind)&&actor.role==='admin')teams.push({...team,...(team.kind==='member'?{memberTeam:true}:{}),allowed:true,membershipRole:role||'inspection',canEdit:role==='manager',isOwner:actor.role==='owner'});}
   return json({teams,accountId:actor.discord_id,canAssign:['owner','admin'].includes(actor.role)});
  }
  if(typeof id==='string'&&id.startsWith('member:'))return memberTeamHub(request,env,actor,id,input);
- if(typeof id==='string'&&/^(international|house):/.test(id))return genericTeamHub(request,env,actor,id,input);
+ if(typeof id==='string'&&/^(international|house|season):/.test(id))return genericTeamHub(request,env,actor,id,input);
  const team=hubTeams().find(t=>t.id===id);if(!team)return json({error:'Team not found.'},404);
  const access=await hubContext(env.DB,actor,team);if(!access.allowed)return json({error:'This team hub is private to its assigned managers, linked roster members and the owner.'},403);
  const {players}=await rosterSnapshot(env),roster=await accountRoster(env.DB,id,players[team.division].filter(p=>p.club===team.key).map(p=>({id:String(p.identity),profileId:String(p.id||p.identity),name:p.name})));
@@ -47,9 +47,9 @@ export async function liveTeamHub(request,env){
 }
 async function genericTeamHub(request,env,actor,id,input){
  const team=(await accessTeams(env)).find(t=>t.id===id);if(!team)return json({error:'Team not found.'},404);
- const role=await roleFor(env.DB,actor.discord_id,team),canEdit=role==='manager';if(!role&&actor.role!=='owner')return json({error:'This team hub is private to its assigned managers and players.'},403);
+ const role=await roleFor(env.DB,actor.discord_id,team),canEdit=role==='manager';if(!role&&actor.role!=='owner'&&!(team.kind==='season'&&actor.role==='admin'))return json({error:'This team hub is private to its assigned managers and players.'},403);
  const roster=await accountRoster(env.DB,id),saved=await env.DB.prepare('SELECT payload,revision,updated_at FROM team_access_playbooks WHERE team_id=?').bind(id).first();
- if(request.method==='GET')return json({team:{...team,canEdit,isOwner:actor.role==='owner',canAssign:['owner','admin'].includes(actor.role),league:team.season+' · '+team.division,logo:'/assets/ufl-mark.webp'},roster,rosterSource:'Registered team accounts',accountId:actor.discord_id,playbook:saved?JSON.parse(saved.payload):{version:1,boards:[]},revision:saved?.revision||0,updatedAt:saved?.updated_at||null});
+ if(request.method==='GET')return json({team:{...team,canEdit,isOwner:actor.role==='owner',canAssign:['owner','admin'].includes(actor.role),league:team.season+' · '+(team.leagueName||team.division),logo:'/assets/ufl-mark.webp'},roster,rosterSource:'Registered team accounts',accountId:actor.discord_id,playbook:saved?JSON.parse(saved.payload):{version:1,boards:[]},revision:saved?.revision||0,updatedAt:saved?.updated_at||null});
  if(!canEdit)return json({error:'Only assigned managers can edit this team.'},403);
  if(input.accountId!==actor.discord_id||!Number.isSafeInteger(input.revision)||input.revision<0)return json({error:'Account or revision changed. Reload before saving.'},409);
  let payload;try{payload=JSON.stringify(validatePlaybook(input.playbook,roster));}catch(error){return json({error:error.message},400);}

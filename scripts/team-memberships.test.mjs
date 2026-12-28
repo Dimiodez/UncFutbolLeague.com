@@ -7,6 +7,10 @@ import {ensureTeamAccess,accessTeams,roleFor} from '../functions/_lib/team-acces
 import {sha256} from '../functions/_lib/auth.js';
 import {newTactic} from '../team-tactics-model.js';
 import {isPublicFile} from './publication.mjs';
+import {seasonPlanningApi} from '../functions/_lib/season-planning.js';
+import {importSeasonTeams} from '../league-suite-assets/league-team-import.js';
+import {createLeagueDraft} from '../league-suite-assets/league-engine.js';
+import {dashboardAction} from '../league-suite-runtime/functions/_lib/preview-dashboard.js';
 const origin='https://site.test';
 async function setup(){
  const sql=new DatabaseSync(':memory:');sql.exec(fs.readFileSync(new URL('../migrations/0001_auth.sql',import.meta.url),'utf8'));
@@ -115,4 +119,34 @@ test('signup page, login return and publication include the complete join path w
  assert.match(html,/<footer class="site-footer">/,'shared support links must remain available');
  const head=await onRequest({...pageContext,request:new Request(origin+'/join-team',{method:'HEAD'})});
  assert.equal(head.status,200);assert.equal(await head.text(),'');
+});
+
+test('imported season teams start empty, support multiple assigned managers, and admit only fresh player joins',async()=>{
+ const s=await setup();
+ try{
+  s.env.LEAGUE_SUITE_DB=s.DB;
+  s.sql.exec(fs.readFileSync('migrations/202612_shared_season_planning.sql','utf8'));
+  s.sql.exec('CREATE TABLE preview_league_results(id TEXT PRIMARY KEY,draft_json TEXT)');
+  const settings={season:'UFL Season 3',league:'UFL 6v6',format:'6v6',size:6,maxTeamSize:8,weekday:4,spacingMinutes:30,startDate:'2027-01-21',time:'21:00',timeZone:'America/New_York',teams:[]};
+  const source={...settings,season:'Season 2',startDate:'2026-10-15',teams:[{id:'team-6',name:'UFL Roma',eaClubId:'77',managerDiscordId:'other',players:['third']}]};
+  const draft=importSeasonTeams(createLeagueDraft(settings),source,['team-6']);
+  const key=crypto.randomUUID();draft.settings.teams[0].seasonTeamKey=key;
+  const saved=await seasonPlanningApi(new Request(origin+'/api/season-planning',{method:'POST',headers:{origin},body:JSON.stringify({action:'league',seasonId:'season-3',id:'new-six',revision:0,draft})}),{DB:s.DB,SUITE_ACTOR:{role:'admin',discord_id:'admin'}});
+  assert.equal(saved.status,200,await saved.clone().text());
+  const id='season:new-six:'+key;
+  const catalog=await s.call(assignments,'admin',null,'?league=new-six');
+  assert.deepEqual(catalog.teams.map(t=>t.id),[id]);assert.deepEqual(catalog.members,[]);
+  assert.equal((await s.grant('manager',id)).status,200);assert.equal((await s.grant('second',id)).status,200);
+  const hub=actor=>s.call(liveTeamHub,actor,null,'?team='+encodeURIComponent(id));
+  assert.deepEqual((await hub('manager')).roster,[]);
+  assert.equal((await hub('other')).status,403);assert.equal((await hub('third')).status,403);
+  const signup=await s.create('manager',id);
+  assert.equal((await s.join(null,signup)).status,401);assert.equal((await s.join('player',signup)).status,200);
+  const view=await hub('player');assert.equal(view.team.canEdit,false);assert.deepEqual(view.roster.map(p=>p.id),['account:player']);
+  assert.equal((await hub('second')).team.canEdit,true);
+  assert.equal((await s.join('player',signup)).alreadyJoined,true);
+  assert.equal((await s.call(assignments,'admin',null,'?league=new-six')).members.length,3);
+  const blocked=await dashboardAction(new Request(origin,{method:'POST'}),{DB:s.DB},{role:'admin'},{action:'rollover',includeRoster:true},new URL(origin));
+  assert.equal(blocked.status,410);
+ }finally{s.sql.close();}
 });

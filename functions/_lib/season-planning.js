@@ -15,10 +15,14 @@ function validateDraft(input,id){
  const normalized=validateScheduleSettings({...settings,workspaceId:id,league:settings.league.trim()});
  zonedTimestamp(normalized.startDate,normalized.time,normalized.timeZone);
  if(!Array.isArray(normalized.teams)||normalized.teams.length>40)throw Error('Check the team list.');
- const ids=new Set();
+ const ids=new Set(),keys=new Set();
  let check=createLeagueDraft({...normalized,teams:[]});
  for(const team of normalized.teams){
   if(typeof team.name!=='string'||!/^team-\d+$/.test(team.id)||ids.has(team.id))throw Error('Use distinct draft team IDs.');
+  if(team.seasonTeamKey!==undefined){
+   if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(team.seasonTeamKey)||keys.has(team.seasonTeamKey))throw Error('Invalid or duplicate season team identity.');
+   keys.add(team.seasonTeamKey);
+  }
   ids.add(team.id);
   check=registerLeagueTeam(check,team,{restoring:true});
  }
