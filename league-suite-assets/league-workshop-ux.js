@@ -2,28 +2,143 @@ import {installTaskOverview} from './league-task-overview.js?v=20261203-followup
 import {registrationSummary,nextMatchText} from './league-workspace-status.js';
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 let wizard,creating=false,query='',seasonFilter='';
-const steps=[['League details','Give this league a name and a season.'],['Playing rules','Set the format and space for substitutes.'],['Matchnights','Choose when league games take place.'],['Review & create','Create now. Teams can register later.']];
-export function cleanWizardClone(form){delete form.dataset.unsaved;form.removeAttribute('novalidate');form.querySelectorAll('[data-wizard-part]').forEach(part=>{part.hidden=false;delete part.dataset.wizardPart;});form.querySelector('.creation-review')?.remove();form.querySelector('[type="submit"]').hidden=false;}
-function installWizard(form){
- const byeLabel=document.createElement('label');byeLabel.innerHTML='Odd-team byes<select name="byePolicy"><option value="fullNight">Full-night double bye — two games or a night off</option></select><small>One team has both kickoff slots off. Full-night byes need at least 5 teams; everyone still faces each opponent twice. Three teams cannot meet the two-different-opponents requirement with a full-night bye.</small>';form.elements.spacingMinutes.closest('label').after(byeLabel);
- const card=form.parentElement;card.classList.add('creation-card');card.querySelector('h2').textContent='Create a league';form.noValidate=true;
- const controls={...(form.elements.endDate?{endDate:2,pointsSystem:1}:{}),season:0,league:0,format:1,size:1,maxTeamSize:1,keepersEnabled:1,matchnightCount:2,secondWeekday:2,weekday:2,startDate:2,time:2,timeZone:2,repeatWeeks:2,spacingMinutes:2,byePolicy:2};
- for(const [name,step] of Object.entries(controls)){let element=form.elements.namedItem(name);while(element.parentElement!==form)element=element.parentElement;element.dataset.wizardPart=step;}
- form.querySelector('[data-team-rules-help]').dataset.wizardPart=1;form.querySelector(':scope > small:not([data-team-rules-help])').dataset.wizardPart=3;
- const chrome=document.createElement('div');chrome.className='creation-chrome';chrome.innerHTML=`<button type="button" data-close-create>Cancel setup</button><ol class="creation-steps" aria-label="League setup steps">${steps.map(([title],i)=>`<li><button type="button" data-go-step="${i}"><span>${i+1}</span>${title}</button></li>`).join('')}</ol><p data-step-description></p><p role="alert" data-setup-error></p>`;form.before(chrome);
- const review=document.createElement('section');review.className='creation-review';review.setAttribute('aria-label','Review league settings');form.querySelector('[type="submit"]').before(review);
- const actions=document.createElement('div');actions.className='creation-navigation';actions.innerHTML='<button type="button" data-previous>Back</button><button type="button" class="button button-primary" data-next>Continue</button>';form.after(actions);
- let step=0;
- const show=next=>{step=next;form.querySelectorAll('[data-wizard-part]').forEach(part=>part.hidden=Number(part.dataset.wizardPart)!==step);form.querySelector('[type="submit"]').hidden=step!==3;review.hidden=step!==3;actions.querySelector('[data-previous]').hidden=step===0;actions.querySelector('[data-next]').hidden=step===3;chrome.querySelector('[data-step-description]').textContent=steps[step][1];chrome.querySelectorAll('[data-go-step]').forEach(button=>{if(Number(button.dataset.goStep)===step)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});chrome.querySelector('[data-setup-error]').textContent='';
-  if(step===3){const value=name=>(form.elements.namedItem(name)?.value??''),day=[form.elements.weekday.selectedOptions[0].textContent,...(form.elements.matchnightCount.value==='2'?[form.elements.secondWeekday.selectedOptions[0].textContent]:[])].join(' & '),zone=form.elements.timeZone.selectedOptions[0].textContent;review.innerHTML=`<div class="review-heading"><span class="section-kicker">Ready to create</span><h3>${escape(value('league'))}</h3><p>${escape(value('season'))} · ${escape(value('format'))}</p></div><dl><div><dt>On the pitch</dt><dd>${escape(value('size'))} per side · keepers ${form.elements.keepersEnabled.checked?'enabled':'disabled'}</dd></div><div><dt>Roster capacity</dt><dd>${escape(value('maxTeamSize'))}, including substitutes</dd></div><div><dt>Matchnight</dt><dd>${escape(day)} · ${escape(value('time'))} · ${escape(zone)}</dd></div><div><dt>Starts on or after</dt><dd>${escape(value('startDate'))}</dd></div>${form.elements.endDate?`<div><dt>Season end</dt><dd>${escape(value('endDate'))||'Open-ended'}</dd></div><div><dt>Points · Forfeit · Stats lock</dt><dd>${value('pointsSystem')==='standard'?'3/1/0':'3/2/1/0'} · ${escape(value('forfeitScore'))}–0 · ${value('statsLockHours')===''?'Off':escape(value('statsLockHours'))+' hours'}</dd></div>`:''}<div><dt>Recurrence</dt><dd>${escape(value('matchnightCount'))} night(s) every ${escape(value('repeatWeeks'))} week(s) · two different opponents per night</dd></div><div><dt>Second game</dt><dd>${escape(value('spacingMinutes'))} minutes after the first</dd></div></dl><p class="setup-note">No teams needed yet. Next, configure rules and registration, then add teams and generate fixtures. Nothing goes live from this wizard.</p>`;}
-  if(step===3)review.querySelector('dl').insertAdjacentHTML('beforeend',`<div><dt>Odd-team byes</dt><dd>${form.elements.byePolicy.value==='fullNight'?'Full-night double bye — two games or a night off (5+ teams)':'Split byes — some nights may have one game'}</dd></div>`);
+const steps=[
+ ['League details','Choose an existing season or enter a new season name. Give this competition a name admins will recognize.'],
+ ['Playing rules','Choose the team format, roster limit and scoring rules for this league.'],
+ ['Matchnights','Choose the playing nights and kickoff times. You can reschedule individual fixtures later.'],
+ ['Review & create','Check the details below. You can edit any section before creating the league.']
+];
+
+export function cleanWizardClone(form){
+ delete form.dataset.unsaved;
+ form.removeAttribute('novalidate');
+ form.querySelectorAll('[data-wizard-part]').forEach(part=>{part.hidden=false;delete part.dataset.wizardPart;});
+ form.querySelector('.creation-review')?.remove();
+ const submit=form.querySelector('[type="submit"]');
+ const navigation=form.querySelector('.creation-navigation');
+ if(navigation){navigation.before(submit);navigation.remove();}
+ submit.hidden=false;
+}
+
+function reviewLeague(form){
+ const fields=form.elements;
+ const selected=name=>fields[name].selectedOptions[0].textContent;
+ const days=[selected('weekday')];
+ if(fields.matchnightCount.value==='2')days.push(selected('secondWeekday'));
+ const [hour,minute]=fields.time.value.split(':').map(Number);
+ const first=hour*60+minute,second=first+Number(fields.spacingMinutes.value);
+ const kickoff=minutes=>{
+  const h=Math.floor(minutes/60)%24;
+  return (h%12||12)+':'+String(minutes%60).padStart(2,'0')+(h>=12?' PM':' AM')+(minutes>=1440?' (+1 day)':'');
  };
- const validThrough=target=>{for(let i=0;i<=target;i++){const invalid=[...form.querySelectorAll(`[data-wizard-part="${i}"] input,[data-wizard-part="${i}"] select`)].find(input=>!input.checkValidity());if(invalid){show(i);chrome.querySelector('[data-setup-error]').textContent=invalid.validationMessage;invalid.focus();return false;}}return true;};
- const focusStep=()=>{chrome.scrollIntoView({block:'start'});const target=form.querySelector('[data-wizard-part]:not([hidden]) input:not([readonly]),[data-wizard-part]:not([hidden]) select')||review;target.tabIndex=target===review?-1:target.tabIndex;target.focus({preventScroll:true});};
- actions.querySelector('[data-next]').onclick=()=>{if(validThrough(step)){show(step+1);focusStep();}};actions.querySelector('[data-previous]').onclick=()=>{show(Math.max(0,step-1));focusStep();};chrome.querySelectorAll('[data-go-step]').forEach(button=>button.onclick=()=>{const target=Number(button.dataset.goStep);if(target<step||validThrough(target-1)){show(target);focusStep();}});
- chrome.querySelector('[data-close-create]').onclick=()=>{creating=false;card.hidden=true;document.querySelector('main.workshop').classList.remove('is-creating-league');document.querySelector('.league-library-heading').hidden=false;document.querySelector('.league-library-filters').hidden=false;document.querySelector('[data-new-league]').focus();};
- form.addEventListener('submit',event=>{if(step!==3){event.preventDefault();event.stopImmediatePropagation();if(validThrough(step))show(step+1);}else if(!validThrough(2)){event.preventDefault();event.stopImmediatePropagation();}},true);
- show(0);return {card,focus:focusStep,reset:()=>{delete form.dataset.unsaved;show(0);}};
+ const section=(index,rows)=>`<section><div class="review-section-title"><h3>${steps[index][0]}</h3><button type="button" data-edit-step="${index}" aria-label="Edit ${steps[index][0].toLowerCase()}">Edit</button></div><dl>${rows.map(([label,value])=>`<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>`;
+ const rules=[['Format',selected('format')+' · '+fields.size.value+' per side'],['Roster',fields.maxTeamSize.value+' players maximum · keepers '+(fields.keepersEnabled.checked?'enabled':'disabled')]];
+ if(fields.pointsSystem)rules.push(['Points system',selected('pointsSystem')],['Forfeit score',fields.forfeitScore.value+'–0'],['Player stats lock',fields.statsLockHours.value===''?'Off':fields.statsLockHours.value==='0'?'Immediately':fields.statsLockHours.value+' hours after match time']);
+ const calendar=[['Playing nights',days.join(' & ')+' · '+selected('repeatWeeks')],['Kickoffs',kickoff(first)+' and '+kickoff(second)+' · '+selected('timeZone')],['Start on or after',fields.startDate.value]];
+ if(fields.endDate)calendar.push(['Season end',fields.endDate.value||'Open-ended']);
+ calendar.push(['Odd-team byes',selected('byePolicy')]);
+ return section(0,[['League',fields.league.value],['Season',fields.season.value]])+section(1,rules)+section(2,calendar);
+}
+
+function installWizard(form){
+ const byeLabel=document.createElement('label');
+ byeLabel.innerHTML='Odd-team byes<select name="byePolicy"><option value="fullNight">Full night off</option></select><small>With an odd number of teams, one team sits out both kickoffs. This schedule needs at least five teams.</small>';
+ form.elements.spacingMinutes.closest('label').after(byeLabel);
+ const card=form.parentElement;
+ card.classList.add('creation-card');
+ card.querySelector('h2').textContent='Create a league';
+ form.noValidate=true;
+ const fieldGroups=[['season','league'],['format','maxTeamSize','keepersEnabled','pointsSystem'],['matchnightCount','weekday','startDate','time','repeatWeeks','spacingMinutes','byePolicy','endDate']];
+ fieldGroups.forEach((names,index)=>names.forEach(name=>{
+  let element=form.elements.namedItem(name);
+  if(!element)return;
+  while(element.parentElement!==form)element=element.parentElement;
+  element.dataset.wizardPart=index;
+ }));
+ form.querySelector('[data-team-rules-help]').dataset.wizardPart=1;
+ const note=form.querySelector(':scope > small:not([data-team-rules-help])');
+ note.dataset.wizardPart=3;
+ note.textContent=form.elements.pointsSystem?'Create saves this league for all League Suite admins. Next, add or import teams and assign managers.':'After creation, add teams and generate fixtures from the Teams section.';
+ const chrome=document.createElement('div');
+ chrome.className='creation-chrome';
+ chrome.innerHTML=`<button type="button" data-close-create>Back to competitions</button><ol class="creation-steps" aria-label="League setup steps">${steps.map(([title],i)=>`<li><button type="button" data-go-step="${i}" aria-label="Step ${i+1}, ${title}"><span>${i+1}</span>${['Details','Rules','Nights','Review'][i]}</button></li>`).join('')}</ol><h3 tabindex="-1" data-step-title></h3><p data-step-description></p><p role="alert" data-setup-error></p>`;
+ form.before(chrome);
+ const review=document.createElement('section');
+ review.className='creation-review';
+ review.setAttribute('aria-label','Review league settings');
+ note.before(review);
+ const submit=form.querySelector('[type="submit"]');
+ const actions=document.createElement('div');
+ actions.className='creation-navigation';
+ actions.innerHTML='<button type="button" data-previous>Back</button><button type="button" class="button button-primary" data-next></button>';
+ submit.before(actions);actions.append(submit);
+ const title=chrome.querySelector('[data-step-title]'),error=chrome.querySelector('[data-setup-error]');
+ const next=actions.querySelector('[data-next]'),previous=actions.querySelector('[data-previous]');
+ let step=0,editing=false;
+ let leagues=[];
+ function show(index,focus=false){
+  step=index;
+  form.querySelectorAll('[data-wizard-part]').forEach(part=>part.hidden=Number(part.dataset.wizardPart)!==step);
+  title.textContent=`Step ${step+1} of 4 · ${steps[step][0]}`;
+  chrome.querySelector('[data-step-description]').textContent=steps[step][1];
+  for(const button of chrome.querySelectorAll('[data-go-step]')){
+   if(Number(button.dataset.goStep)===step)button.setAttribute('aria-current','step');
+   else button.removeAttribute('aria-current');
+  }
+  review.hidden=submit.hidden=step!==3;
+  previous.hidden=step===0;
+  next.hidden=step===3;
+  next.textContent=editing||step===2?'Review league':'Next · '+(steps[step+1]?.[0]||'');
+  error.textContent='';
+  if(step===3){review.innerHTML=reviewLeague(form);editing=false;}
+  if(focus){title.focus({preventScroll:true});chrome.scrollIntoView({block:'start'});}
+ }
+ function validThrough(target){
+  const fields=form.elements;
+  if(fields.endDate)fields.endDate.min=fields.startDate.value;
+  for(const name of ['season','league'])fields[name].setCustomValidity(fields[name].value.trim()?'':'Enter a '+name+' name.');
+  const key=value=>value.trim().toLowerCase();
+  if(fields.league.value.trim()&&leagues.some(({settings})=>key(settings.season)===key(fields.season.value)&&key(settings.league)===key(fields.league.value))){
+   fields.league.setCustomValidity('This season already has a league with that name. Choose another league name or season.');
+  }
+  for(let i=0;i<=target;i++){
+   const invalid=[...form.querySelectorAll(`[data-wizard-part="${i}"] input,[data-wizard-part="${i}"] select`)].find(input=>!input.checkValidity());
+   if(invalid){
+    show(i);
+    error.textContent=invalid===fields.endDate?'Choose an end date on or after the start date.':invalid.validationMessage;
+    invalid.focus();invalid.reportValidity();return false;
+   }
+  }
+  return true;
+ }
+ function advance(){
+  const target=editing?3:step+1;
+  if(validThrough(target-1))show(target,true);
+ }
+ next.onclick=advance;
+ previous.onclick=()=>{editing=false;show(step-1,true);};
+ chrome.querySelectorAll('[data-go-step]').forEach(button=>button.onclick=()=>{
+  const target=Number(button.dataset.goStep);
+  if(target<=step||validThrough(target-1)){editing=false;show(target,true);}
+ });
+ review.onclick=event=>{
+  const button=event.target.closest('[data-edit-step]');
+  if(button){editing=true;show(Number(button.dataset.editStep),true);}
+ };
+ chrome.querySelector('[data-close-create]').onclick=()=>{
+  creating=false;card.hidden=true;document.querySelector('main.workshop').classList.remove('is-creating-league');
+  document.querySelector('.league-library-heading').hidden=false;document.querySelector('.league-library-filters').hidden=false;
+  document.querySelector('.suite-task-overview').hidden=false;document.querySelector('[data-new-league]').focus();
+ };
+ form.addEventListener('submit',event=>{
+  if(step===3){
+   if(!validThrough(2)){event.preventDefault();event.stopImmediatePropagation();}
+   return;
+  }
+  event.preventDefault();event.stopImmediatePropagation();advance();
+ },true);
+ show(0);
+ return {card,setLeagues:value=>{leagues=value;},focus:()=>show(step,true),reset:()=>{delete form.dataset.unsaved;editing=false;show(0);}};
 }
 export function enhanceLeagueWorkshop({drafts,activeLeague,activeTab,pageHost,sectionOnly=false}){
  if(sectionOnly){enhanceLeaguePage({draft:drafts[activeLeague],activeTab,pageHost});return;}
@@ -39,8 +154,8 @@ export function enhanceLeagueWorkshop({drafts,activeLeague,activeTab,pageHost,se
   top.querySelector('button').onclick=()=>{creating=true;wizard.card.hidden=false;document.querySelector('main.workshop').classList.add('is-creating-league');top.hidden=true;tools.hidden=true;wizard.focus();};
   const openAnchor=()=>{if(!['#suite-tools','#competitions'].includes(location.hash))return;if(location.hash==='#suite-tools')advanced.open=true;requestAnimationFrame(()=>document.querySelector(location.hash)?.scrollIntoView({block:'start'}));};
   window.addEventListener('hashchange',openAnchor);openAnchor();
-  chromeSetupChecklist(form);
  }
+ wizard.setLeagues(drafts);
  installTaskOverview(document.querySelector('.league-library-heading'),document.querySelector('#league-drafts'));
  const active=activeLeague!==null;document.querySelector('.suite-task-overview').hidden=active||creating;document.querySelector('.league-library-heading').hidden=active||creating;document.querySelector('.league-library-filters').hidden=active||creating;wizard.card.hidden=active||!creating;if(active){creating=false;wizard.reset();}
  document.querySelector('main.workshop').classList.toggle('is-creating-league',creating&&!active);
@@ -63,7 +178,6 @@ export function enhanceLeagueWorkshop({drafts,activeLeague,activeTab,pageHost,se
  if(active)enhanceLeaguePage({draft:drafts[activeLeague],activeTab,pageHost});
  document.querySelector('main.workshop').dispatchEvent(new Event('suite-navigation-change'));
 }
-function chromeSetupChecklist(form){const note=document.createElement('aside');note.className='setup-checklist';note.innerHTML='<strong>After creation</strong><ol><li>Choose scoring and eligibility in Rules.</li><li>Set registration and transfer windows in Schedule & results.</li><li>Prepare invitations and add teams in Teams & registration.</li><li>Close registration and generate fixtures when ready.</li></ol><p>Creating a draft or showing its preview does not publish it to the live site.</p>';form.parentElement.append(note);}
 function filterCards(){const cards=[...document.querySelectorAll('#league-drafts>.workshop-league')];let count=0;cards.forEach(card=>{card.hidden=!!(query&&!card.dataset.search.includes(query.toLowerCase())||seasonFilter&&card.dataset.season!==seasonFilter);if(!card.hidden)count++;});const status=document.querySelector('[data-library-count]');if(status)status.textContent=cards.length?`${count} of ${cards.length} leagues`:'';}
 function enhanceLeaguePage({draft,activeTab,pageHost}){
  const publication=pageHost.querySelector('[data-publication]');publication.textContent=draft.settings.pagePublished?'Hide draft preview':'Show draft preview';
@@ -87,6 +201,31 @@ function enhanceLeaguePage({draft,activeTab,pageHost}){
   const start=document.createElement('section');start.className='league-next-actions';const settings=draft.settings,id=settings.serverLeagueId||settings.trialSchedule;
   const matchday=id?'/league-suite/matchday?'+new URLSearchParams({league:id}):null;
   start.innerHTML=`<div class="league-matchday-actions"><h3>Matchday</h3>${matchday?`<a class="button button-primary" href="${escape(matchday)}">Open Matchday</a>`:'<button type="button" data-quick-tab="matches">Open schedule</button>'}</div><div class="league-task-groups"></div>`;
+  if(settings.sharedPlanRevision&&!id&&!draft.scheduleGenerated){
+   const count=settings.teams.length;
+   const guide=start.querySelector('.league-matchday-actions');
+   guide.className='league-setup-next';
+   guide.innerHTML=`<h3>${count?'Prepare teams for matchnight':'Add teams to your league'}</h3><p>${count?'Save team changes for all admins, then assign managers. Managers can send signup links from their team hubs. When the field is ready, close registration and generate fixtures in Teams.':'Import returning clubs with their EA IDs or register a new team. Each club starts this season with a fresh roster.'}</p><div><button type="button" class="button button-primary" data-setup-target="${count?'managers':'import'}">${count?'Assign team managers':'Import returning teams'}</button><button type="button" data-setup-target="${count?'registration':'add'}">${count?'Manage registration & fixtures':'Register a team'}</button></div>`;
+   for(const button of guide.querySelectorAll('[data-setup-target]'))button.onclick=()=>{
+    tabs.querySelector('[data-tab="teams"]').click();
+    const selectors={import:'.season-team-import',add:'.team-add-panel',managers:'[data-load]',registration:'.workshop-registration [data-registration]'};
+    const target=pageHost.querySelector(selectors[button.dataset.setupTarget]);
+    if(!target)return;
+    if(target.tagName==='DETAILS')target.open=true;
+    const focus=target.querySelector('summary')||target;
+    focus.focus({preventScroll:true});focus.scrollIntoView({block:'center'});
+   };
+  }
+  if(settings.sharedPlanRevision&&!id&&draft.scheduleGenerated){
+   const guide=start.querySelector('.league-matchday-actions');
+   guide.className='league-setup-next';
+   guide.innerHTML='<h3>Your fixtures are ready</h3><p>Review the schedule and confirm each team’s EA club ID before enabling background result collection.</p><div><button type="button" class="button button-primary" data-open-tracking>Set up result collection</button><button type="button" data-quick-tab="matches">Review fixtures</button></div>';
+   guide.querySelector('[data-open-tracking]').onclick=()=>{
+    tabs.querySelector('[data-tab="matches"]').click();
+    const control=pageHost.querySelector('[data-register-collection]');
+    if(control){control.closest('details').open=true;control.focus();control.scrollIntoView({block:'center'});}
+   };
+  }
   const groups=start.querySelector('.league-task-groups');
   for(const [label,keys] of tabGroups.slice(1)){
    const group=document.createElement('details'),title=document.createElement('summary');title.textContent=label;group.append(title);

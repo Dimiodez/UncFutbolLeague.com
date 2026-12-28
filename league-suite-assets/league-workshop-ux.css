@@ -54,3 +54,28 @@
 .season-team-import .import-choice input{width:1.2rem;height:1.2rem;min-height:0;flex:none;margin:0}
 .season-team-import small{display:block;font-weight:400}
 .season-team-import button{justify-self:start}
+
+/* Keep setup focused while leaving the competition directory one click away. */
+.is-creating-league .suite-task-overview,
+.is-creating-league .shared-season-directory {display:none!important}
+.creation-card [hidden] {display:none!important}
+.creation-chrome [data-step-title] {margin:1.25rem 0 .35rem}
+.creation-chrome [data-step-description] {margin:0 0 1rem;color:var(--muted,#b4c8df)}
+.creation-chrome [data-setup-error]:empty {display:none}
+.creation-chrome [data-setup-error]:not(:empty) {border-left:3px solid #ffcc69;padding:.5rem .8rem}
+.creation-review section {border-top:1px solid var(--line,#334b66);padding:.75rem 0}
+.review-section-title,.creation-navigation,.league-setup-next>div {display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.review-section-title {justify-content:space-between}
+.review-section-title h3,.creation-review dd {margin:0}
+.creation-card .creation-review dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.65rem 1rem;margin:.5rem 0}
+.creation-review dd {overflow-wrap:anywhere}
+.creation-card .creation-navigation {justify-content:flex-end;gap:.5rem;margin-top:.75rem}
+.creation-navigation [data-previous] {margin-right:auto}
+.league-setup-next {padding:1rem;border:1px solid var(--line,#334b66);border-left:3px solid var(--blue,#399cec);border-radius:6px;margin-bottom:.75rem}
+.league-setup-next h3 {margin:0}
+.league-setup-next p {margin:.5rem 0 1rem}
+@media(max-width:600px){
+ .creation-chrome .creation-steps {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ .unc-workspace.workshop .creation-steps button {align-content:start;height:100%;font-size:.75rem;line-height:1.3;overflow-wrap:anywhere}
+ .creation-navigation {padding-bottom:max(.75rem,env(safe-area-inset-bottom))}
+}
