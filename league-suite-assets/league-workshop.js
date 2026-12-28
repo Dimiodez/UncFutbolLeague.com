@@ -8,6 +8,7 @@ import {acceptPendingResult,restorePendingResults} from './league-pending-result
 import {bindTeamRuleControls,readTeamRuleControls} from './team-rule-controls.js';
 import {bindMatchnightControls} from './league-matchnight-controls.js';
 import {renderAdministration} from './league-administration.js?v=shared-seasons1';
+import {competitionEditor,installCompetitionFields,readCompetitionRules} from './competition-rule-editor.js';
 import {renderLeaguePage} from './league-page.js?v=season-team-access1';
 import {linkDraftTeamClub} from './league-team-linking.js';
 import {eaClubRequest,mountTeamClubSearch} from './league-team-search.js?v=20261112-link1';
@@ -55,6 +56,7 @@ function approveCalendarChange(signature,index){
  message.textContent=notice.textContent;return false;
 }
 form.elements.startDate.value=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
+installCompetitionFields(form,{},true);
 bindTeamRuleControls(form);
 bindMatchnightControls(form);
 form.elements.format.addEventListener('change',()=>{if(form.elements.format.value!=='Custom'){form.elements.weekday.value=form.elements.format.value==='10v10'?'2':'4';form.elements.weekday.dispatchEvent(new Event('change'));}});
@@ -171,6 +173,21 @@ function renderDrafts({sectionOnly=false}={}){
  }else directory.textContent=planningStatus;
  if(activeLeague!==null){
   const current=drafts[activeLeague];
+  if(['overview','rules','standings'].includes(activeTab))competitionEditor(pageHost.querySelector('[data-page-body]'),current,async rules=>{
+   const id=current.settings.serverLeagueId||current.settings.trialSchedule;
+   if(id){
+    const row=sharedLeagues.get(id);if(!row)throw Error('Reload the shared league before saving.');
+    const response=await fetch('/api/league-suite/league-results',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,operation:'competition-settings',revision:row.revision,rules})}),data=await response.json();
+    if(!response.ok)throw Error(data.error||'Could not save competition settings.');
+    await syncSharedResults(true);
+   }else{
+    const next={...current,settings:{...current.settings,competitionRules:rules}};
+    if(current.settings.sharedPlanRevision)next.settings.sharedPlanRevision=await savePlan(next,findPlanningSeason(next.settings.season));
+    drafts[drafts.indexOf(current)]=next;persistDrafts();renderDrafts();
+   }
+   const msg=id||current.settings.sharedPlanRevision?'Competition settings saved for all admins.':'Competition settings saved on this device.';
+   pageReport(msg);return msg;
+  });
   sharedControls(pageHost,current,async season=>{
    const revision=await savePlan(current,season);
    current.settings.sharedPlanRevision=revision;persistDrafts();
@@ -235,7 +252,9 @@ function addCompetition(fields){
 }
 form.addEventListener('submit',async event=>{event.preventDefault();const submit=form.querySelector('[type=submit]');if(submit.disabled)return;submit.disabled=true;try{
  const fields=readTeamRuleControls(form);
- const settings=settingsFrom({...fields,size:Number(fields.size),teams:[]});
+ const competitionRules=readCompetitionRules(form,fields.startDate);
+ for(const key of Object.keys(competitionRules))delete fields[key];
+ const settings=settingsFrom({...fields,competitionRules,size:Number(fields.size),teams:[]});
  if(drafts.length>=20)throw Error('This preview supports up to 20 league drafts.');
  zonedTimestamp(settings.startDate,settings.time,settings.timeZone);
  if(drafts.some(draft=>draft.settings.season.trim().toLowerCase()===settings.season.trim().toLowerCase()&&draft.settings.league.trim().toLowerCase()===settings.league.trim().toLowerCase()))throw Error('That league already exists in this season draft. Use another name.');

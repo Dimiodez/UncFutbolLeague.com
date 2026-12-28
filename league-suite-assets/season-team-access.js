@@ -39,6 +39,7 @@ export function renderSeasonTeamAccess(host,draft,edit){
     finally{assign.disabled=false;team.disabled=false;account.disabled=false;load.disabled=false;}
    };
   }
+  const rosterLink=document.createElement('a');rosterLink.href='/admin?tab=members';rosterLink.textContent='Edit roster assignments';const rosterActions=document.createElement('p');rosterActions.append(rosterLink);content.append(rosterActions);
   const show=()=>{
    const members=data.members.filter(m=>m.team_id===team.value);
    const names=role=>members.filter(m=>m.role===role).map(m=>m.name).join(', ');
