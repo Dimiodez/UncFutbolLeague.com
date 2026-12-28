@@ -13,7 +13,7 @@ export function cleanWizardClone(form){
  delete form.dataset.unsaved;
  form.removeAttribute('novalidate');
  form.querySelectorAll('[data-wizard-part]').forEach(part=>{part.hidden=false;delete part.dataset.wizardPart;});
- form.querySelector('.creation-review')?.remove();
+ form.querySelector('.creation-review')?.remove();form.querySelector('[data-series-picker]')?.remove();
  const submit=form.querySelector('[type="submit"]');
  const navigation=form.querySelector('.creation-navigation');
  if(navigation){navigation.before(submit);navigation.remove();}
@@ -32,8 +32,9 @@ function reviewLeague(form){
   return (h%12||12)+':'+String(minutes%60).padStart(2,'0')+(h>=12?' PM':' AM')+(minutes>=1440?' (+1 day)':'');
  };
  const section=(index,rows)=>`<section><div class="review-section-title"><h3>${steps[index][0]}</h3><button type="button" data-edit-step="${index}" aria-label="Edit ${steps[index][0].toLowerCase()}">Edit</button></div><dl>${rows.map(([label,value])=>`<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>`;
- const rules=[['Format',selected('format')+' · '+fields.size.value+' per side'],['Roster',fields.maxTeamSize.value+' players maximum · keepers '+(fields.keepersEnabled.checked?'enabled':'disabled')]];
- if(fields.pointsSystem)rules.push(['Points system',selected('pointsSystem')],['Forfeit score',fields.forfeitScore.value+'–0'],['Player stats lock',fields.statsLockHours.value===''?'Off':fields.statsLockHours.value==='0'?'Immediately':fields.statsLockHours.value+' hours after match time']);
+ const rules=[['Format',selected('format')+' · '+fields.size.value+' per side'],['Roster',(fields.rosterMin?fields.rosterMin.value+'–':'')+fields.maxTeamSize.value+' players · keepers '+(fields.keepersEnabled.checked?'enabled':'disabled')]];
+ if(fields.pointsSystem)rules.push(['Points system',selected('pointsSystem')],['Forfeit score',fields.forfeitScore.value+'–0'],['Player stats lock',fields.statsLockHours.value===''?'Off':fields.statsLockHours.value==='0'?'Immediately':fields.statsLockHours.value+' hours after posting']);
+ if(fields.signing)rules.push(['Midseason signings',selected('signing')],['Manager releases',selected('managerRelease')],['Player self-releases',selected('selfRelease')]);
  const calendar=[['Playing nights',days.join(' & ')+' · '+selected('repeatWeeks')],['Kickoffs',kickoff(first)+' and '+kickoff(second)+' · '+selected('timeZone')],['Start on or after',fields.startDate.value]];
  if(fields.endDate)calendar.push(['Season end',fields.endDate.value||'Open-ended']);
  calendar.push(['Odd-team byes',selected('byePolicy')]);
@@ -96,6 +97,7 @@ function installWizard(form){
  function validThrough(target){
   const fields=form.elements;
   if(fields.endDate)fields.endDate.min=fields.startDate.value;
+  if(fields.rosterMin)fields.rosterMin.max=fields.maxTeamSize.value;
   for(const name of ['season','league'])fields[name].setCustomValidity(fields[name].value.trim()?'':'Enter a '+name+' name.');
   const key=value=>value.trim().toLowerCase();
   if(fields.league.value.trim()&&leagues.some(({settings})=>key(settings.season)===key(fields.season.value)&&key(settings.league)===key(fields.league.value))){

@@ -22,7 +22,7 @@ export async function memberTeamHub(request,env,actor,id,input){
  const roster=await accountRoster(db,id);
  if(request.method==='GET'){
   const hub=await db.prepare('SELECT * FROM member_team_hubs WHERE team_id=?').bind(key).first();
-  return json({team:{id,key,name:team.name,division:leagues[0].format,season:leagues[0].season,memberTeam:true,canEdit,canAssign:staff(actor),league:leagues.map(l=>l.name+' · '+l.season).join(' / '),acceptedLeagues:leagues,managerName:team.manager_name,eaClubName:team.ea_club_name,eaClubId:team.ea_club_id,logo:'/assets/ufl-mark.webp',publicUrl:'/my-teams',publicLabel:'Team registration →'},roster,rosterSource:'Registered team accounts',playbook:JSON.parse(hub.payload),revision:hub.revision,updatedAt:hub.updated_at,accountId:actor.discord_id});
+  return json({team:{id,key,rosterPolicies:catalog.rosterPolicies,name:team.name,division:leagues[0].format,season:leagues[0].season,memberTeam:true,canEdit,canAssign:staff(actor),league:leagues.map(l=>l.name+' · '+l.season).join(' / '),acceptedLeagues:leagues,managerName:team.manager_name,eaClubName:team.ea_club_name,eaClubId:team.ea_club_id,logo:'/assets/ufl-mark.webp',publicUrl:'/my-teams',publicLabel:'Team registration →'},roster,rosterSource:'Registered team accounts',playbook:JSON.parse(hub.payload),revision:hub.revision,updatedAt:hub.updated_at,accountId:actor.discord_id});
  }
  if(!canEdit)return json({error:'Players can view their team hub. Only managers can edit it.'},403);
  if(input.accountId!==actor.discord_id||!Number.isSafeInteger(input.revision)||input.revision<0)return json({error:'Account changed or invalid revision. Reload before saving.'},409);

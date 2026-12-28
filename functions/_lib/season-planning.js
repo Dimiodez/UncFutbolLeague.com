@@ -1,3 +1,6 @@
+import {seasonRosterCountError} from './season-roster-policy.js';
+import {rosterDefaults} from '../../league-suite-runtime/competition-rules.js';
+import {seriesRows,saveSeries} from './competition-series.js';
 import {json,sameOrigin} from './auth.js';
 import {validateScheduleSettings,createLeagueDraft,registerLeagueTeam,buildLeagueSchedule,zonedTimestamp} from '../../league-suite-runtime/league-engine.js';
 import {updatePageSettings} from '../../league-suite-assets/league-page-model.js';
@@ -12,6 +15,12 @@ function validateDraft(input,id){
  if(settings.inviteBoardId!==undefined&&!/^[A-Za-z0-9_-]{24}$/.test(settings.inviteBoardId))throw Error('Invalid registration board.');
  if(settings.managerInviteUrl!==undefined&&!/^https:\/\/(?:(?:www\.)?uncfutbolleague\.com|(?:[a-zA-Z0-9-]+\.)?ufl-major-update-preview\.pages\.dev)\/league-join\.html#[A-Za-z0-9_-]{43}$/.test(settings.managerInviteUrl))throw Error('Invalid registration invite.');
  if(settings.pagePublished!==undefined&&typeof settings.pagePublished!=='boolean')throw Error('Invalid publication state.');
+ if(!settings.competitionRules?.roster&&['6v6','10v10'].includes(settings.format)){
+  const roster=rosterDefaults(settings.format);
+  roster.max=settings.maxTeamSize??roster.max;
+  roster.min=Math.min(roster.min,roster.max);
+  settings.maxTeamSize=roster.max;settings.competitionRules={...settings.competitionRules,roster};
+ }
  const normalized=validateScheduleSettings({...settings,workspaceId:id,league:settings.league.trim()});
  zonedTimestamp(normalized.startDate,normalized.time,normalized.timeZone);
  if(!Array.isArray(normalized.teams)||normalized.teams.length>40)throw Error('Check the team list.');
@@ -42,7 +51,7 @@ export async function seasonPlanningApi(request,env){
    db.prepare('SELECT id,name,revision FROM suite_planning_seasons ORDER BY name'),
    db.prepare('SELECT l.id,l.revision,l.season_id,l.payload,s.name AS season FROM suite_planning_leagues l JOIN suite_planning_seasons s ON s.id=l.season_id ORDER BY s.name,l.name')
   ]);
-  return json({seasons:seasons.results,leagues:leagues.results.map(({payload,season,...row})=>{
+  return json({series:await seriesRows(db),seasons:seasons.results,leagues:leagues.results.map(({payload,season,...row})=>{
    const draft=JSON.parse(payload);draft.settings.season=season;return {...row,draft};
   })});
  }
@@ -54,6 +63,7 @@ export async function seasonPlanningApi(request,env){
  try{input=JSON.parse(raw);}catch{return json({error:'Invalid request.'},400);}
  const {action,id,revision}=input||{};
  if(!/^[\w-]{1,80}$/.test(id||'')||!Number.isSafeInteger(revision)||revision<0)return json({error:'Invalid record or revision.'},400);
+ if(['series-defaults','series-activate','series-clear'].includes(action))return saveSeries(db,input);
  let result;
  if(action==='season'&&title(input.name)){
   const name=input.name.trim();
@@ -63,6 +73,8 @@ export async function seasonPlanningApi(request,env){
   let draft;
   try{draft=validateDraft(input.draft,id);}catch(error){return json({error:error.message},400);}
   if(typeof input.seasonId!=='string')return json({error:'Choose a shared season.'},400);
+  const rosterError=await seasonRosterCountError(env.PUBLIC_DB,id,draft.settings,draft.registrationOpen);
+  if(rosterError)return json({error:rosterError},409);
   const {league,season}=draft.settings;
   const payload=JSON.stringify(draft);
   const activeGuard='NOT EXISTS(SELECT 1 FROM preview_league_results WHERE id=?)';

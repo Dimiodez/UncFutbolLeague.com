@@ -15,6 +15,7 @@ export function validateTeamRules(values){
 }
 export function validateScheduleSettings(settings){
  settings=validateTeamRules(settings);
+ if(settings.competitionRules?.roster)settings={...settings,competitionRules:{...settings.competitionRules,roster:{...settings.competitionRules.roster,max:settings.maxTeamSize}}};
  if(settings.competitionRules!==undefined)settings={...settings,competitionRules:validateCompetitionRules(settings.competitionRules,settings.startDate)};
  const byePolicy=settings.byePolicy??'split';
  if(!['split','fullNight'].includes(byePolicy))throw Error('Choose split byes or a full-night double bye.');

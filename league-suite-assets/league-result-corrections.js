@@ -1,11 +1,11 @@
 import {DETAIL_FIELDS,PLAYER_POSITIONS,numeric,clubPlayers} from './league-player-stats.js';
 import {statsLocked} from './competition-rules.js';
-export function correctFixture(draft,fixtureId,values,{actor='Workshop editor',now=new Date().toISOString(),initialReview=false}={}){
+export function correctFixture(draft,fixtureId,values,{actor='Workshop editor',now=new Date().toISOString(),initialReview=false,staffOverride=false}={}){
  const fixture=draft.fixtures.find(f=>f.id===fixtureId);if(!fixture)throw Error('Unknown fixture.');
  const reason=String(values.reason||'').trim();if(reason.length<5||reason.length>500)throw Error('Enter a correction reason (5–500 characters).');
  const score=v=>{if(v===''||v===null||v===undefined||!Number.isInteger(Number(v))||Number(v)<0||Number(v)>100)throw Error('Enter both scores (0–100).');return Number(v);};
  const previous=(draft.acceptedResults||[]).find(r=>r.fixtureId===fixtureId),appearances=values.awardForfeit?previous?.appearances??[]:values.appearances??previous?.appearances??[];
- if(!initialReview&&statsLocked(draft.settings,previous,Date.parse(now))&&values.appearances!==undefined&&JSON.stringify(values.appearances)!==JSON.stringify(previous.appearances))throw Error('Player stats are locked for this match.');
+ if(!staffOverride&&!initialReview&&statsLocked(draft.settings,previous,Date.parse(now))&&values.appearances!==undefined&&JSON.stringify(values.appearances)!==JSON.stringify(previous.appearances))throw Error('Player stats are locked for this match.');
  const award=values.awardForfeit;
  if(award&&!['home','away'].includes(award))throw Error('Choose the team awarded the forfeit.');
  if(award){
@@ -15,7 +15,7 @@ export function correctFixture(draft,fixtureId,values,{actor='Workshop editor',n
  if(!Array.isArray(appearances)||appearances.length>50)throw Error('Too many player entries.');
  const seen=new Set();for(const p of appearances){if(!p.playerId||seen.has(p.playerId)||!p.name?.trim()||p.name.length>100||![fixture.home.id,fixture.away.id].includes(p.teamId)||!PLAYER_POSITIONS.includes(p.position||'UNK')||p.rating!==null&&(numeric(p.rating)===null||p.rating>10)||['goals','assists'].some(k=>p[k]!==null&&numeric(p[k])===null)||Object.entries(p.details||{}).some(([k,v])=>!DETAIL_FIELDS.includes(k)||v!==null&&numeric(v)===null))throw Error('Invalid player stats. Use blank for unavailable and nonnegative numbers.');seen.add(p.playerId);}
  const correction={reason,actor,at:now,statsReview:values.statsReview===true};
- const result={...(previous||{}),fixtureId,matchId:previous?.matchId||`manual:${fixtureId}`,timestamp:previous?.timestamp||fixture.startsAt,homeScore:score(values.homeScore),awayScore:score(values.awayScore),finish:values.finish||previous?.finish||'standard',appearances:appearances.map(p=>({...p,position:p.position||'UNK',teamName:[fixture.home,fixture.away].find(t=>t.id===p.teamId).name})),correction,eaOriginal:previous?.eaOriginal||(previous?{homeScore:previous.homeScore,awayScore:previous.awayScore,appearances:previous.appearances}:null),history:[...(previous?.history||[]),{...correction,before:previous?{homeScore:previous.homeScore,awayScore:previous.awayScore,appearances:previous.appearances}:null}].slice(-30)};
+ const result={...(previous||{}),postedAt:initialReview||!previous?Date.parse(now):previous.postedAt??previous.timestamp,fixtureId,matchId:previous?.matchId||`manual:${fixtureId}`,timestamp:previous?.timestamp||fixture.startsAt,homeScore:score(values.homeScore),awayScore:score(values.awayScore),finish:values.finish||previous?.finish||'standard',appearances:appearances.map(p=>({...p,position:p.position||'UNK',teamName:[fixture.home,fixture.away].find(t=>t.id===p.teamId).name})),correction,eaOriginal:previous?.eaOriginal||(previous?{homeScore:previous.homeScore,awayScore:previous.awayScore,appearances:previous.appearances}:null),history:[...(previous?.history||[]),{...correction,before:previous?{homeScore:previous.homeScore,awayScore:previous.awayScore,appearances:previous.appearances}:null}].slice(-30)};
  if(award)result.forfeitAward=award;
  else if(previous&&(previous.homeScore!==result.homeScore||previous.awayScore!==result.awayScore||previous.finish!==result.finish))delete result.forfeitAward;
  if(draft.settings.scoringMode==='noDraws'&&result.homeScore===result.awayScore)throw Error('This league does not allow draws.');

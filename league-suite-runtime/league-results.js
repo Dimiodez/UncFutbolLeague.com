@@ -20,14 +20,14 @@ export function matchUsesOvertime(result){
  return result.finish==='extraTime'||result.finish==='auto'&&result.secondsPlayed>6000;
 }
 
-export function acceptFixtureResult(draft,fixtureId,game,finish){
+export function acceptFixtureResult(draft,fixtureId,game,finish,postedAt=Date.now()){
  const fixture=draft.fixtures.find(f=>f.id===fixtureId),results=draft.acceptedResults||[];
  if(!fixture||results.some(r=>r.fixtureId===fixtureId))throw Error('Fixture is missing or already accepted.');
  if(standardTrial(draft)&&finish==='pending')finish='auto';
  if(!['regular','extraTime'].includes(finish)&&!((draft.settings.trialSchedule||standardTrial(draft))&&['pending','standard','auto'].includes(finish)))throw Error('Confirm whether the game ended in regular time or extra time.');
  const candidates=fixtureCandidates(fixture,[game],{timeZone:draft.settings.timeZone,acceptedMatchIds:results.map(r=>r.matchId)});
  if(candidates.candidates.length!==1)throw Error('This EA game does not match the scheduled clubs, date and kickoff window, or was already used.');
- return {...draft,acceptedResults:[...results,fixtureResultFromEA(fixture,game,finish,standardTrial(draft))]};
+ return {...draft,acceptedResults:[...results,{...fixtureResultFromEA(fixture,game,finish,standardTrial(draft)),postedAt}]};
 }
 
 // Both automatic acceptance and staff review use the same score and player parsing.
@@ -53,7 +53,9 @@ export function restoreAcceptedResults(draft,results=[]){
   checked=acceptFixtureResult(checked,result.fixtureId,{matchId:result.matchId,playedAt:result.timestamp,clubs:{[fixture.home.eaClubId]:{goals:result.homeScore},[fixture.away.eaClubId]:{goals:result.awayScore}}},result.finish);
   if(!Array.isArray(result.appearances)||result.appearances.length>50)throw Error('Invalid saved player appearances.');
   const seen=new Set();checked.acceptedResults.at(-1).appearances=result.appearances.map(p=>{if(!p||typeof p.playerId!=='string'||!p.playerId||seen.has(p.playerId)||typeof p.name!=='string'||p.name.length>100||!p.name.trim()||![fixture.home.id,fixture.away.id].includes(p.teamId)||p.position!==null&&!PLAYER_POSITIONS.includes(p.position)||['rating','goals','assists'].some(key=>p[key]!==null&&(!Number.isFinite(p[key])||p[key]<0))||p.rating>10)throw Error('Invalid saved player appearance.');if(p.details!==undefined&&(!p.details||typeof p.details!=='object'||Array.isArray(p.details)||Object.entries(p.details).some(([key,value])=>!DETAIL_FIELDS.includes(key)||value!==null&&(!Number.isFinite(value)||value<0))))throw Error('Invalid saved detailed stats.');seen.add(p.playerId);return {...p,teamName:[fixture.home,fixture.away].find(t=>t.id===p.teamId).name};});
- }for(const result of checked.acceptedResults){const original=results.find(r=>r.fixtureId===result.fixtureId);if(Number.isSafeInteger(original?.secondsPlayed)&&original.secondsPlayed>0){result.secondsPlayed=original.secondsPlayed;if(original.finish==='auto'&&standardTrial(draft))result.finish='auto';}if(['home','away'].includes(original?.forfeitAward))result.forfeitAward=original.forfeitAward;if(original?.provenance)result.provenance=checkedProvenance(original.provenance,checked.fixtures.find(f=>f.id===result.fixtureId));}return checked;
+ }for(const result of checked.acceptedResults){const original=results.find(r=>r.fixtureId===result.fixtureId);if(original.postedAt!==undefined&&(!Number.isSafeInteger(original.postedAt)||original.postedAt<=0))throw Error('Invalid result posting time.');
+ if(original.postedAt!==undefined)result.postedAt=original.postedAt;else delete result.postedAt;
+ if(Number.isSafeInteger(original?.secondsPlayed)&&original.secondsPlayed>0){result.secondsPlayed=original.secondsPlayed;if(original.finish==='auto'&&standardTrial(draft))result.finish='auto';}if(['home','away'].includes(original?.forfeitAward))result.forfeitAward=original.forfeitAward;if(original?.provenance)result.provenance=checkedProvenance(original.provenance,checked.fixtures.find(f=>f.id===result.fixtureId));}return checked;
 }
 export function leaguePlayerIdentity(draft,player){
  const link=draft.internationalBaseline?.playerLinks?.find(link=>link.teamId===player.teamId&&link.eaPlayerId===player.playerId);

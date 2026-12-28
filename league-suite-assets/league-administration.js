@@ -6,7 +6,7 @@ import {cleanWizardClone} from './league-workshop-ux.js';
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
 // Local draft administration only. Authorization and durable records must be wired before promotion.
-export function renderAdministration({drafts,seasons,competitions,updateLeague,addSeason,addCompetition,report}){
+export function renderAdministration({drafts,seasons,competitions,updateLeague,updateWindows=updateLeague,addSeason,addCompetition,report}){
  const overview=document.querySelector('#league-overview');
  const names=[...new Set([...seasons,...drafts.map(draft=>draft.settings.season),...competitions.map(cup=>cup.season)])];
  let suggestions=document.querySelector('#season-options');if(!suggestions){suggestions=document.createElement('datalist');suggestions.id='season-options';document.body.append(suggestions);document.querySelector('#league-builder').elements.season.setAttribute('list','season-options');}suggestions.innerHTML=names.map(name=>`<option value="${escape(name)}"></option>`).join('');
@@ -41,6 +41,6 @@ export function renderAdministration({drafts,seasons,competitions,updateLeague,a
   breaks.querySelector('form').addEventListener('submit',event=>{event.preventDefault();try{updateLeague(index,{...settings,breaks:[...(settings.breaks||[]),Object.fromEntries(new FormData(event.target))]});}catch(error){report(error.message);}});
   breaks.querySelectorAll('[data-remove-break]').forEach(button=>button.addEventListener('click',()=>{try{updateLeague(index,{...settings,breaks:(settings.breaks||[]).filter((_,pauseIndex)=>pauseIndex!==Number(button.dataset.removeBreak))});}catch(error){report(error.message);}}));
   section.append(breaks);card.querySelector('p').after(section);
-  renderLeagueWindows(card,index,draft,updateLeague,report);
+  renderLeagueWindows(card,index,draft,updateWindows,report);
  });
 }
