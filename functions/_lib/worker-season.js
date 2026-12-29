@@ -1,16 +1,22 @@
 import {buildLeagueSchedule} from '../../league-suite-runtime/league-engine.js';
 import {leagueStandings,acceptedAppearances} from '../../league-suite-runtime/league-results.js';
-import {playerTotals,matchAwardWinner} from '../../league-suite-runtime/league-player-stats.js';
+import {playerTotals,matchAwardWinner,numeric,DETAIL_FIELDS} from '../../league-suite-runtime/league-player-stats.js';
 
-export const workerSeries={'s3-6v6':'6v6','s3-10v10':'10v10'};
+import {optionalRows} from './team-access.js';
+import {seasonRosterKeys} from './season-roster-policy.js';
+
+export function nativeDivision(key){return /^s(?:3|league_[\w-]{1,80})-(6v6|10v10)$/.exec(key||'')?.[1]||null;}
+export function seasonToken(seasonId,leagueId){return seasonId==='season-3'?'3':'league_'+leagueId;}
 
 export async function activeWorkerLeague(db,key){
- const division=workerSeries[key];
+ const division=nativeDivision(key);
  if(!division)return null;
- try{return await db.prepare(`SELECT p.id,p.payload,r.draft_json,COALESCE(r.revision,p.revision) AS revision,
+ try{const row=await db.prepare(`SELECT p.id,p.season_id,p.payload,r.draft_json,COALESCE(r.revision,p.revision) AS revision,
    COALESCE(r.updated_at,p.updated_at) AS updated_at
    FROM suite_competition_series s JOIN suite_planning_leagues p ON p.id=s.active_league
-   LEFT JOIN preview_league_results r ON r.id=p.id WHERE s.series=? AND p.season_id='season-3'`).bind(division).first();}
+   LEFT JOIN preview_league_results r ON r.id=p.id WHERE s.series=?`).bind(division).first();
+  if(!row||key!=='s'+seasonToken(row.season_id,row.id)+'-'+division)return null;
+  const settings=JSON.parse(row.payload).settings;return settings.trialSchedule||settings.vaSchedule||settings.internationalSchedule?null:row;}
  catch(error){if(String(error).includes('no such table: suite_competition_series'))return null;throw error;}
 }
 
@@ -21,10 +27,21 @@ async function ballotId(league,fixture){
  return 2**50+bytes.slice(0,6).reduce((id,byte)=>id*256+byte,0);
 }
 
-export async function workerSeason(env,key){
- const division=workerSeries[key],url='/standings?season=3&division='+division;
+async function publicRosters(db,id,teams){
+ const linked=teams.filter(t=>t.seasonTeamKey||t.remoteTeamId);
+ if(!db||!linked.length)return {};
+ const keys=await seasonRosterKeys(db,id,linked);
+ const rows=await optionalRows(db,`SELECT m.team_id,COALESCE(NULLIF(u.display_name,''),u.username) AS name FROM team_access_memberships m JOIN users u ON m.user_id=u.discord_id WHERE m.team_id IN (SELECT value FROM json_each(?)) AND m.active=1 AND m.role='player' AND u.status='active' ORDER BY name COLLATE NOCASE`,[JSON.stringify(keys)]);
+ return Object.fromEntries(linked.map((team,i)=>[team.id,rows.filter(r=>r.team_id===keys[i]).map(r=>r.name)]));
+}
+async function publicPlayerKey(league,p){
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([league,p.teamId,p.playerId])));
+ return Array.from(new Uint8Array(hash).slice(0,12),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+export async function workerSeason(env,key,match=null){
+ const division=nativeDivision(key),token=key.slice(1,-(division.length+1)),url='/standings?season='+token+'&division='+division;
  const row=await activeWorkerLeague(env.LEAGUE_SUITE_DB,key);
- const base={key,division,uflSeason:3,game:'FC27',scheduleFormat:'matchdays-v1',standingsSource:url,seriesSource:'/season?series='+division,publication:{source:'accepted-worker',url},teams:{},standings:[],players:[],weeks:[]};
+ const base={key,division,token,uflSeason:token==='3'?3:null,game:'FC27',scheduleFormat:'matchdays-v1',standingsSource:url,seriesSource:'/season?series='+division,publication:{source:'accepted-worker',url},teams:{},standings:[],players:[],weeks:[]};
  if(!row)return {...base,status:'unpublished'};
  const saved=JSON.parse(row.draft_json||row.payload),settings=saved.settings;
  if(settings.format!==division)throw Error('Competition format mismatch.');
@@ -34,9 +51,23 @@ export async function workerSeason(env,key){
  const draft={settings,fixtures,acceptedResults:[...results.values()]};
  const teams=Object.fromEntries(settings.teams.map(t=>[t.id,[t.name,'/assets/ufl-mark.webp']]));
  const standings=leagueStandings(draft).map(t=>[t.id,t.played,t.wins,t.draws||0,t.played-t.wins-(t.draws||0),t.goalsFor,t.goalsAgainst,t.goalsFor-t.goalsAgainst,t.points]);
- const players=playerTotals(acceptedAppearances(draft).filter(p=>!p.statsUnderReview),settings.pageContent?.stats).map(p=>({name:p.name,teamId:p.teamId,apps:p.apps,goals:p.known.goals?p.totals.goals:null,assists:p.known.assists?p.totals.assists:null,rating:p.averageRating}));
+ const totals=playerTotals(acceptedAppearances(draft).filter(p=>!p.statsUnderReview),settings.pageContent?.stats);
+ const players=await Promise.all(totals.map(async p=>({profile:await publicPlayerKey(row.id,p),name:p.name,teamId:p.teamId,position:p.position,apps:p.apps,rating:p.averageRating,...Object.fromEntries(Object.keys(p.totals).map(k=>[k,p.known[k]?p.totals[k]:null])),passAccuracy:p.passAccuracy,tackleAccuracy:p.tackleAccuracy})));
+ const rosters=await publicRosters(env.PUBLIC_DB||env.DB,row.id,settings.teams);
  const ids=await Promise.all(fixtures.map(f=>ballotId(row.id,f)));
  if(new Set(ids).size!==ids.length)throw Error('Conflicting fixture identities.');
+ let report=null;
+ if(match){
+  const index=ids.findIndex(id=>String(id)===match),fixture=fixtures[index];
+  if(fixture){
+   const accepted=results.get(fixture.id),appearances=accepted&&!accepted.correction?.statsReview?accepted.appearances:[];
+   report={id:ids[index],players:await Promise.all(appearances.map(async p=>({
+    profile:await publicPlayerKey(row.id,p),name:p.name,teamId:p.teamId,position:p.position,
+    goals:numeric(p.goals),assists:numeric(p.assists),rating:numeric(p.rating),
+    ...Object.fromEntries(DETAIL_FIELDS.map(k=>[k,numeric(p.details?.[k])]))
+   })))};
+  }
+ }
  const byWeek=new Map(),matchAwards={};
  fixtures.forEach((f,i)=>{
   const week=byWeek.get(f.week)||{week:f.week,matches:[],scheduledAt:null,datePending:false};
@@ -50,5 +81,5 @@ export async function workerSeason(env,key){
   if(lockedAt)week.pickemLocksAt=lockedAt;
   byWeek.set(f.week,week);
  });
- return {...base,status:'published',leagueId:row.id,revision:row.revision,syncedAt:row.updated_at,timeZone:settings.timeZone,teams,players,standings,matchAwards,weeks:[...byWeek.values()].sort((a,b)=>a.week-b.week)};
+ return {...base,...(match?{report}:{}),status:'published',name:settings.league,seasonName:settings.season,rosters,leagueId:row.id,revision:row.revision,syncedAt:row.updated_at,timeZone:settings.timeZone,teams,players,standings,matchAwards,weeks:[...byWeek.values()].sort((a,b)=>a.week-b.week)};
 }

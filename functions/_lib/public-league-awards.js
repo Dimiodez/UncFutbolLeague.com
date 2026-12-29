@@ -1,17 +1,17 @@
-import {activeWorkerLeague,workerSeries} from './worker-season.js';
+import {activeWorkerLeague,nativeDivision,seasonToken} from './worker-season.js';
 import {APPROVED_COMPETITIONS,loadApprovedSeason} from './approved-results.js';
 import {buildLeagueSchedule} from '../../league-suite-runtime/league-engine.js';
 import {acceptedAppearances} from '../../league-suite-runtime/league-results.js';
 import {awardCompetition,awardGameweeks} from '../../league-suite-runtime/league-award-gameweeks.js';
 import {awardLeagueKey,awardSlots,rankAwardCandidates,validateAwardBoard} from '../../league-suite-runtime/league-awards-model.js';
 
-const domestic=new Set(['s2-6v6','s2-10v10',...Object.keys(workerSeries)]);
+const domestic=new Set(['s2-6v6','s2-10v10']);
 
 export async function confirmPublicAward(checked,key,env){
-  const native=Object.hasOwn(workerSeries,key);
+  const native=!!nativeDivision(key);
   const active=native?await activeWorkerLeague(env.LEAGUE_SUITE_DB,key):null;
-  const config=native&&active?{division:workerSeries[key],leagueId:active.id,name:JSON.parse(active.draft_json||active.payload).settings.league}:APPROVED_COMPETITIONS[key];
-  if(!domestic.has(key)||!config||checked.leagueKey!==(native?config.leagueId:key)||checked.settings.format!==config.division)throw Error('Choose the linked 6v6 or 10v10 competition.');
+  const config=native&&active?{division:nativeDivision(key),leagueId:active.id,name:JSON.parse(active.draft_json||active.payload).settings.league}:APPROVED_COMPETITIONS[key];
+  if(!native&&!domestic.has(key)||!config||checked.leagueKey!==(native?config.leagueId:key)||checked.settings.format!==config.division)throw Error('Choose the linked 6v6 or 10v10 competition.');
 
   const row=native?active:await env.LEAGUE_SUITE_DB.prepare('SELECT draft_json FROM preview_league_results WHERE id=?').bind(config.leagueId).first();
   if(!row?.draft_json)throw Error('Shared competition records are unavailable.');
@@ -43,19 +43,23 @@ export async function publicLeagueAwards(request,env){
   if(!env.LEAGUE_SUITE_DB)return Response.json({error:'Published awards are unavailable.'},{status:503,headers});
   try{
     const rows=await env.LEAGUE_SUITE_DB.prepare(`SELECT snapshot FROM preview_award_publications
-      WHERE json_extract(snapshot,'$.publicCompetition') IN ('s2-6v6','s2-10v10','s3-6v6','s3-10v10') ORDER BY published_at DESC LIMIT 250`).all();
+      WHERE json_extract(snapshot,'$.publicCompetition') IS NOT NULL ORDER BY published_at DESC LIMIT 250`).all();
     const current=new Map();
-    for(const key of Object.keys(workerSeries))if(rows.results.some(row=>JSON.parse(row.snapshot).publicCompetition===key))current.set(key,(await activeWorkerLeague(env.LEAGUE_SUITE_DB,key))?.id);
+    for(const division of new Set(rows.results.map(r=>nativeDivision(JSON.parse(r.snapshot).publicCompetition)).filter(Boolean))){
+      const series=await env.LEAGUE_SUITE_DB.prepare('SELECT p.id,p.season_id FROM suite_competition_series s JOIN suite_planning_leagues p ON p.id=s.active_league WHERE s.series=?').bind(division).first();
+      if(series)current.set('s'+seasonToken(series.season_id,series.id)+'-'+division,series.id);
+    }
     const publications=rows.results.flatMap(row=>{
       const record=JSON.parse(row.snapshot);
-      if(!domestic.has(record.publicCompetition)||(current.has(record.publicCompetition)&&current.get(record.publicCompetition)!==record.leagueKey))return [];
+      const native=nativeDivision(record.publicCompetition);
+      if(native?current.get(record.publicCompetition)!==record.leagueKey:!domestic.has(record.publicCompetition))return [];
       const {board,weekNumber}=record;
       const players=awardSlots(board.formation).flatMap(slot=>{
         const player=board.selections[slot.id];
         if(player)return [{name:player.name,teamName:player.teamName,rating:player.averageRating,appearances:player.appearances,image:player.portraitUrl,position:slot.position,x:slot.x,y:slot.y,width:slot.width}];
         return slot.position==='GK'&&board.aiKeeper?[{name:board.aiKeeper.name,position:'GK',ai:true,x:slot.x,y:slot.y,width:slot.width}]:[];
       });
-      return [{published:true,season:current.has(record.publicCompetition)?'3':'2',division:workerSeries[record.publicCompetition]||APPROVED_COMPETITIONS[record.publicCompetition].division,kind:board.type==='week'?'totw':'tots',gameweek:weekNumber,formation:board.formation,players}];
+      return [{published:true,season:native?record.publicCompetition.slice(1,-(native.length+1)):'2',division:nativeDivision(record.publicCompetition)||APPROVED_COMPETITIONS[record.publicCompetition].division,kind:board.type==='week'?'totw':'tots',gameweek:weekNumber,formation:board.formation,players}];
     });
     return request.method==='HEAD'?new Response(null,{headers}):Response.json({publications},{headers});
   }catch{return Response.json({error:'Published awards are temporarily unavailable.'},{status:503,headers});}

@@ -8,6 +8,7 @@ function context(fetch){
  const selected=[{dataset:{match:'101',choice:'home'}},{dataset:{match:'102',choice:'draw'}}];
  const state={competition:'s2-6v6',simpleWeek:1};
  const c=vm.createContext({saveNotices:new Map(),authState:{authenticated:true},state,serverBallots:ballots,sessionStorage:{removeItem(){}},ballotKey:(c,w)=>c+':'+w,$:key=>elements.get(key),$$:()=>selected,fixturesForWeek:()=>[{id:'101'},{id:'102'}],weekData:()=>({scheduledAt:Date.now()/1000+3600}),showToast(){},fetch,loadLeaderboard:async()=>{}});
+ vm.runInContext(source.slice(source.indexOf('const nativePicks='),source.indexOf('function useCompetition(')),c);
  vm.runInContext(source.slice(source.indexOf('function ballotSignature('),source.indexOf('const escapeHtml')),c);
  const start=source.indexOf('function showSaveStatus('),end=source.indexOf('function renderSimple()',start);
  vm.runInContext(source.slice(start,end),c);

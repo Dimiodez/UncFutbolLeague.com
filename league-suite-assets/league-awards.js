@@ -54,7 +54,7 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
  const intro=host.querySelector('.awards-intro');
  intro.querySelector('h3').remove();
  intro.querySelector('p').remove();
- if(competition)intro.querySelector('p').textContent='UFL '+settings.format+' · Season '+(competition.startsWith('s3-')?'3':'2');
+ if(competition)intro.querySelector('p').textContent='UFL '+settings.format+' · '+settings.season;
  form.elements.type.options[0].textContent='TOTW';
  form.elements.type.options[1].textContent='TOTS';
  form.querySelector('button').textContent='Apply lineup settings';
@@ -62,7 +62,7 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
  const activeWeek=()=>weeks.find(week=>week.number===board.gameweek);
  const fixtureIds=()=>new Set(activeWeek()?.fixtures.map(f=>f.id)||[]);
  const publishingPublic=()=>Boolean(competition&&publicAward.value==='public');
- const publicationPayload=()=>({settings:publishingPublic()?{...settings,id:competition.startsWith('s3-')?settings.serverLeagueId:competition}:settings,board,weekNumber:board.type==='week'?(board.gameweek||Number(weekInput.value)):null,...(publishingPublic()?{publicCompetition:competition}:{})});
+ const publicationPayload=()=>({settings:publishingPublic()?{...settings,id:!competition.startsWith('s2-')?settings.serverLeagueId:competition}:settings,board,weekNumber:board.type==='week'?(board.gameweek||Number(weekInput.value)):null,...(publishingPublic()?{publicCompetition:competition}:{})});
  const currentPublication=()=>{const payload=publicationPayload();return publications.find(entry=>publicationIdentity(entry)===publicationIdentity({...payload,leagueKey:awardLeagueKey(payload.settings)}));};
  function publishState(){
   const existing=currentPublication(),publicView=publishingPublic();
@@ -76,7 +76,7 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
   publishButton.textContent=existing?'Replace published selection':publicView?'Publish to public awards':'Publish to Suite archive';
   host.querySelector('[data-replace-label]').hidden=!existing;
   host.querySelector('[data-publish-week]').hidden=board.type!=='week'||Boolean(board.gameweek)||publicView;
-  const params=publicView?new URLSearchParams({season:competition.startsWith('s3-')?'3':'2',division:settings.format,award:board.type==='season'?'tots':'totw',...(board.gameweek?{week:board.gameweek}:{})}):null;
+  const params=publicView?new URLSearchParams({season:competition.slice(1,-(settings.format.length+1)),division:settings.format,award:board.type==='season'?'tots':'totw',...(board.gameweek?{week:board.gameweek}:{})}):null;
   const link=host.querySelector('.award-publish-panel a');
   link.href=params?(board.type==='season'?'/tots?':'/totw?')+params:'/league-suite/awards';
   link.textContent=publicView?'View public awards':'View Suite award archive';
@@ -216,8 +216,10 @@ export function renderAwardsWorkbench({host,draft,onSettings,records=[]}){
  host.querySelector('[data-export-award]').onclick=async event=>{const button=event.currentTarget;button.disabled=true;try{const checked=validateAwardBoard(board);if(!Object.keys(checked.selections).length)throw Error('Select players before downloading an image.');const missing=await downloadAwardImage({settings,board:checked,demo});report(`PNG downloaded${!awardComplete(checked)?' — incomplete lineup labelled DRAFT':''}.${missing?' Some artwork could not load; initials/placeholders were used.':''}`);}catch(error){report(error.message);}finally{button.disabled=false;}};
  chooseInitialWeek();keeperFields();syncForm();draw();
  if(!competition&&settings.serverLeagueId&&!settings.trialSchedule&&['6v6','10v10'].includes(settings.format)){
-  const key='s3-'+settings.format;
-  fetch('/api/league/approved?competition='+key,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(season=>{
+  fetch('/api/league/active-seasons').then(r=>r.ok?r.json():null).then(async data=>{
+   const active=data?.seasons?.find(s=>s.series===settings.format&&s.matchday);if(!active)return;
+   const key='s'+(active.token||'3')+'-'+settings.format;
+   const response=await fetch('/api/league/approved?competition='+key,{cache:'no-store'});const season=response.ok?await response.json():null;
    if(season?.leagueId!==settings.serverLeagueId)return;
    competition=key;host.querySelector('[data-public-award-label]').hidden=false;
    publishState();

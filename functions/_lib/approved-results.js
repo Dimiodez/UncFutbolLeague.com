@@ -1,4 +1,4 @@
-import {workerSeason,workerSeries} from './worker-season.js';
+import {workerSeason,nativeDivision} from './worker-season.js';
 import {internationalData} from './internationals.js';
 import {internationalPickemSeason} from './international-pickems.js';
 import {applyMatchdayCalendar,readMatchdayCalendar} from './matchday-calendar.js';
@@ -19,8 +19,8 @@ export function validateApprovedSeason(value,key){
  for(const r of value.standings)if(!Array.isArray(r)||r.length!==9||!Object.hasOwn(value.teams,r[0])||r.slice(1).some(n=>!Number.isFinite(n)))throw Error('Invalid published standings.');
  return value;
 }
-export async function loadApprovedSeason(env,key,{applyCalendar=true}={}){
- if(Object.hasOwn(workerSeries,key))return workerSeason(env,key);
+export async function loadApprovedSeason(env,key,{applyCalendar=true,match=null}={}){
+ if(nativeDivision(key))return workerSeason(env,key,match);
  const config=APPROVED_COMPETITIONS[key];if(!config)throw Error('Unknown competition.');
  if(key==='s1-internationals'){
   const data=await internationalData({...env,DB:env.PUBLIC_DB||env.DB});
@@ -43,6 +43,8 @@ export async function loadApprovedSeason(env,key,{applyCalendar=true}={}){
 export async function approvedResultsApi(request,env){
  const headers={'cache-control':'no-cache, max-age=0, must-revalidate','content-type':'application/json; charset=utf-8'};
  if(!['GET','HEAD'].includes(request.method))return Response.json({error:'Read-only feed.'},{status:405,headers:{'cache-control':'no-store',allow:'GET, HEAD'}});
- const key=new URL(request.url).searchParams.get('competition');if(!Object.hasOwn(APPROVED_COMPETITIONS,key)&&!Object.hasOwn(workerSeries,key))return Response.json({error:'Choose a supported competition.'},{status:400,headers:{'cache-control':'no-store'}});
- try{const season=await loadApprovedSeason(env,key);return new Response(request.method==='HEAD'?null:JSON.stringify(season),{headers});}catch{return Response.json({error:'Approved results are temporarily unavailable. Saved scores have not been changed.'},{status:503,headers:{'cache-control':'no-store'}});}
+ const key=new URL(request.url).searchParams.get('competition');if(!Object.hasOwn(APPROVED_COMPETITIONS,key)&&!nativeDivision(key))return Response.json({error:'Choose a supported competition.'},{status:400,headers:{'cache-control':'no-store'}});
+ const match=new URL(request.url).searchParams.get('match');
+ if(match&&!/^\d{1,16}$/.test(match))return Response.json({error:'Invalid fixture.'},{status:400,headers});
+ try{const season=await loadApprovedSeason(env,key,{match});return new Response(request.method==='HEAD'?null:JSON.stringify(season),{headers});}catch{return Response.json({error:'Approved results are temporarily unavailable. Saved scores have not been changed.'},{status:503,headers:{'cache-control':'no-store'}});}
 }

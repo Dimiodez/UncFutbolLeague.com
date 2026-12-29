@@ -37,8 +37,8 @@ export function seriesControls(host,draft){
  const current=()=>records.get(key)||{revision:0};
  function render(){
   const selected=current().active_league===id;
-  panel.querySelector('[data-current]').textContent=selected?'This season is active on the public competition directory.':'Activating this season updates the public competition directory for '+key+'.';
-  active.textContent=selected?'Deactivate this season':'Make this season active';
+  panel.querySelector('[data-current]').textContent=selected?'This is the published season for this competition.':'Publish this season as the current '+key+' competition on the player site.';
+  active.textContent=selected?'Unpublish active season':'Publish as active season';
  }
  async function save(action){
   if(s.sharedPlanDirty){status.textContent='Save changes for all admins first.';return;}
@@ -52,6 +52,6 @@ export function seriesControls(host,draft){
   }catch(error){status.textContent=error.message;}finally{defaults.disabled=active.disabled=false;}
  }
  defaults.onclick=()=>save('series-defaults');
- active.onclick=()=>{const selected=current().active_league===id;if(confirm((selected?'Deactivate ':'Show publicly as the active season: ')+s.league+' · '+s.season+'?'))save(selected?'series-clear':'series-activate');};
+ active.onclick=()=>{const selected=current().active_league===id;if(confirm((selected?'Deactivate ':'Publish as the current competition for players: ')+s.league+' · '+s.season+'?'))save(selected?'series-clear':'series-activate');};
  render();host.append(panel);
 }

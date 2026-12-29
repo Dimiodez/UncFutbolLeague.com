@@ -1,0 +1,64 @@
+const metrics={goals:'Goals',assists:'Assists',rating:'Avg rating',apps:'Appearances',shots:'Shots',shotsOnTarget:'Shots on target',passes:'Pass attempts',passesCompleted:'Completed passes',passAccuracy:'Pass accuracy',tackles:'Tackles',tacklesWon:'Tackles won',interceptions:'Interceptions',saves:'Saves',yellowCards:'Yellow cards',redCards:'Red cards',manOfTheMatch:'MOTM awards'};
+const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const panel=(title,body)=>'<section class="competition-panel"><h2>'+esc(title)+'</h2>'+body+'</section>';
+// Cell content is composed of escaped text and links created below.
+function table(head,rows){return '<div class="table-wrap" tabindex="0"><table><thead><tr>'+head.map(v=>'<th scope="col">'+esc(v)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>i===0?'<th scope="row">'+v+'</th>':'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
+const value=(p,k)=>p[k]==null?'—':k==='rating'?p[k].toFixed(2):k==='passAccuracy'?(p[k]*100).toFixed(1)+'%':esc(p[k]);
+export function renderPublished(root,season,view,params,meta,nav){
+ const division=season.division,base='?season='+(season.token||'3')+'&division='+division;
+ const href=(path,extra='')=>path+base+extra;
+ const link=(path,label,extra='')=>'<a href="'+esc(href(path,extra))+'" data-link>'+esc(label)+'</a>';
+ const clubs=Object.entries(season.teams),people=season.players,rosters=season.rosters||{};
+ const club=id=>link('/clubs/'+encodeURIComponent(id),season.teams[id]?.[0]||'Club');
+ const player=p=>link('/players/'+encodeURIComponent(p.profile),p.name);
+ const rows=season.standings,all=season.weeks.flatMap(w=>w.matches.map(m=>({m,week:w.week})));
+ const latest=all.filter(g=>g.m[3]!=null).sort((a,b)=>b.m[5]-a.m[5]);
+ const pending=all.filter(g=>g.m[3]==null).sort((a,b)=>(a.m[5]??Infinity)-(b.m[5]??Infinity));
+ const time=stamp=>stamp?new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',timeZone:window.UFLTime?.zone?.()||season.timeZone}).format(stamp*1000):'Date pending';
+ const matches=(games,empty)=>games.length?'<div class="published-fixtures">'+games.map(({m,week})=>'<article><small>'+link('/schedules','Matchday '+week,'&matchday='+week)+' · '+esc(time(m[5]))+'</small><div>'+club(m[1])+link('/schedules',m[3]==null?'vs':m[3]+' – '+m[4],'&match='+m[0])+club(m[2])+'</div></article>').join('')+'</div>':'<p>'+empty+'</p>';
+ const standings=(records,short=false)=>records.length?table(short?['#','Club','P','GD','Pts']:['#','Club','P','W','D','L','GF','GA','GD','Pts'],records.map((r,i)=>[String(i+1),club(r[0]),...(short?[r[1],r[7],r[8]]:r.slice(1)).map(esc)])):'<p>Standings will appear as clubs register.</p>';
+ const leaders=(list,k)=>list.filter(p=>Number.isFinite(p[k])).sort((a,b)=>b[k]-a[k]||a.name.localeCompare(b.name));
+ const line=p=>[player(p),club(p.teamId),value(p,'apps'),value(p,'goals'),value(p,'assists'),value(p,'rating')];
+ const clubPath=view.startsWith('clubs/'),playerPath=view.startsWith('players/');
+ let title=({overview:season.name,standings:'Standings',stats:'Player stats',clubs:'Clubs',players:'Players'})[view],body='';
+ if(view==='overview'){
+  const next=pending.find(g=>g.m[5]&&g.m[5]>=Date.now()/1000-3*3600)||pending[0];
+  const scorers=leaders(people,'goals').slice(0,5);
+  body='<div class="competition-layout"><div class="competition-main">'+panel(next?'Matchday '+next.week:'Next matchnight',matches(next?pending.filter(g=>g.week===next.week):[],'Fixtures will appear after scheduling.')+link('/schedules','Full schedule →'))+panel('Recent results',matches(latest.slice(0,5),'Results will appear once accepted.'))+'</div><aside class="competition-main">'+panel('Standings',standings(rows.slice(0,5),true)+link('/standings','Full standings →'))+panel('Top scorers',scorers.length?table(['Player','Goals'],scorers.map(p=>[player(p),value(p,'goals')]))+link('/stats','All player stats →'):'<p>Player totals will appear after verified appearances.</p>')+'</aside></div>';
+ }else if(view==='match'){
+  const game=all.find(g=>String(g.m[0])===params.get('match'));title='Match details';
+  if(!game)body='<p>This fixture is unavailable.</p>';
+  else{
+   const {m,week}=game,winner=season.matchAwards?.[m[0]];
+   title=season.teams[m[1]][0]+' vs '+season.teams[m[2]][0];
+   body=panel(m[3]==null?'Upcoming':m[3]+' – '+m[4],'<p>'+esc(time(m[5]))+' · '+link('/schedules','Matchday '+week,'&matchday='+week)+'</p>'+(winner?'<p>★ Man of the Match · '+esc(winner.name)+'</p>':''));
+   for(const id of [m[1],m[2]]){
+    const sheet=(season.report?.players||[]).filter(p=>p.teamId===id);
+    body+=panel(season.teams[id][0],sheet.length?table(['Player','Pos','Rating','G','A','Shots','Passes','Tackles','Saves'],sheet.map(p=>[player(p),esc(p.position),...['rating','goals','assists','shots','passes','tackles','saves'].map(k=>value(p,k))])):'<p>Verified match statistics will appear here.</p>');
+   }
+  }
+ }else if(view==='standings')body=panel('League table',standings(rows));
+ else if(view==='stats'){
+  const k=Object.hasOwn(metrics,params.get('sort'))?params.get('sort'):'goals';
+  const list=leaders(people,k);
+  body=panel('Leaderboard','<label>Rank players by <select data-stat-sort>'+Object.entries(metrics).map(([id,label])=>'<option value="'+id+'" '+(k===id?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'+(list.length?table(['Player','Club',metrics[k],...(k==='apps'?[]:['Apps'])],list.map(p=>[player(p),club(p.teamId),value(p,k),...(k==='apps'?[]:[value(p,'apps')])])):'<p>No verified '+esc(metrics[k].toLowerCase())+' recorded yet.</p>'));
+ }else if(view==='clubs'){
+  body=panel('Registered clubs',clubs.length?table(['Club','Played','Points'],clubs.map(([id])=>{const r=rows.find(r=>r[0]===id);return [club(id),esc(r?.[1]??0),esc(r?.[8]??0)];})):'<p>Teams will appear as they register.</p>');
+ }else if(view==='players'){
+  body=panel('Match appearances',people.length?table(['Player','Club','Apps','Goals','Assists','Avg rating'],[...people].sort((a,b)=>a.name.localeCompare(b.name)).map(line)):'<p>Player statistics will appear after verified match appearances.</p>');
+  const members=clubs.flatMap(([id])=>(rosters[id]||[]).map(n=>[esc(n),club(id)]));
+  if(members.length)body=panel('Registered players',table(['Player','Club'],members))+body;
+ }else if(clubPath){
+  const id=view.slice(6),team=season.teams[id],roster=rosters[id]||[],squad=people.filter(p=>p.teamId===id),record=rows.find(r=>r[0]===id);
+  title=team?.[0]||'Club unavailable';
+  if(team){const games=all.filter(({m})=>m[1]===id||m[2]===id);
+   body=panel('Season record',record?table(['P','W','D','L','GF','GA','GD','Pts'],[record.slice(1).map(esc)]):'')+
+    panel('Squad',(roster.length?'<ul>'+roster.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'<p>No registered players listed yet.</p>')+'<a href="/my-teams?find='+encodeURIComponent(title)+'#find-team">Request to join</a>')+
+    panel('Player stats',squad.length?table(['Player','Club','Apps','Goals','Assists','Avg rating'],squad.map(line)):'<p>No verified appearances yet.</p>')+panel('Fixtures & results',matches(games,'Fixtures will appear after scheduling.'));}
+ }else if(playerPath){
+  const p=people.find(p=>p.profile===view.slice(8));title=p?.name||'Player unavailable';
+  if(p)body=panel('Season statistics','<p>'+club(p.teamId)+(p.position?' · '+esc(p.position):'')+'</p>'+table(['Statistic','Total'],Object.entries(metrics).map(([k,label])=>[label,value(p,k)])));
+ }
+ root.innerHTML='<div class="published-competition"><p class="section-kicker">'+esc(season.seasonName)+' · '+division+'</p><h1 class="competition-page-title">'+esc(title)+'</h1>'+nav+(view==='overview'&&meta?.registration&&meta.applyUrl?'<p><a class="button button-primary" href="'+esc(meta.applyUrl)+'">Apply with my team</a></p>':'')+body+'</div>';
+ const sort=root.querySelector('[data-stat-sort]');if(sort)sort.onchange=()=>location.assign(href('/stats','&sort='+sort.value));
+}
