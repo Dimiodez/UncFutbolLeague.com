@@ -5,6 +5,7 @@ import {renderAwardsWorkbench} from './league-awards.js?v=20261203-followup';
 import {registrationAllowed} from './league-engine.js';
 import {acceptedAppearances,leagueStandings,standardTrial} from './league-results.js?v=20261203-gameweeks';
 import {playerTotals} from './league-player-stats.js?v=20261015-recovery1';
+import {addSchedulePreview} from './draft-schedule-preview.js';
 import {renderSeasonCalendar} from './league-season-tools.js';
 import {renderCupPlanner} from './league-cup-planner.js';
 import {renderRegistrationInvites,renderSharedRoster} from './league-registration-invites.js?v=registration2';
@@ -94,6 +95,7 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
  if(tab==='teams'){
   renderTeamReadiness(body,draft);
   move(card.querySelector('.workshop-registration'),body);
+  addSchedulePreview(body,draft);
   renderTeamManagement({host,admin,draft,onTeamEdit,onTeamRemove,onReport});
   renderRegistrationInvites({host:admin,draft,onSettings,onImport:onImportTeam,onReport});
   if(settings.sharedPlanRevision)renderSeasonTeamAccess(body,draft,true);
@@ -105,6 +107,7 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
   const collection=document.createElement('section');collection.className='card';collection.innerHTML='<h3>Shared background collection</h3><p>Owner/admin can enable this scheduled league for server collection. It runs with the browser closed. Shared writes require Discord sign-in; local corrections remain available.</p><button type="button">Enable background collection for this league</button>';collection.querySelector('button').dataset.registerCollection='';collection.querySelector('button').onclick=()=>onRegisterCollection();body.prepend(collection);
   renderSeasonCalendar({host:body,draft});
   renderFixtureScheduleEditor(body,draft);
+  addSchedulePreview(body,draft);
   if(!draft.scheduleGenerated)note('No fixtures yet. Add teams in Teams, close registration, then generate the schedule. The league page does not require fixtures to be published.');
   const windows=card.querySelector('.workshop-windows');move(windows,admin);
   card.querySelectorAll(':scope > details:not(.workshop-settings)').forEach(night=>move(night,body));
