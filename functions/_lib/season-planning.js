@@ -1,3 +1,4 @@
+import {fixtureScheduleAction} from './fixture-rescheduling.js';
 import {seasonRosterCountError} from './season-roster-policy.js';
 import {rosterDefaults} from '../../league-suite-runtime/competition-rules.js';
 import {seriesRows,saveSeries} from './competition-series.js';
@@ -63,6 +64,7 @@ export async function seasonPlanningApi(request,env){
  try{input=JSON.parse(raw);}catch{return json({error:'Invalid request.'},400);}
  const {action,id,revision}=input||{};
  if(!/^[\w-]{1,80}$/.test(id||'')||!Number.isSafeInteger(revision)||revision<0)return json({error:'Invalid record or revision.'},400);
+ if(['schedule-read','schedule-preview','schedule-publish'].includes(action))return fixtureScheduleAction(db,input,actor);
  if(['series-defaults','series-activate','series-clear'].includes(action))return saveSeries(db,input);
  let result;
  if(action==='season'&&title(input.name)){

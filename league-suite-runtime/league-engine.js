@@ -148,7 +148,30 @@ export function buildLeagueSchedule(settings){
   const timestamp=zonedTimestamp(localDate,settings.time,settings.timeZone)+(round%2)*spacing*60000;
   for(const game of allRounds[round]){const fixture={id:`fixture-${fixtures.length+1}`,week:night+1,round:round+1,date:localDate,startsAt:timestamp,home:game.home,away:game.away,status:'scheduled'};fixtures.push(fixture);nights[night].fixtures.push(fixture);}
  }
- for(const night of nights)night.byes=teams.filter(team=>!night.fixtures.some(f=>f.home.id===team.id||f.away.id===team.id));
+ // Keep fixture IDs, opponents and gameweeks when an admin changes kickoff.
+ const moves=settings.fixtureSchedule?.moves;
+ if(moves&&Object.keys(moves).length){
+  const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:settings.timeZone,year:'numeric',month:'2-digit',day:'2-digit'});
+  const groups=new Map();
+  for(const f of fixtures){
+   const move=moves[f.id];
+   if(move){
+    if(move.home!==f.home.id||move.away!==f.away.id||!Number.isSafeInteger(move.at))throw Error('A saved kickoff no longer matches the fixture. Reload the shared schedule.');
+    f.startsAt=move.at;f.date=formatter.format(f.startsAt);
+   }
+   const key=f.week+'/'+f.date;
+   if(!groups.has(key))groups.set(key,{week:f.week,date:f.date,fixtures:[]});
+   groups.get(key).fixtures.push(f);
+  }
+  nights.splice(0,nights.length,...[...groups.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.week-b.week));
+  for(const n of nights)n.fixtures.sort((a,b)=>a.startsAt-b.startsAt);
+ }
+ const playingByDate=new Map();
+ for(const f of fixtures){
+  if(!playingByDate.has(f.date))playingByDate.set(f.date,new Set());
+  const playing=playingByDate.get(f.date);playing.add(f.home.id);playing.add(f.away.id);
+ }
+ for(const night of nights)night.byes=teams.filter(team=>!playingByDate.get(night.date)?.has(team.id));
  return {settings,registrationOpen:false,scheduleGenerated:true,fixtures,nights,skippedDates,warnings:teams.length%2?[settings.byePolicy==='fullNight'?'Full-night double byes: each team has one night off and two different opponents on every playing night. Byes award no points or appearances.':'An odd number of teams requires byes; some teams will have one game rather than two on a night.']:[]};
 }
 export function fixtureCandidates(fixture,games,{beforeMinutes=15,afterMinutes=120,acceptedMatchIds=[],timeZone}={}){

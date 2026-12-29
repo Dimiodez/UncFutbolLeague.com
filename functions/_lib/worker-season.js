@@ -46,6 +46,8 @@ export async function workerSeason(env,key){
   week.matches.push([ids[i],f.home.id,f.away.id,result?.homeScore??null,result?.awayScore??null,kickoff,f.round]);
   const winner=matchAwardWinner(result);
   if(winner)matchAwards[ids[i]]={name:winner.name,teamId:winner.teamId,rating:winner.rating??null};
+  const lockedAt=settings.fixtureSchedule?.lockedAt?.[f.week];
+  if(lockedAt)week.pickemLocksAt=lockedAt;
   byWeek.set(f.week,week);
  });
  return {...base,status:'published',leagueId:row.id,revision:row.revision,syncedAt:row.updated_at,timeZone:settings.timeZone,teams,players,standings,matchAwards,weeks:[...byWeek.values()].sort((a,b)=>a.week-b.week)};

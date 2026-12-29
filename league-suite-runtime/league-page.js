@@ -8,6 +8,7 @@ import {renderSeasonCalendar} from './league-season-tools.js';
 import {renderCupPlanner} from './league-cup-planner.js';
 import {renderRegistrationInvites,renderSharedRoster} from './league-registration-invites.js';
 import {renderSeasonRollover} from './league-season-rollover.js';
+import {renderFixtureScheduleEditor} from './fixture-schedule-editor.js';
 import {renderMatchManagement} from './league-match-management.js?v=20261203-versions';
 import {visibleStatColumns} from './league-stat-columns.js';
 import {renderTeamClubLinks} from './league-team-search.js?v=20261112-link1';
@@ -80,6 +81,7 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
   renderMatchManagement(body,draft,onCorrect,onReport);
   const collection=document.createElement('section');collection.className='card';collection.innerHTML='<h3>Shared background collection</h3><p>Owner/admin can enable this scheduled league for server collection. It runs with the browser closed. Shared writes require Discord sign-in; local corrections remain available.</p><button type="button">Enable background collection for this league</button>';collection.querySelector('button').dataset.registerCollection='';collection.querySelector('button').onclick=()=>onRegisterCollection();body.prepend(collection);
   renderSeasonCalendar({host:body,draft});
+  renderFixtureScheduleEditor(body,draft);
   if(!draft.scheduleGenerated)note('No fixtures yet. Add teams in Teams, close registration, then generate the schedule. The league page does not require fixtures to be published.');
   const windows=card.querySelector('.workshop-windows');move(windows,admin);
   card.querySelectorAll(':scope > details:not(.workshop-settings)').forEach(night=>move(night,body));
