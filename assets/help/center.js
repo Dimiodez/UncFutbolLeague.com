@@ -1,4 +1,5 @@
 import {sections} from './topics.js';
+import {workspaceExamples} from './workspace-examples.js';
 function element(tag,text){const el=document.createElement(tag);el.textContent=text;return el;}
 export function showHelp(root){
  root.classList.add('help-center');
@@ -9,15 +10,28 @@ export function showHelp(root){
   category.add(new Option(group,group));
   const block=element('section','');block.append(element('h2',group));guides.append(block);
   for(const [id,title,copy,href,action,picture] of entries){
+   const example=workspaceExamples[id];
    const details=document.createElement('details');details.id='help-'+id;
    details.append(element('summary',title),element('p',copy));
    const link=element('a',action+' →');link.href=href;details.append(link);
-   if(picture)details.addEventListener('toggle',()=>{
+   if(example){
+    const heading=element('h3','Example · '+example.title),steps=document.createElement('ol');
+    for(const step of example.steps)steps.append(element('li',step));
+    details.append(heading,steps);
+   }
+   if(picture||example)details.addEventListener('toggle',()=>{
     if(!details.open||details.querySelector('figure'))return;
-    const fig=document.createElement('figure'),img=document.createElement('img');img.src='/assets/help/'+picture+'.png';
-    img.alt=title+' screen';fig.append(img,element('figcaption',picture==='find-results'?'Season archive match report':['team-draws','arcade'].includes(picture)?title:'Example screen with sample team details'));details.append(fig);
+    const images=[];
+    if(picture)images.push([picture+'.png',picture==='find-results'?'Season archive match report':['team-draws','arcade'].includes(picture)?title:'Example screen for '+title.toLowerCase()]);
+    if(example)images.push([example.image+'.webp',example.caption]);
+    for(const [file,caption] of images){
+     const fig=document.createElement('figure'),img=document.createElement('img'),full=element('a','View full-size screenshot');
+     img.src='/assets/help/'+file;img.alt=caption;
+     full.href=img.src;full.target='_blank';full.rel='noopener';full.setAttribute('aria-label','View full-size screenshot for '+title+' (opens a new tab)');
+     fig.append(img,element('figcaption',caption),full);details.append(fig);
+    }
    });
-   block.append(details);topics.push({group,block,details,text:[group,title,copy].join(' ').toLowerCase()});
+   block.append(details);topics.push({group,block,details,text:[group,title,copy,example?.title,...(example?.steps||[])].join(' ').toLowerCase()});
   }
  }
  function filter(){
@@ -26,7 +40,9 @@ export function showHelp(root){
   for(const block of guides.children)block.hidden=!block.querySelector('details:not([hidden])');
   status.textContent=count?(count+' help topics'):'No matching topics. Try another word or choose All sections.';
  }
+ const preset={team:'Teams, players and managers',staff:'League Suite and staff'}[new URLSearchParams(location.search).get('section')];
+ if(preset)category.value=preset;
  search.oninput=filter;category.onchange=filter;filter();
  const id=location.hash.slice(1),target=topics.find(t=>t.details.id===id);
- if(target){target.details.open=true;requestAnimationFrame(()=>target.details.scrollIntoView());}
+ if(target){if(category.value&&category.value!==target.group){category.value=target.group;filter();}target.details.open=true;requestAnimationFrame(()=>target.details.scrollIntoView());}
 }

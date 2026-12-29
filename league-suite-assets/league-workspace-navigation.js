@@ -1,7 +1,7 @@
 // One navigation set across the workspace destinations; no production data changes.
 const overview='/league-suite';
 const primary=[[overview,'Overview'],[overview+'#competitions','Competitions'],[overview+'/matchday','Matchday'],[overview+'/preview','Fan Preview']];
-const tools=[[overview+'/view','League centre'],[overview+'/matchday#reschedule','Edit public schedule'],[overview+'/ea-clubs','EA club lookup'],['/players?season=2&division=6v6&workspace=1','Player directory'],[overview+'/dashboard','Test registrations'],['/team-hub','Team hubs'],[overview+'#suite-tools','Settings, access & backups']];
+const tools=[[overview+'/view','League centre'],[overview+'/matchday#reschedule','Edit public schedule'],[overview+'/ea-clubs','EA club lookup'],['/players?season=2&division=6v6&workspace=1','Player directory'],[overview+'/dashboard','Test registrations'],['/team-hub','Team hubs'],['/help?section=staff','League Suite guides'],[overview+'#suite-tools','Settings, access & backups']];
 function workspacePath(){
  const path=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';
  if(path==='/league-suite-assets/league-workshop')return '/league-suite';
