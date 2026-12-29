@@ -1462,10 +1462,10 @@
       "cleanSheets": 0
     },
     {
-      "id": "ENG:/users/Salmon",
+      "id": "USA:/users/Salmon",
       "name": "Salmon",
-      "teamId": "ENG",
-      "teamName": "England",
+      "teamId": "USA",
+      "teamName": "USA",
       "sourceUrl": "https://ufl.virtualarena.app/users/Salmon",
       "apps": 2,
       "goals": 2,
@@ -1574,10 +1574,10 @@
       "cleanSheets": 0
     },
     {
-      "id": "USA:/users/Starnesy",
+      "id": "ENG:/users/Starnesy",
       "name": "Starnesy",
-      "teamId": "USA",
-      "teamName": "USA",
+      "teamId": "ENG",
+      "teamName": "England",
       "sourceUrl": "https://ufl.virtualarena.app/users/Starnesy",
       "apps": 4,
       "goals": 1,
@@ -1910,10 +1910,10 @@
       "cleanSheets": 0
     },
     {
-      "id": "USA:/users/Kool%20Kat007",
+      "id": "ENG:/users/Kool%20Kat007",
       "name": "Kool Kat007",
-      "teamId": "USA",
-      "teamName": "USA",
+      "teamId": "ENG",
+      "teamName": "England",
       "sourceUrl": "https://ufl.virtualarena.app/users/Kool%20Kat007",
       "apps": 4,
       "goals": 0,
@@ -2022,10 +2022,10 @@
       "cleanSheets": 0
     },
     {
-      "id": "ENG:/users/percadin",
+      "id": "USA:/users/percadin",
       "name": "percadin",
-      "teamId": "ENG",
-      "teamName": "England",
+      "teamId": "USA",
+      "teamName": "USA",
       "sourceUrl": "https://ufl.virtualarena.app/users/percadin",
       "apps": 4,
       "goals": 0,
@@ -2121,6 +2121,6 @@
     }
   ],
   "statsStatus": "available",
-  "statsFetchedAt": "2026-11-13T14:28:20.406Z",
-  "syncedAt": "2026-11-13T14:28:20.406Z"
+  "statsFetchedAt": "2026-12-29T01:04:22.115Z",
+  "syncedAt": "2026-12-29T01:04:22.115Z"
 }
