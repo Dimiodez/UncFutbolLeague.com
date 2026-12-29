@@ -51,18 +51,16 @@ test('approved results arriving after live stats do not overwrite newer stat lea
   approve({ok:true,json:async()=>({key:'s2-6v6',competitionId:1,seasonId:2,teams:{},weeks:[],standings:[],leaderboards:{players:{}}})});await pending;
   assert.equal(run('homeOverviewSeason(homeOverviewCompetitions[0]).leaderboards.players.goals.records[0].stat'),99);
 });
-test('international outages retain the last published table and international-only player totals',async()=>{
-  const snapshot=JSON.parse(read('pickems-app/seasons/s1-internationals.json'));
-  const {context,run}=setup({fetch:async url=>url.includes('/approved')?{ok:false}:{ok:true,json:async()=>snapshot}});context.root={isConnected:false};
+test('international outages retain the last approved worker table',async()=>{
+  const calls=[];
+  const {context,run}=setup({fetch:async url=>{calls.push(url);return {ok:false};}});context.root={isConnected:false};
+  run("homeOverviewCache.set('s1-internationals',{season:{standings:[['USA',4]]}})");
   await run('loadHomeOverviewCompetition(homeOverviewCompetitions[2],root)');
-  assert.equal(run('homeOverviewSeason(homeOverviewCompetitions[2]).standings.length'),10);
+  assert.equal(run('homeOverviewSeason(homeOverviewCompetitions[2]).standings[0][0]'),'USA');
   assert.equal(run("homeOverviewCache.get('s1-internationals').error"),true);
-  const normalized=JSON.parse(run('JSON.stringify(homeOverviewSeason(homeOverviewCompetitions[2]))'));
-  assert.equal(normalized.standings[0][8],snapshot.standings[0].points);
-  assert.equal(normalized.leaderboards.players.goals.records[0].stat,snapshot.players.find(p=>Number.isFinite(p.goals)).goals);
-  assert(normalized.weeks.length>1);
-  context.bad={...snapshot,competitionId:1};assert.throws(()=>run('homeOverviewInternationalSnapshot(bad)'),/Wrong saved competition/);
+  assert.equal(calls.length,1);assert.match(calls[0],/approved/);
 });
+
 test('arrow, Home and End keys select tabs and preserve the selection on a time-zone rerender',()=>{
   const buttons=['standings','schedule','goals','assists','ratings'].map(id=>({id:'home-tab-'+id,dataset:{homeTab:id},attributes:{},handlers:{},setAttribute(k,v){this.attributes[k]=v;},addEventListener(k,v){this.handlers[k]=v;},focus(){this.focused=true;}}));
   const panel={setAttribute(k,v){this[k]=v;}},grid={innerHTML:''};

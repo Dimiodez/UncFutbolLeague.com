@@ -90,21 +90,6 @@ function paintHomeOverview(root) {
 function validHomeOverviewSeason(data,config) {
   return data?.key===config.key&&data.competitionId===config.competitionId&&data.seasonId===config.seasonId&&data.teams&&!Array.isArray(data.teams)&&Array.isArray(data.standings)&&Array.isArray(data.weeks);
 }
-function homeOverviewInternationalSnapshot(snapshot) {
-  if(snapshot?.key!=='s1-internationals'||snapshot.competitionId!==4||snapshot.seasonId!==6||!Array.isArray(snapshot.standings)||!Array.isArray(snapshot.fixtures)||!Array.isArray(snapshot.players))throw Error('Wrong saved competition');
-  const teams=Object.fromEntries(snapshot.standings.map(row=>[row.id,[row.name,'/assets/ufl-mark.webp']])),weeks=new Map();
-  for(const fixture of snapshot.fixtures){
-    if(fixture.stage!=='league'||!teams[fixture.home?.id]||!teams[fixture.away?.id])continue;
-    const round=Number(/^Round (\d+)$/.exec(fixture.round)?.[1]),at=Date.parse(fixture.startsAt)/1000,week=Math.ceil(round/2);
-    if(!round||!Number.isFinite(at))continue;
-    if(!weeks.has(week))weeks.set(week,{week,scheduledAt:at,matches:[]});
-    const day=weeks.get(week);day.scheduledAt=Math.min(day.scheduledAt,at);
-    const played=fixture.status==='played'&&Number.isFinite(fixture.homeScore)&&Number.isFinite(fixture.awayScore);
-    day.matches.push([fixture.sourceMatchId,fixture.home.id,fixture.away.id,played?fixture.homeScore:null,played?fixture.awayScore:null,at,round]);
-  }
-  const category=metric=>({records:snapshot.players.filter(p=>Number.isFinite(p[metric])).map(p=>({data:{name:p.name},team:{name:p.teamName},stat:p[metric],played:p.apps}))});
-  return {key:snapshot.key,competitionId:4,seasonId:6,syncedAt:snapshot.syncedAt,teams,weeks:[...weeks.values()],standings:snapshot.standings.map(r=>[r.id,r.played,r.wins,r.draws,r.losses,r.goalsFor,r.goalsAgainst,r.goalDifference,r.points]),leaderboards:{players:{goals:category('goals'),assists:category('assists'),average_match_rating:category('rating')}}};
-}
 async function loadHomeOverviewCompetition(config,root) {
   if(config.id!=='international'&&window.UFL_SEASON_BRIEFS)return;
   const old=homeOverviewCache.get(config.key)||{};
@@ -118,7 +103,6 @@ async function loadHomeOverviewCompetition(config,root) {
     Object.assign(entry,{season,loadedAt:Date.now(),error:false});
   }catch {
     entry.error=true;entry.loadedAt=Date.now();
-    if(config.id==='international'&&!entry.season){try{const response=await fetch('/pickems-app/seasons/s1-internationals.json',{signal:AbortSignal.timeout(10000)});if(response.ok)entry.season=homeOverviewInternationalSnapshot(await response.json());}catch { /* Preserve the independent competition error state. */ }}
   }
   finally{entry.loading=false;paintHomeOverview(root);}
 }
