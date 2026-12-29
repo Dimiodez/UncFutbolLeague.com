@@ -1,0 +1,22 @@
+.creation-practice{max-width:66rem;margin-inline:auto}
+.unc-workspace.workshop.creation-practice>header>p{display:block;max-width:65ch}
+.creation-practice header h1{margin-block:1rem .5rem}
+.creation-practice [data-screen]{margin-top:1.5rem}
+.practice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.practice-format,.practice-home{padding:clamp(1rem,3vw,2rem);border-top:3px solid #168dd2}
+.practice-format:nth-child(2){border-top-color:#ef1749}
+.creation-practice .creation-card{display:block;margin-inline:auto}
+.creation-practice [hidden]{display:none!important}
+.creation-practice [data-back]{margin-bottom:1rem}
+.practice-home h2,.practice-format h2{margin-block:.25rem}
+.practice-season{font-weight:700;color:#a7cff1;margin:0}
+.practice-actions,.practice-home form{display:flex;align-items:end;gap:.7rem;flex-wrap:wrap;margin-block:1rem}
+.practice-home form label{min-width:0;flex:1}
+.practice-home details,.practice-home [data-calendar]{margin-block:1.25rem}
+.practice-home summary{cursor:pointer;font-weight:700}
+.practice-fixtures>div{display:grid;grid-template-columns:8rem 1fr;gap:.6rem;border-bottom:1px solid #314963;padding:.65rem 0}
+.practice-fixtures time{font-variant-numeric:tabular-nums}
+.practice-home button:disabled{opacity:.55}
+.creation-practice [data-delete]{margin-top:1.4rem}
+.creation-practice [data-error]:not(:empty){padding:1rem;border-left:3px solid #ffb949}
+@media(max-width:650px){.practice-grid{grid-template-columns:1fr}.practice-fixtures>div{grid-template-columns:6.7rem 1fr}.creation-practice input,.creation-practice select{max-width:100%;min-width:0}.practice-home form{align-items:stretch;flex-direction:column}}

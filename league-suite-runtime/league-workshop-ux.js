@@ -41,7 +41,7 @@ function reviewLeague(form){
  return section(0,[['League',fields.league.value],['Season',fields.season.value]])+section(1,rules)+section(2,calendar);
 }
 
-function installWizard(form){
+export function installWizard(form,{onClose,saveHint}={}){
  const byeLabel=document.createElement('label');
  byeLabel.innerHTML='Odd-team byes<select name="byePolicy"><option value="fullNight">Full night off</option></select><small>With an odd number of teams, one team sits out both kickoffs. This schedule needs at least five teams.</small>';
  form.elements.spacingMinutes.closest('label').after(byeLabel);
@@ -59,7 +59,7 @@ function installWizard(form){
  form.querySelector('[data-team-rules-help]').dataset.wizardPart=1;
  const note=form.querySelector(':scope > small:not([data-team-rules-help])');
  note.dataset.wizardPart=3;
- note.textContent=form.elements.pointsSystem?'Create saves this league for all League Suite admins. Next, add or import teams and assign managers.':'After creation, add teams and generate fixtures from the Teams section.';
+ note.textContent=saveHint||(form.elements.pointsSystem?'Create saves this league for all League Suite admins. Next, add or import teams and assign managers.':'After creation, add teams and generate fixtures from the Teams section.');
  const chrome=document.createElement('div');
  chrome.className='creation-chrome';
  chrome.innerHTML=`<button type="button" data-close-create>Back to competitions</button><ol class="creation-steps" aria-label="League setup steps">${steps.map(([title],i)=>`<li><button type="button" data-go-step="${i}" aria-label="Step ${i+1}, ${title}"><span>${i+1}</span>${['Details','Rules','Nights','Review'][i]}</button></li>`).join('')}</ol><h3 tabindex="-1" data-step-title></h3><p data-step-description></p><p role="alert" data-setup-error></p>`;
@@ -128,6 +128,7 @@ function installWizard(form){
   if(button){editing=true;show(Number(button.dataset.editStep),true);}
  };
  chrome.querySelector('[data-close-create]').onclick=()=>{
+  if(onClose){onClose();return;}
   creating=false;card.hidden=true;document.querySelector('main.workshop').classList.remove('is-creating-league');
   document.querySelector('.league-library-heading').hidden=false;document.querySelector('.league-library-filters').hidden=false;
   document.querySelector('.suite-task-overview').hidden=false;document.querySelector('[data-new-league]').focus();
@@ -147,7 +148,7 @@ export function enhanceLeagueWorkshop({drafts,activeLeague,activeTab,pageHost,se
  const form=document.querySelector('#league-builder');
  if(!wizard){
   wizard=installWizard(form);document.querySelector('.workshop-layout').classList.add('league-library-layout');
-  const top=document.createElement('section');top.id='competitions';top.className='league-library-heading';top.innerHTML='<h2>Competitions</h2><button type="button" class="button button-primary" data-new-league>+ Create league</button>';
+  const top=document.createElement('section');top.id='competitions';top.className='league-library-heading';top.innerHTML='<h2>Competitions</h2><div class="workshop-toolbar"><a href="/league-suite/practice">Practice league creation</a><button type="button" class="button button-primary" data-new-league>+ Create league</button></div>';
   const library=document.querySelector('#league-drafts'),tools=document.createElement('div');tools.className='league-library-filters';tools.innerHTML='<label>Find a league<input type="search" placeholder="Search leagues" data-library-query></label><label>Season<select data-library-season><option value="">All seasons</option></select></label><p role="status" data-library-count></p>';library.before(tools);tools.querySelector('input').oninput=event=>{query=event.target.value;filterCards();};tools.querySelector('select').onchange=event=>{seasonFilter=event.target.value;filterCards();};
   const boundary=document.querySelector('.workshop>.workshop-boundary');boundary.textContent='Shared League Suite, browser drafts and public records are separate.';
   const toolbar=document.querySelector('.workshop-layout>section:last-child>.workshop-toolbar');toolbar.classList.add('draft-file-tools');toolbar.querySelector('h2').textContent='Draft backups';
