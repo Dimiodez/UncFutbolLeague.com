@@ -1,4 +1,3 @@
-import {buildInternationalSnapshot} from './sync-internationals.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import {applyPublicScheduleCorrections} from './public-schedule-corrections.mjs';
 import {applyPublicResultOverrides} from './public-result-overrides.mjs';
@@ -210,22 +209,8 @@ archivedSeason.status = 'archived';
 
 // Preserve a division's last good snapshot if its official feed is temporarily
 // unavailable, without preventing the other division from refreshing.
-const internationalPath='pickems-app/seasons/s1-internationals.json';
-let previousInternational=null;
-try{previousInternational=JSON.parse(await readFile(internationalPath,'utf8'));}
-catch(error){if(error.code!=='ENOENT')throw error;}
-const [syncResults,[internationalResult]]=await Promise.all([
- Promise.allSettled(seasons.map(buildSeason)),
- Promise.allSettled([buildInternationalSnapshot(pageProps,previousInternational)])
-]);
-if(internationalResult.status==='fulfilled'){
- await mkdir('pickems-app/seasons',{recursive:true});
- await writeFile(internationalPath,JSON.stringify(internationalResult.value,null,2)+'\n');
- console.log('Synced Internationals: '+internationalResult.value.totals.played+' results, '+internationalResult.value.players.length+' player stat rows ('+internationalResult.value.statsStatus+').');
-}else{
- console.warn('::warning::International snapshot retained. '+internationalResult.reason.message);
-}
-if (syncResults.every(result => result.status === 'rejected')&&internationalResult.status==='rejected') {
+const syncResults=await Promise.allSettled(seasons.map(buildSeason));
+if (syncResults.every(result => result.status === 'rejected')) {
   throw new Error(`All Virtual Arena divisions failed: ${syncResults.map(result => result.reason.message).join('; ')}`);
 }
 const liveSeasons = await Promise.all(syncResults.map(async (result, index) => {
@@ -268,7 +253,6 @@ for (const season of liveSeasons) {
 
 const competitionMetadata = [
   ...seasons.map(config => ({...config, id: config.division})),
-  {id:'international',key:'international',competitionId:4,seasonId:6},
 ];
 const competitionStatusPath='pickems-app/seasons/competition-status.json';
 try {
