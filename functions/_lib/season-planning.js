@@ -1,3 +1,5 @@
+import {optionalRows} from './team-access.js';
+import {deleteLeagueDraft} from './delete-league-draft.js';
 import {fixtureScheduleAction} from './fixture-rescheduling.js';
 import {seasonRosterCountError} from './season-roster-policy.js';
 import {rosterDefaults} from '../../league-suite-runtime/competition-rules.js';
@@ -52,7 +54,7 @@ export async function seasonPlanningApi(request,env){
    db.prepare('SELECT id,name,revision FROM suite_planning_seasons ORDER BY name'),
    db.prepare('SELECT l.id,l.revision,l.season_id,l.payload,s.name AS season FROM suite_planning_leagues l JOIN suite_planning_seasons s ON s.id=l.season_id ORDER BY s.name,l.name')
   ]);
-  return json({series:await seriesRows(db),seasons:seasons.results,leagues:leagues.results.map(({payload,season,...row})=>{
+  return json({deletedDraftIds:(await optionalRows(db,'SELECT id FROM suite_deleted_league_drafts')).map(row=>row.id),series:await seriesRows(db),seasons:seasons.results,leagues:leagues.results.map(({payload,season,...row})=>{
    const draft=JSON.parse(payload);draft.settings.season=season;return {...row,draft};
   })});
  }
@@ -64,6 +66,7 @@ export async function seasonPlanningApi(request,env){
  try{input=JSON.parse(raw);}catch{return json({error:'Invalid request.'},400);}
  const {action,id,revision}=input||{};
  if(!/^[\w-]{1,80}$/.test(id||'')||!Number.isSafeInteger(revision)||revision<0)return json({error:'Invalid record or revision.'},400);
+ if(action==='delete-unused-draft')return deleteLeagueDraft(env,input);
  if(['schedule-read','schedule-preview','schedule-publish'].includes(action))return fixtureScheduleAction(db,input,actor);
  if(['series-defaults','series-activate','series-clear'].includes(action))return saveSeries(db,input);
  let result;
@@ -79,6 +82,7 @@ export async function seasonPlanningApi(request,env){
   if(rosterError)return json({error:rosterError},409);
   const {league,season}=draft.settings;
   const payload=JSON.stringify(draft);
+  if(revision===0&&(await optionalRows(db,'SELECT id FROM suite_deleted_league_drafts WHERE id=?',[id])).length)return json({error:'This draft was deleted. Create a new league to start again.'},409);
   const activeGuard='NOT EXISTS(SELECT 1 FROM preview_league_results WHERE id=?)';
   result=revision===0?await db.prepare('INSERT OR IGNORE INTO suite_planning_leagues(id,season_id,name,payload,updated_by) SELECT ?,id,?,?,? FROM suite_planning_seasons WHERE id=? AND name=? AND '+activeGuard).bind(id,league,payload,actor.discord_id,input.seasonId,season,id).run():
   await db.prepare('UPDATE OR IGNORE suite_planning_leagues SET season_id=?,name=?,payload=?,updated_by=?,updated_at=CURRENT_TIMESTAMP,revision=revision+1 WHERE id=? AND revision=? AND EXISTS (SELECT id FROM suite_planning_seasons WHERE id=? AND name=?) AND '+activeGuard).bind(input.seasonId,league,payload,actor.discord_id,id,revision,input.seasonId,season,id).run();

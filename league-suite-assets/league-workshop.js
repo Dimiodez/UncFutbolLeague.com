@@ -35,8 +35,10 @@ const markLocalSaved=watchUnsaved(document.querySelector('main.workshop'));
 const form=document.querySelector('#league-builder'),message=document.querySelector('#workshop-message'),root=document.querySelector('#league-drafts'),review=document.querySelector('#candidate-review'),save=document.querySelector('#save-drafts'),download=document.querySelector('#export-drafts');
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const KEY='ufl-v2-workshop-drafts-v1';let drafts=[],seasons=[],competitions=[];
+import {addDeleteDraft} from './delete-draft-control.js';
 import {planningSeasons,findPlanningSeason,saveSeason,savePlan,loadPlanning,rememberPlan,markPlanEdits,sharedControls,seasonControls} from './season-planning.js?v=season-team-access1';
 let planningStatus='',planningReady=false;
+const deletedDraftIds=new Set();
 const directory=document.createElement('div');directory.className='shared-season-directory';
 const sharedLeagues=new Map();let syncingShared=false;
 installInternationalTeamSetup(document.querySelector('#league-drafts').parentElement);
@@ -197,6 +199,13 @@ function renderDrafts({sectionOnly=false}={}){
    pageReport(msg);return msg;
   });
   if(['overview','rules'].includes(activeTab))seriesControls(pageHost.querySelector('[data-page-body]'),current);
+  if(activeTab==='overview'&&planningReady&&!competitions.some(c=>c.league===current.settings.league&&c.season===current.settings.season)){
+   addDeleteDraft(pageHost.querySelector('[data-page-body]'),current,()=>{
+    const id=current.settings.workspaceId;deletedDraftIds.add(id);
+    drafts=drafts.filter(d=>d.settings.workspaceId!==id);review.hidden=true;
+    navigateWorkspace(null);persistDrafts();message.textContent='Unused league draft deleted.';
+   });
+  }
   sharedControls(pageHost,current,async season=>{
    const revision=await savePlan(current,season);
    current.settings.sharedPlanRevision=revision;persistDrafts();
@@ -323,7 +332,7 @@ if(data.version===1||entry.scheduleGenerated)return {...restorePendingResults(re
   // Older calendar-only cups had no playing rules; retain that state rather than inventing a format.
   if(cup.format)Object.assign(cup,validateTeamRules(cup));
  }
- seasons=savedSeasons;competitions=savedCups;return loaded;
+ seasons=savedSeasons;competitions=savedCups;return loaded.filter(d=>!deletedDraftIds.has(d.settings.workspaceId));
 }
 save.addEventListener('click',()=>{try{persistDrafts();message.textContent='Saved on this device. Use Save drafts online to keep a copy in your Discord account.';}catch{message.textContent='This browser could not save the draft. Download the file instead.';}});
 download.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(draftFile(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='ufl-league-drafts.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
@@ -356,6 +365,8 @@ function restorePlan(row){
 }
 try{
  const catalog=await loadPlanning();
+ for(const id of catalog.deletedDraftIds||[])deletedDraftIds.add(id);
+ drafts=drafts.filter(d=>!deletedDraftIds.has(d.settings.workspaceId));
  for(const row of catalog.leagues){
   const index=drafts.findIndex(d=>d.settings.workspaceId===row.id);
   if(index>=0&&drafts[index].settings.serverLeagueId)continue;
