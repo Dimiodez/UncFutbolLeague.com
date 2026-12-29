@@ -1,5 +1,65 @@
 // These examples use fictional clubs, players and season settings.
 export const workspaceExamples = {
+  's3-open': {
+    "title": "Open Spring Sixes for Season 3 applications",
+    "steps": [
+      "In League Suite, choose Create league. Select UFL Season 3, name the 6v6 competition and review its roster limits, points, matchnights and time zone. Create it, then reopen it from the shared competition list.",
+      "In Teams, open Import teams from a previous season. Select the returning clubs, verify their EA club IDs and save the changes for all admins. Their new season rosters start empty. In Season teams and rosters, select Load season teams, choose North FC and assign its registered manager.",
+      "In Member team registration, choose Set up member team registration. In My Teams, pick Spring Sixes under Saved league, choose Open to member applications and select Save registration. Check that the registration window includes today and that the league reads Accepting applications.",
+      "Under Rules, open Competition defaults & active season and select Make this season active when ready. Open Season in a signed-out window. Check the season, format, registration status and application link. A manager signs in to finish the application.",
+      "Review new club applications in My Teams. After approval, return to Teams, refresh approved member teams and add the approved club to the draft before generating fixtures. Repeat for the 10v10 competition with its own schedule and roster limits."
+    ],
+    "image": "s3-open-registration",
+    "caption": "My Teams shows the saved Spring Sixes league, its application status and the control staff use to open registration."
+  },
+  's3-manager': {
+    "title": "Bring a returning club or register East FC for the first time",
+    "steps": [
+      "Returning manager: sign in to My Teams and find the assigned Season 3 club. Check the format and open its private Team Hub. If only the old season appears, ask an admin to check your assignment on the imported club before creating another team.",
+      "New manager: use the application link on the competition’s Season page. In My Teams, create East FC, search for its EA club, and check the in-game name and numeric club ID with a teammate. Select Spring Sixes and Apply to league. Check the application status here until staff approve it.",
+      "Once the private hub is available, open Invite players to this team and send the signup link to Alex. Alternatively, Alex can open My Teams, choose Find a team to join and request East FC. For a request, open Player join requests in East FC’s hub, check the Discord username and approve it.",
+      "Verify the handoff: reopen East FC’s hub and look for Alex in the registered squad. Alex should see East FC in My Teams with player access. Staff can confirm the same name in League Suite under Season teams and rosters → Load season teams → East FC. Count registered players against this season’s limits."
+    ],
+    "image": "s3-manager-apply",
+    "caption": "East FC has linked EA club 103 and selected Spring Sixes. Apply to league submits the team for staff review."
+  },
+  's3-join-help': {
+    "title": "Alex requested North FC but cannot open or edit the hub",
+    "steps": [
+      "Wrong Discord account or team: Alex opens Account, checks the username and signs in with the account used for registration. In My Teams, match the club, division and season. A player can read the private hub. An admin assigns the manager role if Alex is responsible for edits.",
+      "Awaiting manager review: Alex checks Find a team to join. The assigned North FC manager opens Player join requests, verifies Alex’s username and approves. Alex refreshes My Teams. Withdraw request is for a request sent to the wrong team.",
+      "Expired or replaced signup link: the manager creates a fresh link in the correct hub. Alex opens the entire link and confirms the team after signing in. A pending team application is a separate staff decision: the manager checks Team registration & management.",
+      "Full roster or closed signing window: the manager checks the season maximum and asks staff to verify the dates and signing rules. Already playing for another team in the competition: ask staff to review the existing assignment and transfer eligibility. Staff must review removed access before the player can rejoin.",
+      "If it still fails, give staff the Discord username, club, format, season and exact message. Staff check the official season roster and assignment. Keep signup links private."
+    ],
+    "image": "s3-request-status",
+    "caption": "Alex sees Awaiting manager review for North FC. The assigned manager handles this request in North FC’s private hub."
+  },
+  's3-recover': {
+    "title": "Review a suspected disconnect and find the completed game",
+    "steps": [
+      "Before kickoff, manage the correct Season 3 league and verify shared collection is enabled. Select Check EA feeds, then expand Collection status & diagnostics. Check both clubs’ registered EA IDs and their latest feed checks. Feed verified means history is reachable even when it contains zero recent friendlies.",
+      "On matchnight, open Schedule & results → Match centre. Select the date, round and opponent. Expand that fixture and select Search EA history. This searches the available history for meetings between those registered clubs, including other dates.",
+      "Zero records: check the two IDs, whether the match was a friendly, and the date and time actually played. Recheck the feeds and search while both clubs’ recent history is available. If the record is still missing, leave the fixture unresolved and give staff the pair, kickoff with time zone and available match evidence.",
+      "One suspicious record: a 0–3 with player stats from only one side can follow a disconnect. Confirm whether regulation finished, a restart occurred or overtime followed. The score alone does not establish a forfeit.",
+      "Multiple records: in this example the 9:08 PM 0–3 has one team’s stats. The 9:29 PM 0–0 has six player rows for each side. Select each candidate to inspect its score and rows. If the managers confirm the later game completed at 0–0, verify the finish type before accepting that record. Leave it under review if the evidence disagrees.",
+      "After acceptance, open the active competition’s public fixtures, standings and player stats. Verify that the correct fixture appears once, each club’s played count increased by one and the appearances belong to the selected game."
+    ],
+    "image": "s3-ea-candidates",
+    "caption": "Search EA history returns two sample games for the same clubs. Compare the time, score and player rows before choosing a record."
+  },
+  's3-emergency': {
+    "title": "East FC vs North FC moves to Tuesday’s second kickoff",
+    "steps": [
+      "In the 6v6 competition, open Schedule & results → Calendar and filter to North FC. The example shows North FC vs West FC at 9 PM Eastern and East FC vs North FC at 9:30 PM on Thursday, January 7. Only the second fixture needs to move.",
+      "Write down the competition, round, both team names and original kickoff. For an agreed move to Tuesday, January 5 at 9:30 PM Eastern, check both clubs’ other games on Tuesday and confirm the new time with both managers. Keep North FC vs West FC on Thursday.",
+      "Season 3 currently has no single-fixture publish control. Tools → Edit public schedule handles Season 2 matchdays as a group. Changing the weekly pattern or regenerating fixtures would affect other games. Send the league admin the original fixture and agreed kickoff and flag the public schedule as awaiting correction.",
+      "Open the active Season 3 competition’s public schedule and Pick’ems side by side. Check the specific pairing, the other Thursday fixture and the displayed ballot lock. A matchday ballot locks at the first kickoff for that gameweek. An agreement between managers does not update the published kickoff or lock. Tell players which time the site currently displays.",
+      "If the game is played early, review the original fixture in Match centre and search EA history using the two registered club IDs. Compare the actual Tuesday kickoff and both squads before accepting it. Check that standings count the fixture once."
+    ],
+    "image": "s3-extra-game",
+    "caption": "The calendar filtered to North FC shows two different Thursday fixtures. Identify the second by its home and away clubs before reporting the new date."
+  },
   create: {
     title: 'Check Spring Sixes before creating it',
     steps: [
