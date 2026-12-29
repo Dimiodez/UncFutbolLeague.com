@@ -57,7 +57,7 @@ export const workspaceExamples = {
     "Select Preview changes. Review the affected fixtures and the Pick’ems deadline for each gameweek. An open ballot locks at the earliest kickoff in its gameweek. A ballot that has closed stays closed. Select Publish schedule change when the preview is correct.",
     "Reload the calendar. For the active competition, open its public Schedule & results and Pick’ems. In this example, the Tuesday fixture is still in Gameweek 1 and the ballot now locks Tuesday at 9:30 PM Eastern. Share the confirmed time with both managers."
   ],
-  "image": "s3-extra-game",
+  "image": "s3-reschedule-preview",
   "caption": "Sample Season 3 preview. East FC vs North FC moves to Tuesday. The Gameweek 1 ballot moves with the new first kickoff."
 },
   create: {
