@@ -1343,7 +1343,11 @@ function render(refreshCalendar=true) {
   const canonicalPath = path === '/' ? '/' : path;
   document.querySelector('link[rel="canonical"]')?.setAttribute('href', `https://www.uncfutbolleague.com${canonicalPath}`);
   if(path==='/totw'&&params.get('season')==='3'&&params.get('award')==='tots')path='/tots';
-  if(historical){
+  if(path==='/help'){
+    main.innerHTML=pageHero('UFL support','Help Center','Find instructions for playing, managing a team and running matchnight.')+'<section class="section" data-ufl-help></section>';
+    const root=main.querySelector('[data-ufl-help]');
+    import('/assets/help/center.js').then(module=>{if(root.isConnected)module.showHelp(root)}).catch(()=>{root.textContent='Help could not load. Refresh the page to retry.';});
+  } else if(historical){
     const division=(params.get('type')||params.get('division'))==='10v10'?'10v10':'6v6';
     const view=path==='/stats'?'stats':path==='/schedules'?'results':params.get('view')||'standings';
     main.innerHTML=pageHero('UFL · Season archives','Season 2 · '+division,'Final league records from Virtual Arena.')+'<section class="section" data-season-archive></section>';

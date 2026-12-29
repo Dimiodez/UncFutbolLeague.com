@@ -1,6 +1,8 @@
 import {ROSTER_CLUBS} from './roster-clubs.js';
 
 export const ACCESS_SCHEMA=[
+ `CREATE TABLE IF NOT EXISTS team_access_requests(id TEXT NOT NULL UNIQUE,team_id TEXT NOT NULL,user_id TEXT NOT NULL REFERENCES users(discord_id),status TEXT NOT NULL CHECK(status IN ('pending','approved','declined','withdrawn')),updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(team_id,user_id))`,
+ `CREATE INDEX IF NOT EXISTS team_access_requests_inbox ON team_access_requests(team_id,status)`,
  `CREATE TABLE IF NOT EXISTS team_hub_managers(season TEXT NOT NULL,division TEXT NOT NULL,team_key TEXT NOT NULL,discord_id TEXT NOT NULL REFERENCES users(discord_id),assigned_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(season,division,team_key,discord_id))`,
  `CREATE TABLE IF NOT EXISTS team_hub_accounts(discord_id TEXT PRIMARY KEY REFERENCES users(discord_id),player_id TEXT NOT NULL UNIQUE REFERENCES league_players(id),assigned_by TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
  `CREATE TABLE IF NOT EXISTS team_access_memberships(team_id TEXT NOT NULL,user_id TEXT NOT NULL REFERENCES users(discord_id),role TEXT NOT NULL CHECK(role IN ('manager','player')),active INTEGER NOT NULL DEFAULT 1,player_scope TEXT,assigned_by TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(team_id,user_id))`,
@@ -40,7 +42,7 @@ export async function accessTeams(env){
     const member=entry.remoteTeamId&&teams.find(t=>t.id==='member:'+entry.remoteTeamId);
     const key=entry.seasonTeamKey||(!member&&entry.remoteTeamId);
     if(key){
-     const team={id:scope+':'+key,key,name:entry.name,leagueName:plan.name,season:plan.season,division:settings.format,scope,kind:'season',maxPlayers:settings.maxTeamSize,remoteTeamId:entry.remoteTeamId};
+     const team={id:scope+':'+key,key,name:entry.name,leagueName:plan.name,season:plan.season,division:settings.format,scope,kind:'season',registrationOpen:!!plan.registrationOpen,maxPlayers:settings.maxTeamSize,remoteTeamId:entry.remoteTeamId};
      teams.push(team);participating.add(team);
     }else if(member)participating.add(member);
    }

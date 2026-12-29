@@ -16,6 +16,9 @@ export function installTeamSignup(root,context){
   if(players.length)root.querySelector('.hub-hero')?.after(panel);
  }
  if(!context.team.canEdit)return;
+ const inbox=document.createElement('details');inbox.id='player-requests';
+ root.querySelector('.hub-hero')?.after(inbox);
+ import('/assets/help/team-requests.js').then(({installRequests})=>{if(inbox.isConnected)installRequests(inbox,context.accountId,context.team.id);}).catch(()=>{inbox.textContent='Reload to view player requests.';});
  const section=document.createElement('section');section.className='rule-card team-signup-tools';section.innerHTML='<details><summary>Invite players to this team</summary><p>A signup link registers members as players with view access. Links expire after 14 days. Creating a new link replaces your previous link.</p><button type="button" data-create>Create team signup link</button><div data-new-link></div><div data-links></div><p role="status" aria-live="polite" data-status></p></details>';
  section.id='invite-players';root.querySelector('.hub-hero')?.after(section);if(location.hash==='#invite-players'){section.querySelector('details').open=true;requestAnimationFrame(()=>section.scrollIntoView({block:'center'}));}const status=section.querySelector('[data-status]');let loaded=false;
  const renderLinks=async()=>{const data=await api('?team='+encodeURIComponent(context.team.id));if(!section.isConnected)return;section.querySelector('[data-links]').innerHTML=data.links.filter(l=>!l.revoked&&l.expiresAt>Date.now()).map(l=>'<p>Active link · expires '+esc(new Date(l.expiresAt).toLocaleDateString())+' <button type="button" data-revoke="'+esc(l.id)+'">Revoke link</button></p>').join('')||'<p>No active signup link created by you.</p>';section.querySelectorAll('[data-revoke]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{await api('',{action:'revoke',teamId:context.team.id,accountId:context.accountId,id:button.dataset.revoke});section.querySelector('[data-new-link]').replaceChildren();status.textContent='Signup link revoked.';await renderLinks();}catch(error){status.textContent=error.message;button.disabled=false;}});};
@@ -25,7 +28,7 @@ export function installTeamSignup(root,context){
 export async function renderJoinTeam(root){
  const older=/^\/league-join(?:\.html)?\/?$/.test(location.pathname);
  const invite=older?location.hash.slice(1):new URLSearchParams(location.search).get('invite');
- if(!invite){root.textContent='A team signup link is required. Ask your manager for a link.';return;}
+ if(!invite){root.innerHTML='<p>Have an invite? Open the complete link your manager sent you.</p><a href="/my-teams#find-team">Find a team and request to join →</a>';return;}
  async function legacy(action,accountId){
   const r=await fetch('/api/league/registration-link',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:invite,action,accountId})});
   const data=await r.json();if(!r.ok)throw Error(data.error||'Registration is unavailable.');return data;

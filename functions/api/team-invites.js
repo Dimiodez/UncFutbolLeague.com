@@ -1,7 +1,7 @@
 import {getSession,json,sameOrigin,randomToken,sha256} from '../_lib/auth.js';
-import {ensureTeamAccess,accessTeams,roleFor,userAssignments,managerGuard,teamsConflict,explicitRole,optionalRows} from '../_lib/team-access.js';
+import {ensureTeamAccess,accessTeams,roleFor,userAssignments,managerGuard,teamsConflict,explicitRole} from '../_lib/team-access.js';
 import {consumeRateLimit} from '../_lib/rate-limit.js';
-import {enrollPlayer} from '../_lib/enroll-player.js';
+import {enrollPlayer,playerCapacity} from '../_lib/enroll-player.js';
 const safeTeam=t=>({id:t.id,name:t.name,division:t.division,season:t.season});
 import {rosterMoveError,seasonPlayerCount,releaseFloor} from '../_lib/season-roster-policy.js';
 export async function onRequest({request,env}){
@@ -24,15 +24,8 @@ export async function onRequest({request,env}){
    const blocked=rosterMoveError(team,'signing');if(blocked)return json({error:blocked},409);
    const assignments=await userAssignments(env,actor.discord_id,teams);
    if(assignments.some(a=>a.role==='player'&&teamsConflict(teams.find(t=>t.id===a.teamId),team)))return json({error:'You already play for another team in this competition. Ask league staff to arrange a transfer.'},409);
-   const issuer=managerGuard(team),now=Date.now(),max=team.maxPlayers||10000;
-   // Existing official roster members count toward capacity. Account links prevent
-   // counting the same person twice; names are never used to merge identities.
-   let capacity="(SELECT COUNT(*) FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id=? AND m.active=1 AND u.status='active')",capacityArgs=[team.id];
-   if(team.kind==='season'||team.rosterPolicies)capacity="(SELECT COUNT(*) FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id=? AND m.active=1 AND m.role='player' AND u.status='active')";
-   if(team.kind==='member'&&!team.rosterPolicies){capacity="("+capacity+"+(SELECT COUNT(*) FROM member_teams t JOIN users u ON u.discord_id=t.manager_id WHERE t.id=? AND u.status='active' AND NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=? AND m.user_id=t.manager_id)))";capacityArgs.push(team.key,team.id);}
-   if(team.kind==='league'&&team.maxPlayers){const official=await optionalRows(env.DB,'SELECT COUNT(*) AS total FROM league_roster_memberships WHERE season=? AND division=? AND team_key=?',[team.season,team.division,team.key]);
-    if(official.length){capacity="((SELECT COUNT(*) FROM league_roster_memberships WHERE season=? AND division=? AND team_key=?)+(SELECT COUNT(*) FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id=? AND m.active=1 AND u.status='active' AND NOT EXISTS(SELECT 1 FROM team_hub_accounts a JOIN league_roster_memberships r ON r.player_id=a.player_id WHERE a.discord_id=m.user_id AND r.season=? AND r.division=? AND r.team_key=?)))";capacityArgs=[team.season,team.division,team.key,team.id,team.season,team.division,team.key];}
-   }
+   const issuer=managerGuard(team),now=Date.now();
+   const {capacity,capacityArgs,max}=await playerCapacity(env.DB,team);
    const guard=`EXISTS(SELECT 1 FROM team_access_invites WHERE id=? AND token_hash=? AND revoked=0 AND expires_at>?) AND ${issuer.sql} AND EXISTS(SELECT 1 FROM users WHERE discord_id=? AND status='active')`;
    const args=[invite.id,await sha256(token),now,...issuer.args(invite.created_by),invite.created_by];
    const changed=await enrollPlayer(env.DB,{team,userId:actor.discord_id,assignedBy:invite.created_by,actorId:actor.discord_id,action:'join-team-link',details:{inviteId:invite.id,role:'player'},guard,args,capacity,capacityArgs,max});
