@@ -232,6 +232,13 @@ test('team applications and older approved signup requests feed the same shared 
   assert.equal((await resolveLink(playerToken,'join','other')).status,409);
   for(const user of ['player'])s.sql.prepare("INSERT INTO preview_player_requests(team_id,board_id,user_id,display_name,ea_name,status) VALUES(?,?,?,?,?,'pending')").run(key,board,user,user,user);
   const teamId='season:'+leagueId+':'+key;await s.grant('manager',teamId);
+  const {onRequest:direct}=await import('../functions/api/team-requests.js');
+  assert((await s.call(direct,'third')).teams.some(t=>t.id===teamId));
+  assert.equal((await s.call(direct,'third',{action:'request',teamId})).status,200);
+  const [{id:requestId}]=(await s.call(direct,'manager',null,'?team='+encodeURIComponent(teamId))).requests;
+  assert.equal((await s.call(direct,'manager',{action:'approve',teamId,id:requestId})).status,200);
+  assert((await s.call(assignments,'admin',null,'?league='+leagueId)).members.some(m=>m.name==='third'&&m.role==='player'));
+  assert.equal((await s.call(invites,'third',{action:'release',teamId,userId:'third'})).status,200);
   const link=await s.create('manager',teamId);
   assert.equal((await s.join('player',link)).status,200);
   const approve=user=>legacy({action:'approvePlayer',boardId:board,teamId:key,userId:user});
@@ -248,4 +255,37 @@ test('team applications and older approved signup requests feed the same shared 
   assert.equal((await save({action:'league',id:leagueId,revision:1,seasonId:'season-3',draft:{...draft,registrationOpen:false}})).status,200);
   assert.equal((await active()).registration,false);
  }finally{s.sql.close();}
+});
+
+test('direct team requests require approval by an assigned manager and grant the canonical player roster',async()=>{
+ const {onRequest:requests}=await import('../functions/api/team-requests.js');
+ const s=await setup(),teamId='international:ARG',params='?team='+teamId;
+ await s.grant('manager',teamId);
+ const change=(who,action,id)=>s.call(requests,who,{action,teamId,id});
+ assert.equal((await s.call(requests,null)).status,401);
+ assert((await s.call(requests,'player')).teams.some(t=>t.id===teamId));
+ assert.equal((await change('player','request')).status,200);
+ assert.equal((await change('player','request')).status,200);
+ assert.equal((await s.call(liveTeamHub,'player',null,params)).status,403);
+ assert.equal((await s.call(requests,'other',null,params)).status,403);
+ const inbox=() => s.call(requests,'manager',null,params);
+ const [first]=(await inbox()).requests;
+ assert.equal((await inbox()).requests.length,1);
+ assert.equal((await change('other','approve',first.id)).status,403);
+ assert.equal((await change('other','withdraw',first.id)).status,409);
+ assert.equal((await change('player','withdraw',first.id)).status,200);
+ assert.equal((await change('manager','approve',first.id)).status,409);
+ await change('player','request');
+ const [next]=(await inbox()).requests;assert.notEqual(next.id,first.id);
+ assert.equal((await change('manager','decline',next.id)).status,200);
+ assert.equal((await s.call(requests,'player')).teams.find(t=>t.id===teamId).request.status,'declined');
+ await change('player','request');const [last]=(await inbox()).requests;
+ assert.equal((await change('manager','approve',last.id)).status,200);
+ assert.equal((await change('manager','approve',last.id)).status,409);
+ const hub=await s.call(liveTeamHub,'player',null,params);assert.equal(hub.status,200);assert.equal(hub.team.canEdit,false);
+ assert.equal(s.sql.prepare('SELECT count(*) AS n FROM team_access_player_entries WHERE team_id=? AND user_id=?').get(teamId,'player').n,1);
+ assert.equal((await inbox()).requests.length,0);
+ await change('other','request');assert.equal((await s.join('other',await s.create('manager',teamId))).status,200);
+ assert.equal((await inbox()).requests.length,0);
+ s.sql.close();
 });

@@ -21,7 +21,7 @@ function activeSeasonCard(s){
  return '<article class="season-competition card"><span class="section-kicker">'+escapeHtml(s.season)+'</span><h2>'+escapeHtml(s.name)+'</h2><p>'+s.teams+' teams · '+(s.registration?'Registration open':'Active season')+'</p><a href="'+href+'">View teams &amp; schedule →</a> '+seasonApplicationLink(s)+'</article>';
 }
 function activeSeasonDetail(s){
- const clubs=s.clubs.map(name=>'<li>'+escapeHtml(name)+'</li>').join('');
+ const clubs=s.clubs.map(name=>'<li>'+escapeHtml(name)+' · <a href="/my-teams?find='+encodeURIComponent(name)+'#find-team">Request to join</a></li>').join('');
  const times=new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:s.timeZone});
  const fixtures=s.fixtures.map(f=>'<li>'+escapeHtml(f.home)+' vs '+escapeHtml(f.away)+' · '+escapeHtml(f.startsAt?times.format(f.startsAt):'Date pending')+'</li>').join('');
  return '<article class="season-competition card"><a href="/season">All competitions</a><p>'+escapeHtml(s.season)+'</p><h2>'+escapeHtml(s.name)+'</h2>'+seasonApplicationLink(s)+(s.matchday?workerMatchdayNav(s.series,''):'')+'<h3>Teams</h3>'+(clubs?'<ul>'+clubs+'</ul>':'<p>Teams will appear as they register.</p>')+'<h3>Schedule</h3>'+(fixtures?'<p>Kickoffs in '+escapeHtml(s.timeZone)+'</p><ul>'+fixtures+'</ul>':'<p>Fixtures will appear after scheduling.</p>')+'</article>';
