@@ -49,17 +49,17 @@ export const workspaceExamples = {
     "caption": "Search EA history returns two sample games for the same clubs. Compare the time, score and player rows before choosing a record."
   },
   's3-emergency': {
-    "title": "East FC vs North FC moves to Tuesday’s second kickoff",
-    "steps": [
-      "In the 6v6 competition, open Schedule & results → Calendar and filter to North FC. The example shows North FC vs West FC at 9 PM Eastern and East FC vs North FC at 9:30 PM on Thursday, January 7. Only the second fixture needs to move.",
-      "Write down the competition, round, both team names and original kickoff. For an agreed move to Tuesday, January 5 at 9:30 PM Eastern, check both clubs’ other games on Tuesday and confirm the new time with both managers. Keep North FC vs West FC on Thursday.",
-      "Season 3 currently has no single-fixture publish control. Tools → Edit public schedule handles Season 2 matchdays as a group. Changing the weekly pattern or regenerating fixtures would affect other games. Send the league admin the original fixture and agreed kickoff and flag the public schedule as awaiting correction.",
-      "Open the active Season 3 competition’s public schedule and Pick’ems side by side. Check the specific pairing, the other Thursday fixture and the displayed ballot lock. A matchday ballot locks at the first kickoff for that gameweek. An agreement between managers does not update the published kickoff or lock. Tell players which time the site currently displays.",
-      "If the game is played early, review the original fixture in Match centre and search EA history using the two registered club IDs. Compare the actual Tuesday kickoff and both squads before accepting it. Check that standings count the fixture once."
-    ],
-    "image": "s3-extra-game",
-    "caption": "The calendar filtered to North FC shows two different Thursday fixtures. Identify the second by its home and away clubs before reporting the new date."
-  },
+  "title": "Move East FC vs North FC to Tuesday",
+  "steps": [
+    "In League Suite, manage the Season 3 competition and open Schedule & results → Reschedule fixtures. Use the league time zone shown in the editor.",
+    "Choose One fixture. Select Round 2 · East FC vs North FC and change Thursday, January 7 at 9:30 PM Eastern to Tuesday, January 5 at 9:30 PM. The other Thursday games keep their kickoffs.",
+    "For a league-wide delay, choose Remaining league schedule instead. Enter 7 to move upcoming games one week later, or −2 to bring them forward two days. The editor skips past kickoffs and fixtures with saved or pending results. It checks each club’s kickoff spacing.",
+    "Select Preview changes. Review the affected fixtures and the Pick’ems deadline for each gameweek. An open ballot locks at the earliest kickoff in its gameweek. A ballot that has closed stays closed. Select Publish schedule change when the preview is correct.",
+    "Reload the calendar. For the active competition, open its public Schedule & results and Pick’ems. In this example, the Tuesday fixture is still in Gameweek 1 and the ballot now locks Tuesday at 9:30 PM Eastern. Share the confirmed time with both managers."
+  ],
+  "image": "s3-extra-game",
+  "caption": "Sample Season 3 preview. East FC vs North FC moves to Tuesday. The Gameweek 1 ballot moves with the new first kickoff."
+},
   create: {
     title: 'Check Spring Sixes before creating it',
     steps: [

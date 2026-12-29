@@ -21,7 +21,10 @@ export function reconcileSharedLeagues(localDrafts,rows){
    next.push(mergeSharedTestDraft(draft,row.draft));
   }else{
    const local=next[index],rules=row.draft.settings.competitionRules;
-   const merged=mergeSharedTestDraft(rules?{...local,settings:{...local.settings,competitionRules:rules}}:local,row.draft);
+   const schedule=row.draft.settings.fixtureSchedule;
+   const calendarChanged=JSON.stringify(local.settings.fixtureSchedule)!==JSON.stringify(schedule);
+   const base=calendarChanged?{...local,...buildLeagueSchedule({...local.settings,...row.draft.settings,fixtureSchedule:schedule})}:local;
+   const merged=mergeSharedTestDraft(rules?{...base,settings:{...base.settings,competitionRules:rules}}:base,row.draft);
    next[index]=row.draft.settings.vaSchedule?merged:reconcileTeamClubLinks(merged,row.draft.settings.teams);
   }
  }
