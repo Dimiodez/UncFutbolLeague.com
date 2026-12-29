@@ -356,8 +356,8 @@ function schedulesPage(params) {
   const requestedType=params.get('type');
   if(!requestedType){
     const destinations=[
-      ['6V6','6v6 League','Weekly fixtures and results, organized by matchday.','/schedules?season=2&type=6v6'],
-      ['10V10','10v10 League','Official full-squad fixtures and results.','/schedules?season=2&type=10v10'],
+      ['6V6','6v6 League','Weekly fixtures and results, organized by matchday.','/schedules?season=current&type=6v6'],
+      ['10V10','10v10 League','Official full-squad fixtures and results.','/schedules?season=current&type=10v10'],
       ['INTL','Internationals','National team fixtures across the international breaks.','/internationals/schedules'],
       ['CE','Community Events','Community nights and special formats.','/schedules/community-events'],
       ['LC','League Cup','Official cup fixtures and knockout rounds.','/schedules/league-cup'],
@@ -1000,9 +1000,9 @@ function pickemsPage() {
     options.set('competition', 's1-internationals');
   } else {
     options.set('division', requested.get('division') === '10v10' ? '10v10' : '6v6');
-    options.set('season', requested.get('season') === '3' ? '3' : requested.get('season') === '1' ? '1' : '2');
+    options.set('season', nativeSeasonToken(requested.get('season')) || (requested.get('season') === '1' ? '1' : '2'));
   }
-  const contextNav=requested.get('competition')==='s1-internationals'?'<header class="competition-context"><div class="competition-context-heading"><strong>UFL Internationals</strong><small>FC27 · International calendar</small></div><nav class="competition-context-tabs" aria-label="Internationals sections">'+[['/internationals','Overview'],['/internationals/teams','Nations'],['/internationals/standings','Standings'],['/internationals/schedules','Schedule'],['/internationals/results','Results'],['/internationals/stats','Stats'],['/internationals/totw','TOTW'],['/pickems?competition=s1-internationals','Pick’ems']].map(([href,label])=>'<a href="'+href+'" '+(label==='Pick’ems'?'aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav></header>':requested.get('season')==='3'?workerMatchdayNav(options.get('division'),'/pickems'):leagueViewNavigation('/pickems',leagueViewContext(requested));
+  const contextNav=requested.get('competition')==='s1-internationals'?'<header class="competition-context"><div class="competition-context-heading"><strong>UFL Internationals</strong><small>FC27 · International calendar</small></div><nav class="competition-context-tabs" aria-label="Internationals sections">'+[['/internationals','Overview'],['/internationals/teams','Nations'],['/internationals/standings','Standings'],['/internationals/schedules','Schedule'],['/internationals/results','Results'],['/internationals/stats','Stats'],['/internationals/totw','TOTW'],['/pickems?competition=s1-internationals','Pick’ems']].map(([href,label])=>'<a href="'+href+'" '+(label==='Pick’ems'?'aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav></header>':nativeSeasonToken(requested.get('season'))?workerMatchdayNav(options.get('division'),'/pickems'):leagueViewNavigation('/pickems',leagueViewContext(requested));
   return `<section class="section competition-picks-context">${contextNav}</section><section class="integrated-app pickems-host" aria-label="UFL Pick’ems"><iframe class="integrated-app-frame" src="/pickems-app/?${escapeHtml(options)}" title="UFL Pick’ems application" scrolling="no"></iframe></section>`;
 
 }
@@ -1309,7 +1309,7 @@ async function loadClubSeason(key){
  return {...saved,standings:brief.standings,weeks,leaderboards:{...saved.leaderboards,players:{...saved.leaderboards?.players,...brief.leaderboards.players}},status:'archived',resultOverrides:{},ownerOverridesAffectStandings:false};
 }
 
-function render(refreshCalendar=true) {
+function render(refreshCalendar=true,seasonResolved=false) {
   // Keep the viewport steady while replacing route content. The old DOM can
   // temporarily shorten the page, so capture the position before changing it.
   const scrollPosition = { left: window.scrollX, top: window.scrollY };
@@ -1319,9 +1319,11 @@ function render(refreshCalendar=true) {
     path = '/wheel/aggregate-byot';
   }
   const params = new URLSearchParams(window.location.search);
+  const currentDivision=(!params.has('season')||params.get('season')==='current')&&currentDomesticRoute(path,params);
+  if(currentDivision&&!seasonResolved){resolveDomesticRoute(path,params,currentDivision,()=>render(refreshCalendar,true));return;}
   const domestic=['6v6','10v10'].includes(params.get('type')||params.get('division')||'6v6');
   const historical=path==='/archives'||((!params.has('season')||params.get('season')==='2')&&domestic&&(['/standings','/stats'].includes(path)||path==='/schedules'&&params.has('type')));
-  const legacy=!historical&&params.get('season')!=='3'&&(/^\/(clubs|teams|players|competitions)(\/|$)/.test(path)||['/totw','/tots','/standings','/stats','/schedules','/pickems'].includes(path));
+  const legacy=!historical&&!nativeSeasonToken(params.get('season'))&&(/^\/(clubs|teams|players|competitions)(\/|$)/.test(path)||['/totw','/tots','/standings','/stats','/schedules','/pickems'].includes(path));
   const divisionKey=params.get('type')||params.get('division')||path.split('/')[2];
   const archiveKeys=params.get('season')==='1'?['s1-6v6']:['/totw','/tots','/pickems'].includes(path)?['s2-6v6','s2-10v10']:['s2-'+(divisionKey==='10v10'?'10v10':'6v6')];
   if(legacy&&window.UFL_SEASON_BRIEFS&&archiveKeys.some(k=>!archivedClubData.has(k)||!leagueSeasons[k]?.weeks?.length)){
@@ -1335,14 +1337,14 @@ function render(refreshCalendar=true) {
    }).catch(()=>{if(location.href===address){main.innerHTML='<section class="section">League records could not be loaded. <button type="button">Try again</button></section>';main.querySelector('button').onclick=()=>location.reload();}});
    return;
   }
-  if(refreshCalendar&&!historical&&params.get('season')!=='3')refreshMatchdayCalendar(path,params);
+  if(refreshCalendar&&!historical&&!nativeSeasonToken(params.get('season')))refreshMatchdayCalendar(path,params);
   document.body.classList.toggle('matchday-route',path==='/schedules'&&['6v6','10v10'].includes(params.get('type')));
   document.body.classList.toggle('aggregate-embed', path === '/wheel/aggregate-byot' && params.get('embed') === '1');
   const main = document.querySelector('main');
   const hadClubTabFocus = document.activeElement?.matches?.('[aria-label="Club sections"] a');
   const canonicalPath = path === '/' ? '/' : path;
   document.querySelector('link[rel="canonical"]')?.setAttribute('href', `https://www.uncfutbolleague.com${canonicalPath}`);
-  if(path==='/totw'&&params.get('season')==='3'&&params.get('award')==='tots')path='/tots';
+  if(path==='/totw'&&nativeSeasonToken(params.get('season'))&&params.get('award')==='tots')path='/tots';
   if(path==='/help'){
     main.innerHTML=pageHero('UFL support','Help Center','Find instructions for playing, managing a team and running matchnight.')+'<section class="section" data-ufl-help></section>';
     const root=main.querySelector('[data-ufl-help]');
@@ -1353,7 +1355,12 @@ function render(refreshCalendar=true) {
     main.innerHTML=pageHero('UFL · Season archives','Season 2 · '+division,'Final league records from Virtual Arena.')+'<section class="section" data-season-archive></section>';
     const root=main.querySelector('[data-season-archive]');
     import('/assets/archives/season-archive.js').then(module=>{if(root.isConnected)module.showArchive(root,division,view,params)}).catch(()=>{if(root.isConnected)root.innerHTML='<p>Archive unavailable. <a href="">Reload archive</a></p>';});
-  } else if (path==='/motm'||params.get('season')==='3'&&['/standings','/stats','/totw','/tots','/schedules'].includes(path)){
+  } else if(nativeSeasonToken(params.get('season'))&&(/^\/competitions\/(6v6|10v10)$/.test(path)||/^\/(clubs|players)(\/|$)/.test(path)||['/teams','/standings','/stats'].includes(path)||path==='/schedules'&&params.has('match'))){
+    const division=(params.get('division')||path.split('/')[2])==='10v10'?'10v10':'6v6';
+    const view=path.startsWith('/competitions/')?'overview':path==='/teams'?'clubs':path==='/schedules'?'match':path.slice(1);
+    main.innerHTML='<section class="section competition-overview" data-published-competition aria-live="polite">Loading competition…</section>';
+    showPublishedCompetition(main.firstElementChild,division,view,params);
+  } else if (path==='/motm'||nativeSeasonToken(params.get('season'))&&['/standings','/stats','/totw','/tots','/schedules'].includes(path)){
     const division=(params.get('division')||params.get('type'))==='10v10'?'10v10':'6v6';
     main.innerHTML=workerMatchdayPage(division,path);
     hydrateWorkerMatchday(main.querySelector('[data-worker-matchday]'),division,path,params);
@@ -1405,7 +1412,7 @@ function render(refreshCalendar=true) {
   }
   bindDynamicActions();
   if(path === routes.sound)window.hydrateSound();
-  if(params.get('season')!=='3'&&(path === '/totw' || path === '/tots'))window.hydrateLeagueAwards();
+  if(!nativeSeasonToken(params.get('season'))&&(path === '/totw' || path === '/tots'))window.hydrateLeagueAwards();
   if(path === routes.coaching || path.startsWith('/coaching/'))window.hydrateCoaching();
   else window.disposeCoaching?.();
   if(typeof bindSandyTrackerPreview==='function')bindSandyTrackerPreview();

@@ -191,6 +191,13 @@
  window.addEventListener('resize',syncOverlay);
  document.addEventListener('click',event=>{if(!event.target.closest('.site-header'))closeMenus();});
  function init(){
+  for(const menu of document.querySelectorAll('[data-league-nav="6v6"],[data-league-nav="10v10"]')){
+   for(const link of menu.querySelectorAll('a[href]')){
+    const url=new URL(link.href);if(url.searchParams.get('season')!=='2')continue;
+    url.searchParams.set('season','current');if(!url.searchParams.has('type'))url.searchParams.set('division',menu.dataset.leagueNav);
+    link.href=url.pathname+url.search+url.hash;
+   }
+  }
   document.addEventListener('change',event=>{if(event.target.matches('[data-competition-season]')){const url=new URL(event.target.value,location.origin);if(url.origin===location.origin)location.assign(url.pathname+url.search+url.hash);}});
   document.querySelector('[data-account-signout]')?.addEventListener('click',async event=>{const button=event.currentTarget,note=document.querySelector('[data-account-status]');button.disabled=true;try{const response=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'});if(!response.ok)throw Error();location.assign('/account');}catch{if(note)note.textContent='Could not sign out. Please try again.';button.disabled=false;}});
   document.addEventListener('click',event=>{document.querySelectorAll('.account-more[open]').forEach(menu=>{if(!menu.contains(event.target))menu.open=false;});});

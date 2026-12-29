@@ -1,11 +1,12 @@
 import { INTERNATIONAL_PICKEM_KEY, loadInternationalPickemSeason } from './international-pickems.js';
 import {loadApprovedSeason} from './approved-results.js';
 
+import {nativeDivision} from './worker-season.js';
 export const PICKEM_COMPETITIONS = new Set(['s1-6v6', 's2-6v6', 's2-10v10', 's3-6v6', 's3-10v10', INTERNATIONAL_PICKEM_KEY]);
 
 export function validPickemCompetition(value) {
   const key = typeof value === 'string' && value ? value : 's2-6v6';
-  return PICKEM_COMPETITIONS.has(key) ? key : null;
+  return (PICKEM_COMPETITIONS.has(key)||nativeDivision(key)) ? key : null;
 }
 
 export async function syncPickemMatchesFromAsset(request, env, competition) {
@@ -16,7 +17,7 @@ export async function syncPickemMatchesFromAsset(request, env, competition) {
     } catch {
       return { available: false, matches: 0 };
     }
-  } else if (competition === 's2-6v6' || competition === 's2-10v10' || competition.startsWith('s3-')) {
+  } else if (competition === 's2-6v6' || competition === 's2-10v10' || nativeDivision(competition)) {
     try { season = await loadApprovedSeason(env, competition); }
     catch { return { available: false, matches: 0 }; }
   } else {

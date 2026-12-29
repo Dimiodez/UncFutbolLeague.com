@@ -139,3 +139,26 @@ html[data-theme="dark"] .league-standings-table td:last-child { color:var(--sky)
 .league-team-hub-entry .button:focus-visible{outline:3px solid var(--sky);outline-offset:4px}
 .league-team-hub-entry small{font-size:.8rem;line-height:1.5;color:var(--muted)}
 @media(max-width:640px){.league-team-hub-entry{align-items:stretch}.league-team-hub-entry .button.button-primary{width:100%;box-sizing:border-box}}
+
+.published-season-board{display:block}
+.published-competition{min-width:0}
+.published-competition .competition-context{margin-bottom:1.4rem}
+.published-competition .competition-panel{min-width:0;margin-bottom:1rem}
+.published-competition .table-wrap{max-width:100%;overflow-x:auto;margin-block:.75rem}
+.published-competition .competition-panel label{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.published-competition .competition-panel select{font:inherit;padding:.5rem;color:inherit;background:var(--panel,#102239)}
+.published-competition .competition-context-tabs{overflow-x:auto}
+.home-overview .league-champion-announcement[hidden]{display:none}
+
+.published-competition .competition-panel h2{font-size:clamp(1.3rem,2.4vw,1.85rem);line-height:1.15;margin:0 0 .85rem}
+.published-competition .table-wrap table{width:100%;min-width:0}
+.published-competition .table-wrap :is(th,td){padding:.65rem .55rem}
+.published-competition .competition-context{margin-top:.65rem}
+.published-competition .section-kicker{margin-bottom:.35rem}
+.published-competition .competition-page-title{margin-top:0;margin-bottom:.6rem}
+.published-fixtures article{padding:.65rem 0;border-block-start:1px solid #30465a}
+.published-fixtures small{color:var(--muted,#aac0d5)}
+.published-fixtures article>div{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.55rem;margin-top:.3rem;font-weight:700}
+.published-fixtures article>div>a:nth-child(2){text-decoration:none;background:#17354e;border:1px solid #395775;border-radius:4px;padding:.2rem .5rem}
+.published-fixtures article>div>a:last-child{text-align:right}
+@media(max-width:650px){.published-competition .competition-context-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto}.published-competition .competition-context-tabs a{flex:none}.published-competition .competition-panel{padding:1rem}.published-competition .competition-panel table{font-size:.85rem}}

@@ -76,6 +76,19 @@ test('both domestic series publish only active Season 3 fixtures, accepted score
   const updated=await sync();assert.equal(updated.fixtures[0].id,first.fixtures[0].id);assert.equal(updated.fixtures[0].homeScore,2);
   sql.prepare('UPDATE suite_planning_leagues SET season_id=? WHERE id=?').run('other-season',id);
   assert.equal((await workerSeason(env,key)).status,'unpublished');assert.equal((await awards()).publications.filter(p=>p.division===division).length,0);
+  sql.exec("CREATE TABLE IF NOT EXISTS team_access_memberships(team_id,user_id,role,active)");
+  settings.teams[0].seasonTeamKey='returning';
+  sql.prepare('UPDATE preview_league_results SET draft_json=? WHERE id=?').run(JSON.stringify(saved),id);
+  sql.prepare('INSERT INTO team_access_memberships VALUES(?,?,?,1)').run('season:'+id+':returning','fan','player');
+  const nextKey='sleague_'+id+'-'+division,next=await workerSeason(env,nextKey,String(snap.weeks[0].matches[0][0]));
+  assert.deepEqual(next.rosters[settings.teams[0].id],['Fan']);
+  assert.equal(next.report.players[0].goals,1);
+  assert.equal(next.report.players[0].profile,next.players[0].profile);
+  assert.doesNotMatch(JSON.stringify(next),/eaClubId|pendingResults|playerId|statsReview|seasonTeamKey|user_id/);
+  assert.equal(next.status,'published');assert.equal(next.name,settings.league);
+  assert.equal(next.players[0].profile.length,24);assert.equal(next.players[0].assists,null);
+  assert.equal((await workerSeason(env,'sleague_unrelated-'+division)).status,'unpublished');
+  assert.equal((await syncPickemMatchesFromAsset(new Request('https://ufl.test'),env,nextKey)).fixtures.length,draft.fixtures.length);
  }}finally{sql.close();}
 });
 

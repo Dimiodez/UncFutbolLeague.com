@@ -24,7 +24,7 @@ function homeOverviewPage() {
 
 function homeOverviewLink(config,tab) {
   if(config.id==='international')return '/internationals/'+(tab==='schedule'?'schedules':tab==='standings'?'standings':'stats');
-  if(config.worker)return (tab==='schedule'?'/schedules':tab==='standings'?'/standings':'/stats')+'?season=3&division='+config.id+(homeOverviewStatKey[tab]?'&sort='+({goals:'goals',assists:'assists',ratings:'rating'})[tab]:'');
+  if(config.worker)return (tab==='schedule'?'/schedules':tab==='standings'?'/standings':'/stats')+'?season='+(config.token||'3')+'&division='+config.id+(homeOverviewStatKey[tab]?'&sort='+({goals:'goals',assists:'assists',ratings:'rating'})[tab]:'');
   if(tab==='schedule')return '/schedules?season=2&type='+config.id;
   return '/'+(tab==='standings'?'standings':'stats')+'?season=2&division='+config.id+(homeOverviewStatKey[tab]?'#stats-'+(tab==='ratings'?'rating':tab):'');
 }
@@ -32,7 +32,7 @@ function homeOverviewTeam(config,season,key) {
   const team=season.teams?.[key], name=team?.[0]||key;
   const href=config.id==='international'?'/internationals/teams/'+encodeURIComponent(key):'/clubs/'+encodeURIComponent(key)+'?season=2&division='+config.id;
   const image=typeof team?.[1]==='string'&&/^(?:\/[^/]|data:image\/svg\+xml,|https:\/\/)/.test(team[1])?team[1]:'/assets/ufl-mark.webp';
-  if(config.worker)return '<span class="home-overview-team">'+escapeHtml(name)+'</span>';
+  if(config.worker)return '<a class="home-overview-team" href="/clubs/'+encodeURIComponent(key)+'?season='+(config.token||'3')+'&division='+config.id+'" data-link>'+escapeHtml(name)+'</a>';
   return `<a class="home-overview-team" href="${escapeHtml(href)}"${config.id==='international'?'':' data-link'}><img src="${escapeHtml(image)}" alt="" width="24" height="24" loading="lazy"><span>${escapeHtml(name)}</span></a>`;
 }
 function homeOverviewTable(config,season) {
@@ -49,7 +49,7 @@ function homeOverviewSchedule(config,season,now=Date.now()) {
   const next=homeOverviewNextRound(season,now);
   if(!next.length)return '<p class="home-overview-empty">No upcoming fixtures are published yet. The full schedule includes previous results.</p>';
   const {week,match,at}=next[0],round=match[6];
-  return `<div class="home-next-round"><span>${at<=now?'Current round':'Next round'}${round?' · Round '+escapeHtml(round):''}</span><time datetime="${new Date(at).toISOString()}">${escapeHtml(competitionKickoff(at/1000))}</time></div><ul class="home-overview-fixtures">${next.map(({match})=>`<li>${homeOverviewTeam(config,season,match[1])}<span class="home-fixture-vs">vs</span>${homeOverviewTeam(config,season,match[2])}</li>`).join('')}</ul><a class="home-picks-link" href="/pickems?${config.id==='international'?'competition=s1-internationals':(config.worker?'season=3':'season=2')+'&division='+config.id}&matchday=${week.week}" data-link>Matchday ${escapeHtml(week.week)} Pick’ems</a>`;
+  return `<div class="home-next-round"><span>${at<=now?'Current round':'Next round'}${round?' · Round '+escapeHtml(round):''}</span><time datetime="${new Date(at).toISOString()}">${escapeHtml(competitionKickoff(at/1000))}</time></div><ul class="home-overview-fixtures">${next.map(({match})=>`<li>${homeOverviewTeam(config,season,match[1])}<span class="home-fixture-vs">vs</span>${homeOverviewTeam(config,season,match[2])}</li>`).join('')}</ul><a class="home-picks-link" href="/pickems?${config.id==='international'?'competition=s1-internationals':(config.worker?'season='+(config.token||'3'):'season=2')+'&division='+config.id}&matchday=${week.week}" data-link>Matchday ${escapeHtml(week.week)} Pick’ems</a>`;
 }
 function homeOverviewLeaders(config,season,tab) {
   const key=homeOverviewStatKey[tab], board=season.leaderboards?.players?.[key];
@@ -59,7 +59,7 @@ function homeOverviewLeaders(config,season,tab) {
     const context=config.id==='international'||config.worker?null:leagueViewContext(new URLSearchParams({season:'2',division:config.id}));
     const matches=context?.players?.filter(p=>p.name.toLowerCase()===String(row.data?.name||'').toLowerCase())||[];
     const name=escapeHtml(row.data?.name||'Player');
-    const player=matches.length===1?`<a href="/players/${encodeURIComponent(matches[0].id)}?season=2&division=${config.id}" data-link>${name}</a>`:name;
+    const player=config.worker&&row.profile?'<a href="/players/'+encodeURIComponent(row.profile)+'?season='+(config.token||'3')+'&division='+config.id+'" data-link>'+name+'</a>':matches.length===1?`<a href="/players/${encodeURIComponent(matches[0].id)}?season=2&division=${config.id}" data-link>${name}</a>`:name;
     return `<li><span class="home-leader-rank" aria-hidden="true">${i+1}</span><div><strong>${player}</strong><small>${escapeHtml(row.team?.name||'Team to be confirmed')}${Number.isFinite(row.played)?' · '+row.played+' apps':''}</small></div><b>${tab==='ratings'?row.stat.toFixed(2):row.stat}</b></li>`;
   }).join('')}</ol>`;
 }
@@ -71,18 +71,20 @@ function homeOverviewSeason(config) {
 }
 function homeOverviewCard(config,tab) {
   const cached=homeOverviewCache.get(config.key)||{}, worker=cached.worker;
-  if(worker)config={...config,worker:true,overview:'/season?series='+config.id};
-  const season=worker||homeOverviewSeason(config);
-  const status=worker?(worker.standings.some(r=>r[1]>0)?'ongoing':'upcoming'):config.id!=='international'&&window.UFL_SEASON_BRIEFS?'complete':cached.status, statusLabel=uflSeasonStatuses[status];
+  if(cached.active)config={...config,worker:true,token:cached.active.token||'3',overview:'/competitions/'+config.id+'?season='+(cached.active.token||'3')};
+  const season=cached.active?worker:homeOverviewSeason(config);
+  const status=cached.active&&!worker?'':worker?(worker.standings.some(r=>r[1]>0)?'ongoing':'upcoming'):config.id!=='international'&&window.UFL_SEASON_BRIEFS?'complete':cached.status, statusLabel=uflSeasonStatuses[status];
   const statsPending=homeOverviewStatKey[tab]&&cached.statsLoading&&!season?.leaderboards?.players?.[homeOverviewStatKey[tab]]?.records?.length;
   const content=statsPending?'<p class="home-overview-empty" role="status">Loading published statistics…</p>':season?(tab==='standings'?homeOverviewTable(config,season):tab==='schedule'?homeOverviewSchedule(config,season):homeOverviewLeaders(config,season,tab)):'<p class="home-overview-empty" role="status">'+(cached.error?'This competition is temporarily unavailable. Open its full page for details.':'Loading published competition data…')+'</p>';
   const stamp=season?.syncedAt, validStamp=stamp&&Number.isFinite(Date.parse(stamp));
-  return `<article class="home-league-panel" aria-labelledby="home-league-${config.id}"><header><div><p class="section-kicker">${config.id==='international'?'Intercontinental Cup':worker?'Season 3':'Season 2'}</p><h3 id="home-league-${config.id}"><a href="${config.overview}"${config.id==='international'?'':' data-link'}>${config.name}</a></h3></div>${statusLabel?`<span class="home-league-status" data-state="${status}">${escapeHtml(statusLabel)}</span>`:''}</header>${content}<footer><a href="${homeOverviewLink(config,tab)}"${config.id==='international'?'':' data-link'}>Full ${tab==='schedule'?'schedule':tab==='standings'?'standings':'player stats'}</a>${validStamp?`<small>${cached.error?'Last saved update':'Published'} <time datetime="${escapeHtml(stamp)}">${escapeHtml(new Date(stamp).toLocaleDateString('en-US',{month:'short',day:'numeric'}))}</time></small>`:''}${cached.error?'<small class="home-overview-warning">Latest update unavailable. Check the full competition page.</small>':''}${homeOverviewStatKey[tab]&&cached.statsError?'<small class="home-overview-warning">Latest statistics unavailable. Showing the last published statistics.</small>':''}</footer></article>`;
+  return `<article class="home-league-panel" aria-labelledby="home-league-${config.id}"><header><div><p class="section-kicker">${config.id==='international'?'Intercontinental Cup':cached.active?escapeHtml(cached.active.season):'Season 2'}</p><h3 id="home-league-${config.id}"><a href="${config.overview}"${config.id==='international'?'':' data-link'}>${config.name}</a></h3></div>${statusLabel?`<span class="home-league-status" data-state="${status}">${escapeHtml(statusLabel)}</span>`:''}</header>${content}<footer><a href="${homeOverviewLink(config,tab)}"${config.id==='international'?'':' data-link'}>Full ${tab==='schedule'?'schedule':tab==='standings'?'standings':'player stats'}</a>${validStamp?`<small>${cached.error?'Last saved update':'Published'} <time datetime="${escapeHtml(stamp)}">${escapeHtml(new Date(stamp).toLocaleDateString('en-US',{month:'short',day:'numeric'}))}</time></small>`:''}${cached.error?'<small class="home-overview-warning">Latest update unavailable. Check the full competition page.</small>':''}${homeOverviewStatKey[tab]&&cached.statsError?'<small class="home-overview-warning">Latest statistics unavailable. Showing the last published statistics.</small>':''}</footer></article>`;
 }
 function paintHomeOverview(root) {
   if(!root.isConnected)return;
   const tab=root.dataset.activeTab||'standings';
-  if(homeOverviewCompetitions.some(c=>homeOverviewCache.get(c.key)?.worker))root.querySelector('#home-overview-title').textContent='UFL competitions';
+  const active=homeOverviewCompetitions.filter(c=>homeOverviewCache.get(c.key)?.active);
+  root.querySelector('#home-overview-title').textContent=active.length===2&&homeOverviewCache.get(active[0].key).active.season===homeOverviewCache.get(active[1].key).active.season?homeOverviewCache.get(active[0].key).active.season:active.length?'UFL competitions':'UFL Season 2';
+  const banner=root.querySelector('.league-champion-announcement');if(banner)banner.hidden=active.some(c=>c.id==='10v10');
   root.querySelector('[data-home-overview-grid]').innerHTML=homeOverviewCompetitions.map(config=>homeOverviewCard(config,tab)).join('');
 }
 function validHomeOverviewSeason(data,config) {
@@ -154,11 +156,15 @@ function hydrateHomeOverview() {
     const active=await activeUflSeasons();
     await Promise.all(homeOverviewCompetitions.filter(c=>c.id!=='international').map(async c=>{
       const entry=homeOverviewCache.get(c.key)||{};homeOverviewCache.set(c.key,entry);
-      if(!active.some(s=>s.series===c.id)){delete entry.worker;return;}
-      const response=await fetch('/api/league/approved?competition=s3-'+c.id);
-      if(!response.ok)return;
-      const season=await response.json();if(season.key!=='s3-'+c.id||season.status!=='published')return;
-      const category=metric=>({records:season.players.filter(p=>Number.isFinite(p[metric])).sort((a,b)=>b[metric]-a[metric]).slice(0,5).map(p=>({data:{name:p.name},team:{name:season.teams[p.teamId]?.[0]},played:p.apps,stat:p[metric]}))});
+      const current=active.find(s=>s.series===c.id&&s.matchday);if(entry.active?.leagueId!==current?.leagueId)delete entry.worker;entry.active=current;
+      if(!current){delete entry.worker;return;}
+      paintHomeOverview(root);
+      const key='s'+(current.token||'3')+'-'+c.id;
+      const response=await fetch('/api/league/approved?competition='+key,{signal:AbortSignal.timeout(15000)}).catch(()=>null);
+      if(!response?.ok){entry.error=true;paintHomeOverview(root);return;}
+      const season=await response.json();if(season.key!==key||season.status!=='published'){delete entry.worker;entry.error=true;return;}
+      entry.error=false;
+      const category=metric=>({records:season.players.filter(p=>Number.isFinite(p[metric])).sort((a,b)=>b[metric]-a[metric]).slice(0,5).map(p=>({data:{name:p.name},profile:p.profile,team:{name:season.teams[p.teamId]?.[0]},played:p.apps,stat:p[metric]}))});
       entry.worker={...season,leaderboards:{players:{goals:category('goals'),assists:category('assists'),average_match_rating:category('rating')}}};
     }));
     paintHomeOverview(root);
