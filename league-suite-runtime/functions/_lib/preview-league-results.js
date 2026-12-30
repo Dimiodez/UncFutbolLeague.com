@@ -28,7 +28,13 @@ export async function previewLeagueResultsApi(request,env){
    const rows=await env.DB.prepare('SELECT id,checked_at,mode,status,diagnostics_json FROM preview_collection_runs WHERE league_id=? ORDER BY checked_at DESC LIMIT 20').bind(id).all();
    return json({runs:rows.results.map(r=>({...r,diagnostics:JSON.parse(r.diagnostics_json),diagnostics_json:undefined}))});
   }
-  if(request.method==='GET'){const rows=await env.DB.prepare('SELECT id,draft_json,revision,enabled,checked_at,succeeded_at,health FROM preview_league_results ORDER BY id').all();return json({leagues:rows.results.map(r=>({...r,draft:publicDraft(JSON.parse(r.draft_json)),draft_json:undefined,health:r.health?JSON.parse(r.health):null}))});}
+  if(request.method==='GET'){
+   const rows=await env.DB.prepare('SELECT id,draft_json,revision,enabled,checked_at,succeeded_at,health FROM preview_league_results ORDER BY id').all();
+   return json({leagues:rows.results.map(({draft_json,health,...row})=>{
+    const draft=JSON.parse(draft_json);
+    return {...row,draft:publicDraft(draft),archivedAt:draft.archivedAt||null,health:health?JSON.parse(health):null};
+   })});
+  }
   if(request.method!=='POST')return json({error:'Method not allowed.'},405);
   if(!sameOrigin(request))return json({error:'Same-origin request required.'},403);
   const actor=await getSession(request,env);if(!actor||!['owner','admin'].includes(actor.role))return json({error:'Sign in as a preview owner/admin to change shared results. Local draft editing remains available.'},403);
@@ -47,7 +53,9 @@ export async function previewLeagueResultsApi(request,env){
    return json({saved:true});
   }
   if(!row)throw Error('Register this league for shared tracking first.');
-  const saved=JSON.parse(row.draft_json),draft={...buildLeagueSchedule(saved.settings),acceptedResults:saved.acceptedResults||[],pendingResults:saved.pendingResults||[]};
+  const saved=JSON.parse(row.draft_json);
+  if(saved.archivedAt)return json({error:'This league is archived. Its saved results are read-only.'},409);
+  const draft={...buildLeagueSchedule(saved.settings),acceptedResults:saved.acceptedResults||[],pendingResults:saved.pendingResults||[]};
   if(payload.operation==='opening-check'){
    if(!row.enabled||!saved.settings.collectionEnabled||saved.settings.trialSchedule||saved.settings.internationalSchedule||saved.settings.vaSchedule)return json({error:'Enable collection on a native league first.'},409);
    if(!draft.fixtures.some(f=>!f.datePending&&f.startsAt>Date.now()))return json({error:'Schedule a future fixture first.'},409);

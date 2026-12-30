@@ -52,7 +52,7 @@ export async function leagueCentreApi(request,env,options){
  const headers={'content-type':'application/json; charset=utf-8','cache-control':'private, no-store'};
  if(request.method!=='GET')return new Response(JSON.stringify({error:'Read-only endpoint.'}),{status:405,headers:{...headers,allow:'GET'}});
  try{
-  const rows=await env.DB.prepare('SELECT id,draft_json,revision,enabled,checked_at,succeeded_at FROM preview_league_results ORDER BY id').all();
+  const rows=await env.DB.prepare("SELECT id,draft_json,revision,enabled,checked_at,succeeded_at FROM preview_league_results WHERE json_extract(draft_json,'$.archivedAt') IS NULL ORDER BY id").all();
   return new Response(JSON.stringify({generatedAt:new Date().toISOString(),leagues:rows.results.map(row=>projectLeague(row,options))}),{headers});
  }catch{return new Response(JSON.stringify({error:'The saved league data could not be loaded. Please try again.'}),{status:503,headers});}
 }

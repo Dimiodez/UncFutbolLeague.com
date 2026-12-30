@@ -1,7 +1,11 @@
 import {sameOrigin} from './auth.js';
 import {zonedTimestamp} from '../../league-suite-runtime/league-engine.js';
 
-export const editableCalendars = new Set(['s2-6v6', 's2-10v10']);
+import {EA_TRIAL_ID} from '../../league-suite-runtime/league-ea-trial.js';
+import {EA_TEN_TRIAL_ID} from '../../league-suite-runtime/league-ea-ten-trial.js';
+
+const managedCalendars={'s2-6v6':EA_TRIAL_ID,'s2-10v10':EA_TEN_TRIAL_ID};
+export const editableCalendars = new Set(Object.keys(managedCalendars));
 const zone = 'America/New_York';
 const dateLabel = seconds => seconds === null ? 'Postponed · date to be confirmed' :
   new Intl.DateTimeFormat('en-US', {
@@ -74,6 +78,8 @@ export async function matchdayCalendarApi(request, env, loadBase, now = Date.now
   if (!editableCalendars.has(competition)) return reply({error: 'Choose the current 6v6 or 10v10 competition.'}, 400);
   const db = env.PUBLIC_DB || env.DB;
   try {
+    const managed=await env.LEAGUE_SUITE_DB?.prepare("SELECT json_extract(draft_json,'$.archivedAt') AS archivedAt FROM preview_league_results WHERE id=?").bind(managedCalendars[competition]).first();
+    if(managed?.archivedAt)return reply({error:'This season is archived. Its public schedule is read-only.'},409);
     const [base, calendar] = await Promise.all([loadBase(env, competition), readMatchdayCalendar(db, competition)]);
     const current = applyMatchdayCalendar(base, calendar);
     if (request.method === 'GET') return reply({revision: calendar.revision, weeks: current.weeks.filter(playable).map(day => {

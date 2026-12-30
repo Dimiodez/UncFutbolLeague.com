@@ -150,7 +150,7 @@ async function load() {
     $('#mc-updated').textContent='Page refreshed '+state.lastLoaded.toLocaleTimeString();
     if(current()) render();
     else {
-      editor.trigger.hidden=false;
+      editor.trigger.hidden=true;
       filters.hidden=diagnostics.hidden=true;
       $('#mc-matches').innerHTML='<div class="mc-empty"><h2>No shared leagues are configured</h2><a href="/league-suite">Open League Suite</a></div>';
     }
