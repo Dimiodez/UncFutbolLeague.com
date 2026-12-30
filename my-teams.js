@@ -3,9 +3,14 @@ const e=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').
 let current,hubTeams=[],hubError='';
 async function request(body,query=''){
  const response=await fetch('/api/my-teams'+query,{cache:'no-store',signal:AbortSignal.timeout(25000),...(body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({accountId:current.accountId,...body})}:{})});
- const data=await response.json();if(!response.ok){const error=Error(data.error||'Your teams could not be loaded.');error.status=response.status;throw error;}return data;
+ const data=await response.json().catch(()=>null);
+ if(!response.ok||!data){
+  const message=response.status===429?'Your teams are temporarily busy. Please wait a moment and try again.':data?.error||'Your teams could not be loaded. Please try again.';
+  const error=Error(message);error.status=response.status;throw error;
+ }
+ return data;
 }
-async function save(button,body,message){button.disabled=true;status.textContent='Saving…';try{await request(body);await load();status.textContent=message;}catch(error){status.textContent=error.message;}finally{button.disabled=false;}}
+async function save(button,body,message){button.disabled=true;status.textContent='Saving…';try{await request(body);if(await load())status.textContent=message;}catch(error){status.textContent=error.message;}finally{button.disabled=false;}}
 const managerOptions=selected=>current.users.map(u=>`<option value="${e(u.id)}" ${u.id===selected?'selected':''}>${e(u.name||u.username)} (@${e(u.username)})</option>`).join('');
 function clubSearch(host,onSelect){
  host.innerHTML='<form><label>Find an EA club<input name="query" minlength="2" maxlength="80" required autocomplete="off" placeholder="In-game team name"></label><button class="button button-secondary" type="submit">Search clubs</button></form><p role="status" aria-live="polite"></p><div data-results></div>';
@@ -74,8 +79,43 @@ function render(){
   form.onsubmit=event=>{event.preventDefault();save(form.querySelector('button'),{action:'league',leagueId:form.elements.leagueId.value,open:form.elements.open.value==='true'},'League registration updated. Existing teams and applications are preserved.');};
  }
 }
-async function load(){
- status.textContent='Loading your teams…';try{const results=await Promise.allSettled([request(),fetch('/api/team-hub',{cache:'no-store',signal:AbortSignal.timeout(25000)}).then(async r=>{if(!r.ok)throw Error('Team Hubs could not be loaded. Refresh to try again.');return r.json();})]);if(results[0].status==='rejected')throw results[0].reason;current=results[0].value;hubTeams=results[1].status==='fulfilled'?results[1].value.teams||[]:[];hubError=results[1].status==='rejected'?results[1].reason.message:'';render();status.textContent='Saved online · '+hubTeams.filter(t=>t.membershipRole!=='inspection').length+' assigned teams · '+current.teams.length+' registered teams.';}
- catch(error){status.textContent=error.message;if(error.status===401)root.innerHTML=`<div class="card"><h2>Sign in to manage your teams</h2><p>Use your Discord account. You do not need administrator access to create a team.</p><a class="button button-primary" href="/account?returnTo=${encodeURIComponent(location.pathname+location.search+location.hash)}">Sign in with Discord</a></div>`;else{root.replaceChildren();const retry=document.createElement('button');retry.type='button';retry.className='button button-secondary';retry.textContent='Try loading teams again';retry.onclick=load;root.append(retry);}}
+let pendingLoad;
+function load(){
+ if(pendingLoad)return pendingLoad;
+ pendingLoad=loadTeams().finally(()=>{pendingLoad=null;});
+ return pendingLoad;
 }
+async function loadTeams(){
+ status.textContent='Loading your teams…';
+ try{
+  const teams=await request();
+  if(current?.accountId!==teams.accountId)hubTeams=[];
+  current=teams;
+  try{
+   const response=await fetch('/api/team-hub',{cache:'no-store',signal:AbortSignal.timeout(25000)});
+   if(!response.ok)throw Error('Team Hubs unavailable');
+   hubTeams=(await response.json()).teams||[];
+   hubError='';
+  }catch{hubError='Team Hubs could not be refreshed. Try loading teams again.';}
+  render();
+  status.textContent='Saved online · '+hubTeams.filter(t=>t.membershipRole!=='inspection').length+' assigned teams · '+current.teams.length+' registered teams.';
+  if(hubError)addLoadRetry();
+  return !hubError;
+ }catch(error){
+  status.textContent=error instanceof TypeError||['TimeoutError','AbortError'].includes(error.name)?'Your teams could not be reached. Please try again.':error.message;
+  if(error.status===401){
+   current=null;hubTeams=[];
+   root.innerHTML=`<div class="card"><h2>Sign in to manage your teams</h2><p>Use your Discord account. You do not need administrator access to create a team.</p><a class="button button-primary" href="/account?returnTo=${encodeURIComponent(location.pathname+location.search+location.hash)}">Sign in with Discord</a></div>`;
+  }else addLoadRetry();
+  return false;
+ }
+}
+function addLoadRetry(){
+ if(root.querySelector('[data-teams-retry]'))return;
+ const retry=document.createElement('button');
+ retry.type='button';retry.className='button button-secondary';retry.dataset.teamsRetry='';
+ retry.textContent='Try loading teams again';retry.onclick=load;
+ root.prepend(retry);
+}
+
 load();

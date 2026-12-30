@@ -68,11 +68,13 @@ test('a round BYE stays visible and a completed calendar has no invented next ma
   assert.match(bye, /BYE · Round 9/);
   assert.match(bye, /clubs\/ITA\?season=2&division=6v6/);
   const complete = overview('10v10', '', `
+    leagueSeasons['s2-10v10'].status='archived';
     for (const day of leagueSeasons['s2-10v10'].weeks) {
       day.scheduledAt=1;
       for (const round of day.rounds) round.scheduledAt=1;
     }
   `);
-  assert.match(complete, /The next fixtures will appear when scheduled/);
+  assert.match(complete, /Season complete/);
+  assert.doesNotMatch(complete, /The next fixtures will appear when scheduled/);
   assert.doesNotMatch(complete, /aria-label="Match night rounds"/);
 });

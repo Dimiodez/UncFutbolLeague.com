@@ -197,10 +197,11 @@ test('Pick’ems renders International and domestic leaderboard controls', () =>
 
 test('a linked matchday is still selected after published Pick’ems data loads',async()=>{
  const app=read('pickems-app/app.js');
- const initialize=app.slice(app.indexOf('async function initialize(){'),app.indexOf("document.addEventListener('input'"));
- for(const [query,competition] of [['?season=2&division=6v6&matchday=3','s2-6v6'],['?season=2&division=10v10&matchday=3','s2-10v10'],['?competition=s1-internationals&matchday=3','s1-internationals']]){
+ const initialize=app.slice(app.indexOf('async function initialize('),app.indexOf("document.addEventListener('input'"));
+ for(const [query,competition] of [['?season=2&division=6v6&matchday=3','s2-6v6'],['?season=2&division=10v10&matchday=3','s2-10v10'],['?competition=s2-10v10&matchday=3','s2-10v10'],['?competition=s1-internationals&matchday=3','s1-internationals']]){
   const calls=[],state={};
-  const context=vm.createContext({state,URLSearchParams,location:{search:query},internationalKey:'s1-internationals',selectCompetition:(key,week)=>{state.competition=key;calls.push([key,week]);},loadAuth:async()=>{},renderCompetition:async week=>calls.push(['refresh',week])});
+  const context=vm.createContext({state,window:{addEventListener(){}},URLSearchParams,location:{search:query},internationalKey:'s1-internationals',selectCompetition:(key,week)=>{state.competition=key;calls.push([key,week]);},loadAuth:async()=>{},renderCompetition:async week=>calls.push(['refresh',week])});
+  vm.runInContext(read('pickems-app/location.js'),context);
   await vm.runInContext(initialize+'\ninitialize()',context);
   assert.deepEqual(calls,[[competition,3],['refresh',3]]);
  }

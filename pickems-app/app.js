@@ -246,21 +246,49 @@ function renderDetail(){
 }
 function renderDetailLeaders(){ const season=state.detailPeriod==='season'; $('#detail-leader-title').textContent=season?'Season leaderboard':`Week ${state.detailWeek}`; $$('[data-detail-period]').forEach(b=>b.classList.toggle('active',b.dataset.detailPeriod===state.detailPeriod)); $('#detail-leaders').innerHTML=entries.slice(0,5).map((e,i)=>leaderRow(i,e[0],e[1],season?e[4]:Math.max(4,35-i*3),season?e[5]+7-i:e[5])).join(''); }
 
+function navigatePickems(competition, {matchday, currentDivision} = {}) {
+  if (window.parent !== window) {
+    window.parent.postMessage({type:'ufl-pickems-navigation',competition,currentDivision,matchday},location.origin);
+    return;
+  }
+  const params = window.UFLPickemsLocation.competitionParams(competition);
+  if (!params) return;
+  if (matchday) params.set('matchday',matchday);
+  history.pushState({},'',location.pathname+'?'+params);
+}
+
+async function selectMatchday(week) {
+  if (week === state.simpleWeek) return;
+  const competition = state.competition;
+  state.simpleWeek = week;
+  navigatePickems(competition,{matchday:week});
+  await Promise.all([loadBallot(week),loadLeaderboard()]);
+  if (competition === state.competition && week === state.simpleWeek) renderSimple();
+}
+
 document.addEventListener('click',async event=>{
   if(event.target.closest('[data-pickem-signin]'))rememberDraft();
   const seasonButton = event.target.closest('[data-pickem-season]');
   const divisionButton = event.target.closest('[data-pickem-division]');
   const internationalButton = event.target.closest('[data-pickem-internationals]');
   if (seasonButton || divisionButton || internationalButton) {
-    if(divisionButton&&String(state.selectedSeason).startsWith('league_')&&divisionButton.dataset.pickemDivision!==state.selectedDivision){window.top.location.href='/pickems?season=current&division='+divisionButton.dataset.pickemDivision;return;}
+    if(divisionButton&&String(state.selectedSeason).startsWith('league_')&&divisionButton.dataset.pickemDivision!==state.selectedDivision){
+      if (window.parent !== window) navigatePickems(null,{currentDivision:divisionButton.dataset.pickemDivision});
+      else location.assign('/pickems?season=current&division='+divisionButton.dataset.pickemDivision);
+      return;
+    }
     const seasonNumber = seasonButton?.dataset.pickemSeason || state.selectedSeason;
     const division = divisionButton?.dataset.pickemDivision || (state.selectedDivision === '10v10' ? '10v10' : '6v6');
-    selectCompetition(internationalButton ? internationalKey : `s${seasonNumber}-${division}`);
+    const competition = internationalButton ? internationalKey : `s${seasonNumber}-${division}`;
+    if (competition === state.competition) return;
+    navigatePickems(competition);
+    if (window.parent !== window) return;
+    selectCompetition(competition);
     await renderCompetition();
     return;
   }
   const mode=event.target.closest('[data-mode]'); if(mode){state.mode=mode.dataset.mode; $$('[data-mode]').forEach(b=>b.classList.toggle('active',b===mode)); $$('[data-pane]').forEach(p=>p.classList.toggle('active',p.dataset.pane===state.mode)); $('#subtitle').textContent=state.mode==='simple'?'Pick the winner or a draw across the scheduled matches.':'Call scores, scorers, assists, and your Double Down.'; window.parent.postMessage({type:'ufl-app-resize'},window.location.origin);}
-  const sw=event.target.closest('[data-simple-week]'); if(sw){state.simpleWeek=Number(sw.dataset.simpleWeek);await loadBallot(state.simpleWeek);await loadLeaderboard();renderSimple();}
+  const sw=event.target.closest('[data-simple-week]'); if(sw)await selectMatchday(Number(sw.dataset.simpleWeek));
   const dw=event.target.closest('[data-detail-week]'); if(dw){state.detailWeek=Number(dw.dataset.detailWeek);renderDetail();}
   const choice=event.target.closest('[data-choice]'); if(choice&&!choice.disabled){$$(`[data-match="${choice.dataset.match}"]`).forEach(b=>b.classList.remove('selected'));choice.classList.add('selected');if(!saveNotices.get(ballotKey(state.competition,state.simpleWeek))?.blocked)saveNotices.delete(ballotKey(state.competition,state.simpleWeek));rememberDraft();updateProgress();}
   const sp=event.target.closest('[data-simple-period]'); if(sp){state.simplePeriod=sp.dataset.simplePeriod;renderSimpleLeaders();}
@@ -455,17 +483,19 @@ document.addEventListener('change',async event=>{
    return;
  }
  if(event.target.id!=='pickem-matchday')return;
- state.simpleWeek=Number(event.target.value);await loadBallot(state.simpleWeek);await loadLeaderboard();renderSimple();
+ await selectMatchday(Number(event.target.value));
 });
-async function initialize(){
+async function initialize(loadSession=true){
  const params=new URLSearchParams(location.search);
+ window.UFLPickemsLocation.normalizeCompetition(params);
  const seasonNumber = /^league_[\w-]{1,80}$/.test(params.get('season')||'')?params.get('season'):params.get('season') === '3' ? 3 : params.get('season') === '1' ? 1 : 2;
  const division = params.get('division') === '10v10' ? '10v10' : '6v6';
  const requestedWeek=Number(params.get('matchday'));
  selectCompetition(params.get('competition') === internationalKey ? internationalKey : `s${seasonNumber}-${division}`, requestedWeek);
- await loadAuth();
+ if (loadSession) await loadAuth();
  await renderCompetition(requestedWeek);
 }
+window.addEventListener('popstate',()=>initialize(false));
 document.addEventListener('input',event=>{if(event.target.id==='tiebreaker'){if(!saveNotices.get(ballotKey(state.competition,state.simpleWeek))?.blocked)saveNotices.delete(ballotKey(state.competition,state.simpleWeek));rememberDraft();updateSaveState();}});
 window.addEventListener('ufl-timezone-change',()=>{if(season.weeks?.length)renderSimple();});
 let checkingCalendar = false;

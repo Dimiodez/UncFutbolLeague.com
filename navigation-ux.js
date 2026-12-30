@@ -87,8 +87,20 @@
  function scrollCompetitionTabs(main){
   for(const nav of main.querySelectorAll?.('.competition-context-tabs')||[]){const active=nav.querySelector('[aria-current="page"]');if(active&&nav.scrollWidth>nav.clientWidth)nav.scrollLeft+=active.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-active.offsetWidth)/2;}
  }
+ function describeOverflowingTabs(main){
+  for(const nav of main.querySelectorAll('.competition-context-tabs')){
+   let hint=nav.nextElementSibling;
+   if(!hint?.classList.contains('competition-tab-hint')){
+    hint=document.createElement('p');hint.className='competition-tab-hint';
+    hint.textContent='Swipe to see more sections';
+    nav.after(hint);
+   }
+   hint.hidden=nav.scrollWidth<=nav.clientWidth;
+  }
+ }
  function enhancePage(main){
   scrollCompetitionTabs(main);
+  describeOverflowingTabs(main);
   const path=location.pathname,home=path==='/',heading=main.querySelector('h1')||main.querySelector('h2');
   document.body.classList.toggle('interior-route',!home);
   const toolTitles={'/func':'FUNC Card Studio','/wheel':'Unc Wheel','/pickems':'Pick’ems','/arcade/cleat':'Cleat Arcade','/arcade/loosey-goosey':'Loosey Goosey','/arcade/sandy-uppy':'Sandy Uppy','/arcade/mountain-mayhem':'Mountain Mayhem'};
@@ -193,7 +205,11 @@
   if(event.shiftKey&&(document.activeElement===first||!document.activeElement.closest('.site-header'))){event.preventDefault();last.focus();}
   else if(!event.shiftKey&&(document.activeElement===last||!document.activeElement.closest('.site-header'))){event.preventDefault();first.focus();}
  });
- window.addEventListener('resize',syncOverlay);
+ window.addEventListener('resize',()=>{
+  syncOverlay();
+  const main=document.querySelector('main');
+  if(main)describeOverflowingTabs(main);
+ });
  document.addEventListener('click',event=>{if(!event.target.closest('.site-header'))closeMenus();});
  function init(){
   for(const menu of document.querySelectorAll('[data-league-nav="6v6"],[data-league-nav="10v10"]')){

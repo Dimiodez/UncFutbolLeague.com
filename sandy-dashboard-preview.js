@@ -18,7 +18,7 @@ function houseClubTrackerPage(slug){
       <div class="club-dashboard-form"><span>Recent form</span><div id="sandy-form"><b>…</b></div><small id="sandy-form-copy">Loading saved results…</small></div>
     </header>
     <nav class="club-dashboard-tabs" role="tablist" aria-label="${club.name} sections">
-      ${[['overview','Overview'],['squad','Players'],['matches','Matches'],['analytics','Analytics'],['partnerships','Partnerships'],['honors','Honors']].map(([id,label],index)=>`<button type="button" role="tab" aria-selected="${index===0}" aria-controls="sandy-panel-${id}" id="sandy-tab-${id}" data-sandy-tab="${id}">${label}</button>`).join('')}
+      ${[['overview','Overview'],['squad','Players'],['matches','Matches'],['analytics','Analytics'],['partnerships','Partnerships'],['honors','Honors']].map(([id,label],index)=>`<button type="button" role="tab" aria-selected="${index===0}" tabindex="${index===0?0:-1}" aria-controls="sandy-panel-${id}" id="sandy-tab-${id}" data-sandy-tab="${id}">${label}</button>`).join('')}
     </nav>
     <div class="club-dashboard-panels">
       ${['overview','squad','matches','analytics','partnerships','honors'].map((id,index)=>`<section role="tabpanel" id="sandy-panel-${id}" aria-labelledby="sandy-tab-${id}" data-sandy-panel="${id}" ${index?'hidden':''}><div class="sandy-loading">Loading club history…</div></section>`).join('')}
@@ -290,6 +290,26 @@ async function hydrateSandyTrackerPreview(){
 
 function bindSandyTrackerPreview(){
   const root=document.querySelector('.sandy-dashboard-preview');if(!root)return;
-  root.querySelectorAll('[data-sandy-tab]').forEach(button=>button.addEventListener('click',()=>{const id=button.dataset.sandyTab;root.querySelectorAll('[data-sandy-tab]').forEach(item=>{const active=item===button;item.setAttribute('aria-selected',String(active));});root.querySelectorAll('[data-sandy-panel]').forEach(panel=>{panel.hidden=panel.dataset.sandyPanel!==id;});if(id==='matches')sbApplyMatchWindow(root.querySelector('#sandy-match-list'));if(id==='partnerships'&&sandyTrackerState.data)sbLoadPartnerships(root,sandyTrackerState.data);}));
+  const tabs=[...root.querySelectorAll('[data-sandy-tab]')];
+  const focusTab=selected=>tabs.forEach(tab=>{tab.tabIndex=tab===selected?0:-1;});
+  for(const tab of tabs){
+    tab.addEventListener('click',()=>{
+      const id=tab.dataset.sandyTab;
+      focusTab(tab);
+      for(const item of tabs)item.setAttribute('aria-selected',String(item===tab));
+      for(const panel of root.querySelectorAll('[data-sandy-panel]'))panel.hidden=panel.dataset.sandyPanel!==id;
+      if(id==='matches')sbApplyMatchWindow(root.querySelector('#sandy-match-list'));
+      if(id==='partnerships'&&sandyTrackerState.data)sbLoadPartnerships(root,sandyTrackerState.data);
+    });
+  }
+  root.querySelector('[role="tablist"]').addEventListener('keydown',event=>{
+    const index=tabs.indexOf(event.target);
+    if(index<0)return;
+    const destinations={ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1};
+    if(!Object.hasOwn(destinations,event.key))return;
+    event.preventDefault();
+    const tab=tabs[destinations[event.key]];
+    focusTab(tab);tab.focus();
+  });
   hydrateSandyTrackerPreview();
 }

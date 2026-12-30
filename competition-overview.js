@@ -27,7 +27,9 @@ function competitionOverviewPage(division, params = new URLSearchParams(), showN
   const context = leagueViewContext(new URLSearchParams({season:selectedLeagueSeason(params).id,division}));
   const season = context.season;
   const weeks = season?.weeks || [];
-  const night = defaultScheduleWeek(weeks, Date.now(), false);
+  const complete = season?.status === 'archived' || weeks.length > 0 &&
+    weeks.every(week => week.matches.length && week.matches.every(match => (match[5]||week.scheduledAt)*1000<=Date.now()&&scheduleMatchState(match, season) === 'played'));
+  const night = complete ? null : defaultScheduleWeek(weeks, Date.now(), false);
   const played = weeks.flatMap(day => day.matches.map(match => ({day, match})))
     .filter(({match}) => scheduleMatchState(match, season) === 'played')
     .sort((a, b) => (b.match[5] || b.day.scheduledAt) - (a.match[5] || a.day.scheduledAt) || b.match[0] - a.match[0]);
@@ -65,8 +67,8 @@ function competitionOverviewPage(division, params = new URLSearchParams(), showN
         ${night.scheduledAt * 1000 > Date.now() ? 'Make your picks' : 'View this matchday’s picks'} →
       </a>
     </section>` : `<section class="competition-panel" aria-labelledby="competition-next-title">
-      <h2 id="competition-next-title">Next match night</h2><p>The next fixtures will appear when scheduled.</p>
-      <a href="${schedule}" data-link>View the schedule →</a>
+      <h2 id="competition-next-title">${complete ? 'Season complete' : 'Next match night'}</h2><p>${complete ? 'Final scores and standings are available.' : 'The next fixtures will appear when scheduled.'}</p>
+      <a href="${schedule}${complete ? '&matchday=all&status=played' : ''}" data-link>${complete ? 'Browse final results' : 'View the schedule'} →</a>
     </section>`;
   const table = (season?.standings || []).slice(0, 5);
   const standings = table.length ? `<div class="competition-table-scroll"><table>
