@@ -71,9 +71,10 @@ export function projectMatchdayControl(row,{now=Date.now(),published=null,eviden
 export async function matchdayControlApi(request,env,{now=Date.now(),loadPublished=loadApprovedSeason}={}){
  if(request.method!=='GET')return Response.json({error:'Read-only control center.'},{status:405,headers:{allow:'GET','cache-control':'private, no-store'}});
  try{
-  const rows=await env.DB.prepare('SELECT id,draft_json,revision,enabled,checked_at,succeeded_at,health FROM preview_league_results ORDER BY id').all();
-  let archive=[],evidenceAvailable=true;try{archive=(await env.DB.prepare("SELECT league_id,match_id,json_extract(game_json,'$.timestamp') AS stamp,(SELECT json_group_array(key) FROM json_each(game_json,'$.clubs')) AS club_ids FROM preview_ea_match_archive").all()).results;}catch{evidenceAvailable=false;}
-  const publications=new Map(await Promise.all(Object.keys(APPROVED_COMPETITIONS).map(async key=>{try{return [key,await loadPublished(env,key)];}catch{return [key,null];}})));
+  const rows=await env.DB.prepare("SELECT id,draft_json,revision,enabled,checked_at,succeeded_at,health FROM preview_league_results WHERE json_extract(draft_json,'$.archivedAt') IS NULL ORDER BY id").all();
+  let archive=[],evidenceAvailable=true;try{archive=(await env.DB.prepare("SELECT league_id,match_id,json_extract(game_json,'$.timestamp') AS stamp,(SELECT json_group_array(key) FROM json_each(game_json,'$.clubs')) AS club_ids FROM preview_ea_match_archive WHERE league_id IN (SELECT id FROM preview_league_results WHERE json_extract(draft_json,'$.archivedAt') IS NULL)").all()).results;}catch{evidenceAvailable=false;}
+  const activeIds=new Set(rows.results.map(row=>row.id));
+  const publications=new Map(await Promise.all(Object.keys(APPROVED_COMPETITIONS).filter(key=>activeIds.has(APPROVED_COMPETITIONS[key].leagueId)).map(async key=>{try{return [key,await loadPublished(env,key)];}catch{return [key,null];}})));
   const leagues=rows.results.map(row=>{const key=Object.keys(APPROVED_COMPETITIONS).find(k=>APPROVED_COMPETITIONS[k].leagueId===row.id),evidence=archive.filter(r=>r.league_id===row.id).map(r=>({matchId:r.match_id,timestamp:r.stamp,clubs:Object.fromEntries(JSON.parse(r.club_ids||'[]').map(id=>[id,{}]))}));return projectMatchdayControl(row,{now,published:publications.get(key),evidence,evidenceAvailable});});
   return Response.json({schemaVersion:1,generatedAt:new Date(now).toISOString(),leagues},{headers:{'cache-control':'private, no-store'}});
  }catch{return Response.json({error:'Matchday status is temporarily unavailable. Your saved results are unchanged.'},{status:503,headers:{'cache-control':'private, no-store'}});}

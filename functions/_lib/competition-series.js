@@ -11,7 +11,9 @@ export async function saveSeries(db,input){
  const tracked=await db.prepare('SELECT draft_json FROM preview_league_results WHERE id=?').bind(id).first();
  const data=tracked?.draft_json||plan?.payload;
  if(!data)return json({error:'Save the league for all admins first.'},404);
- const s=JSON.parse(data).settings;
+ const saved=JSON.parse(data);
+ if(action==='series-activate'&&saved.archivedAt)return json({error:'Archived leagues are available in Season archives.'},409);
+ const s=saved.settings;
  const series=s.competitionKind==='international'||s.internationalSchedule?'international':s.format;
  if(!['6v6','10v10','international'].includes(series))return json({error:'Choose a domestic league or Internationals.'},400);
  const options=Object.fromEntries(['format','size','maxTeamSize','keepersEnabled','weekday','secondWeekday','matchnightCount','time','timeZone','spacingMinutes','repeatWeeks','divisionMode','promotionPlaces'].filter(k=>s[k]!=null).map(k=>[k,s[k]]));

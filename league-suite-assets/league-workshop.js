@@ -3,8 +3,8 @@ import {setSeries,installDefaultsPicker,seriesControls} from './competition-seri
 import {leagueDivisions,createLeagueDraft,registerLeagueTeam,buildLeagueSchedule,fixtureCandidates,zonedTimestamp,validateScheduleSettings,validateTeamRules,registrationAllowed,upgradeDraftByePolicy} from './league-engine.js?v=season3-divisions';
 import {mergeSharedTestDraft} from './league-va-schedule.js';
 import {reconcileSharedLeagues} from './league-shared-workspace.js';
-import {EA_TRIAL_ID,upgradeTrialClubIds,eaTrialSettings} from './league-ea-trial.js?v=20261016-arsenal1';
-import {EA_TEN_TRIAL_ID,eaTenTrialSettings} from './league-ea-ten-trial.js';
+import {EA_TRIAL_ID,upgradeTrialClubIds} from './league-ea-trial.js?v=20261016-arsenal1';
+import {EA_TEN_TRIAL_ID} from './league-ea-ten-trial.js';
 import {validWorkshopTeamId} from './league-team-identity.js';
 import {acceptPendingResult,restorePendingResults} from './league-pending-results.js';
 import {bindTeamRuleControls,readTeamRuleControls} from './team-rule-controls.js';
@@ -18,14 +18,13 @@ import {renderTeamImport} from './league-team-import.js?v=season3-divisions';
 import {installInternationalTeamSetup} from './league-international-setup.js?v=20261112-link1';
 import {editDraftTeam,removeDraftTeam,updatePageSettings} from './league-page-model.js';
 import {acceptFixtureResult,restoreAcceptedResults} from './league-results.js?v=20261016-suite1';
-import {importAutomaticTrial} from './league-ea-auto.js?v=20261016-suite1';
-import {enhanceLeagueWorkshop} from './league-workshop-ux.js?v=season3-readiness';
+import {enhanceLeagueWorkshop} from './league-workshop-ux.js?v=season2-archived';
 import {registrationRequest} from './league-registration-invites.js';
 import {installWorkshopBrand} from './league-workshop-brand.js?v=20261206-worker-preview';
 import {watchUnsaved,registrationTeamRows} from './league-workspace-status.js?v=20261211-registration';
 import {installAccountDrafts} from './league-account-drafts.js';
 import {installEaTestLab} from './league-ea-test.js?v=20261015-ux1';
-import {correctFixture,applyConfirmedTrialCorrection} from './league-result-corrections.js';
+import {correctFixture} from './league-result-corrections.js';
 import {workspaceId,workspaceLocation,workspaceUrl} from './workspace-location.js';
 import {LEAGUE_TABS} from './league-page-model.js';
 const uxStyle=document.createElement('link');uxStyle.rel='stylesheet';uxStyle.href='/league-suite-assets/league-workshop-ux.css?v=creation-guide1';document.head.append(uxStyle);
@@ -41,7 +40,8 @@ import {planningSeasons,findPlanningSeason,saveSeason,savePlan,loadPlanning,reme
 let planningStatus='',planningReady=false;
 const deletedDraftIds=new Set();
 const directory=document.createElement('div');directory.className='shared-season-directory';
-const sharedLeagues=new Map();let syncingShared=false;
+const sharedLeagues=new Map(),archivedBrowserDrafts=new Map();let syncingShared=false;
+const retiredIds=new Set([EA_TRIAL_ID,EA_TEN_TRIAL_ID]);
 installInternationalTeamSetup(document.querySelector('#league-drafts').parentElement);
 let draftStorageReadable=true;
 let activeLeague=null,activeTab='overview',migratedByeCount=0;
@@ -88,7 +88,7 @@ function renderDrafts({sectionOnly=false}={}){
  pendingCalendarChange=null;
  if(!sectionOnly){
  root.after(review);
- save.disabled=download.disabled=!(drafts.length||seasons.length||competitions.length);
+ save.disabled=download.disabled=!(drafts.length||archivedBrowserDrafts.size||seasons.length||competitions.length);
  root.innerHTML=drafts.length?drafts.map((draft,index)=>`<article class="card workshop-league"><span class="section-kicker">${escape(draft.settings.season)} · ${escape(draft.settings.format)} · Draft only</span><h2>${escape(draft.settings.league)}</h2><p>${draft.settings.teams.length} teams · ${draft.fixtures.length} fixtures · ${draft.nights.length} nights${draft.scheduleGenerated?' · Fixtures generated':' · Waiting for teams'}</p>${draft.warnings.map(warning=>`<p class="workshop-warning">${escape(warning)}</p>`).join('')}${draft.nights.map(night=>`<details ${night.week===1?'open':''}><summary>Night ${night.week} · ${escape(night.date)}</summary>${night.fixtures.map(fixture=>`<div class="workshop-fixture"><div><strong>${escape(fixture.home.name)} vs ${escape(fixture.away.name)}</strong><time>${escape(new Intl.DateTimeFormat('en-US',{timeZone:globalThis.UFLTime?.zone()||draft.settings.timeZone,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(fixture.startsAt))}</time></div><button data-league="${index}" data-fixture="${escape(fixture.id)}" ${fixture.home.eaClubId&&fixture.away.eaClubId?'':'disabled'}>Check EA candidates</button></div>`).join('')}</details>`).join('')}</article>`).join(''):'<p class="empty-state">Loading shared leagues. You can also create a new draft.</p>';
  root.querySelectorAll('[data-fixture]').forEach(button=>button.addEventListener('click',()=>checkFixture(Number(button.dataset.league),button.dataset.fixture,button)));
  root.querySelectorAll('.workshop-league').forEach((card,index)=>{
@@ -359,11 +359,11 @@ form.addEventListener('submit',async event=>{event.preventDefault();const submit
   if(notice&&!form.parentElement.hidden){notice.textContent=error.message;notice.tabIndex=-1;notice.focus();}
   else message.textContent=error.message;
  }finally{submit.disabled=false;}});
-function draftFile(){return {version:4,seasons,competitions,leagues:drafts.map(draft=>({settings:draft.settings,registrationOpen:draft.registrationOpen,scheduleGenerated:draft.scheduleGenerated,acceptedResults:draft.acceptedResults||[],pendingResults:draft.pendingResults||[],...(draft.internationalBaseline?{internationalBaseline:draft.internationalBaseline}:{})}))};}
+function draftFile(){return {version:4,seasons,competitions,leagues:[...drafts,...archivedBrowserDrafts.values()].map(draft=>({settings:draft.settings,registrationOpen:draft.registrationOpen,scheduleGenerated:draft.scheduleGenerated,acceptedResults:draft.acceptedResults||[],pendingResults:draft.pendingResults||[],...(draft.internationalBaseline?{internationalBaseline:draft.internationalBaseline}:{})}))};}
 function restoreDrafts(data){
  migratedByeCount=0;
  if(Array.isArray(data))data={version:1,leagues:data};
- if(!data||![1,2,3,4].includes(data.version)||!Array.isArray(data.leagues)||data.leagues.length>20)throw Error('Not a supported UFL draft file.');
+ if(!data||![1,2,3,4].includes(data.version)||!Array.isArray(data.leagues)||data.leagues.length>20+retiredIds.size)throw Error('Not a supported UFL draft file.');
  const loaded=data.leagues.map(entry=>{
   const original=data.version===1?entry:entry.settings;
   const upgraded=upgradeDraftByePolicy(original,entry.acceptedResults||[]);
@@ -386,7 +386,10 @@ if(data.version===1||entry.scheduleGenerated)return {...restorePendingResults(re
   // Older calendar-only cups had no playing rules; retain that state rather than inventing a format.
   if(cup.format)Object.assign(cup,validateTeamRules(cup));
  }
- seasons=savedSeasons;competitions=savedCups;return loaded.filter(d=>!deletedDraftIds.has(d.settings.workspaceId));
+ const active=loaded.filter(d=>!retiredIds.has(workspaceId(d.settings)));
+ if(active.length>20)throw Error('This workspace supports up to 20 active draft leagues.');
+ for(const draft of loaded)if(retiredIds.has(workspaceId(draft.settings)))archivedBrowserDrafts.set(workspaceId(draft.settings),draft);
+ seasons=savedSeasons;competitions=savedCups;return active.filter(d=>!deletedDraftIds.has(d.settings.workspaceId));
 }
 save.addEventListener('click',()=>{try{persistDrafts();message.textContent='Saved on this device. Use Save drafts online to keep a copy in your Discord account.';}catch{message.textContent='This browser could not save the draft. Download the file instead.';}});
 download.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(draftFile(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='ufl-league-drafts.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
@@ -395,14 +398,6 @@ try{
  const previous=localStorage.getItem(KEY)||'[]';drafts=restoreDrafts(JSON.parse(previous));
  if(migratedByeCount){localStorage.setItem(KEY+'-before-full-night-byes',previous);persistDrafts();message.textContent=`Corrected ${migratedByeCount} odd-team draft(s) to full-night byes. Existing results were not changed. A pre-update backup is saved on this device.`;}
 }catch{draftStorageReadable=false;/* Leave invalid or older drafts untouched in storage. */}
-// Add the explicitly requested parallel trial without replacing existing drafts.
-if(draftStorageReadable&&!drafts.some(d=>d.settings.trialSchedule===EA_TRIAL_ID)&&drafts.length<20){
- drafts.push(buildLeagueSchedule(eaTrialSettings()));
- // Do not overwrite an unreadable existing draft backup.
- try{const previous=localStorage.getItem(KEY);if(previous)localStorage.setItem(KEY+'-before-ea-trial',previous);persistDrafts();}catch{message.textContent='EA trial loaded but could not be saved on this browser.';}
-}
-drafts=drafts.map(applyConfirmedTrialCorrection);
-if(draftStorageReadable&&!drafts.some(d=>d.settings.trialSchedule===EA_TEN_TRIAL_ID)&&drafts.length<20){drafts.push(buildLeagueSchedule(eaTenTrialSettings()));try{persistDrafts();}catch{message.textContent='10v10 test loaded; browser save unavailable.';}}
 function navigateWorkspace(index,tab='overview',sectionOnly=false){
  history.pushState(history.state,'',workspaceUrl(location.href,index===null?null:drafts[index].settings,tab));
  activeLeague=index;activeTab=tab;renderDrafts({sectionOnly});
@@ -472,42 +467,16 @@ async function checkFixture(index,id,button){
  }catch(error){review.innerHTML=`<h2>Could not check EA</h2><p>${escape(error.message)}</p>`;}finally{button.disabled=false;}
 }
 
-let automaticTrialBusy=false;
-async function checkAutomaticTrials(){
- if(automaticTrialBusy)return;
- const trials=drafts.filter(d=>d.settings.trialSchedule===EA_TRIAL_ID);
- if(!trials.length)return;automaticTrialBusy=true;
- const notes=[];let total=0,updated=0;
- try{
-  for(const original of trials){
-   try{const response=await fetch('/league-suite-assets/ea-trial-recovery-20261015.json',{cache:'no-store'});if(!response.ok)throw Error('Archive unavailable');const archive=await response.json();if(archive.trialSchedule!==EA_TRIAL_ID||!Array.isArray(archive.matches))throw Error('Invalid archive');const index=drafts.indexOf(original);if(index>=0){const recovered=importAutomaticTrial(drafts[index],archive.matches);drafts[index]=recovered.draft;total+=recovered.added;updated+=recovered.updated;notes.push(...recovered.warnings);if(recovered.added||recovered.updated){persistDrafts();renderDrafts();}}}catch{notes.push('Recovery snapshot unavailable; checking EA history.');}
-   const current=drafts.find(d=>d.settings.trialSchedule===original.settings.trialSchedule);if(!current)continue;
-   const due=current.fixtures.filter(f=>f.startsAt<=Date.now()&&f.home.eaClubId&&f.away.eaClubId&&!(current.acceptedResults||[]).some(r=>r.fixtureId===f.id));
-   if(!due.length){notes.push('Waiting for linked scheduled fixtures to be played.');continue;}
-   const ids=[...new Set(due.flatMap(f=>[f.home.eaClubId,f.away.eaClubId]))],games=[];
-   for(const id of ids){try{const r=await fetch(`/api/league-suite/ea/clubs/${id}/matches`,{cache:'no-store',signal:AbortSignal.timeout(30000)}),data=await r.json();if(!r.ok||!Array.isArray(data.matches))throw Error(data.error||'Invalid response');games.push(...data.matches);if(data.partial)notes.push(`Club ${id}: ${(data.feeds||[]).filter(f=>!f.available).map(f=>f.type).join(', ')||'some match types'} unavailable. Missing results are not counted as losses.`);}catch{notes.push(`Club ${id}: EA unavailable; retrying next check.`);}}
-   // A user may edit another league while network calls run; never replace it.
-   const index=drafts.indexOf(current);if(index<0)continue;
-   const imported=importAutomaticTrial(drafts[index],games);drafts[index]=imported.draft;total+=imported.added;updated+=imported.updated;notes.push(...imported.warnings);
-  }
-  if(total||updated){persistDrafts();renderDrafts();}
-  const text=`Auto EA check ${new Date().toLocaleTimeString()}: ${total} new scheduled result(s), ${updated} player-stat update(s). ${notes.join(' ')} Next check in 5 minutes while this page remains open.`;
-  const el=document.querySelector('[data-auto-trial-status]');if(el)el.textContent=text;
- }catch(error){pageReport(`Automatic EA trial: ${error.message}. Keep this page open to retry. Check saved state before closing.`);}
- finally{automaticTrialBusy=false;}
-}
-setInterval(checkAutomaticTrials,5*60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAutomaticTrials();});
-checkAutomaticTrials();
 async function syncSharedResults(force=false){
  if(syncingShared||(!force&&(document.querySelector('form[data-unsaved="true"]')||pageHost.hasUnsavedWorkspace?.())))return;syncingShared=true;
  try{const response=await fetch('/api/league-suite/league-results',{cache:'no-store'}),data=await response.json();if(!response.ok)throw Error(data.error||'Could not load shared leagues.');
+  const activeRows=data.leagues.filter(row=>!row.archivedAt&&!retiredIds.has(row.id));
   const local=drafts.map(d=>{
    if(!d.settings.sharedPlanRevision||d.settings.serverLeagueId)return d;
-   const row=data.leagues.find(r=>r.id===d.settings.workspaceId);
+   const row=activeRows.find(r=>r.id===d.settings.workspaceId);
    return row?buildLeagueSchedule({...d.settings,...row.draft.settings,serverLeagueId:row.id,collectionEnabled:true}):d;
   });
-  const updated=reconcileSharedLeagues(local,data.leagues),changed=JSON.stringify(updated)!==JSON.stringify(drafts);
+  const updated=reconcileSharedLeagues(local,activeRows),changed=JSON.stringify(updated)!==JSON.stringify(drafts);
   sharedLeagues.clear();for(const row of data.leagues)sharedLeagues.set(row.id,row);
   if(changed){drafts=updated;restoreWorkspace();renderDrafts();if(draftStorageReadable){try{persistDrafts();}catch{message.textContent='Shared leagues loaded. Browser backup could not be saved; server records are safe.';}}}
   refreshOpeningCards();showCollectorHealth();

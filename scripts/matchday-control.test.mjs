@@ -1,3 +1,9 @@
+import {DatabaseSync} from 'node:sqlite';
+import {leagueCentreApi} from '../functions/_lib/league-centre.js';
+import {previewLeagueResultsApi} from '../league-suite-runtime/functions/_lib/preview-league-results.js';
+import {eaTenTrialSettings} from '../league-suite-runtime/league-ea-ten-trial.js';
+import {createLeagueDraft} from '../league-suite-runtime/league-engine.js';
+import {earlierLeagues,importSeasonTeams} from '../league-suite-assets/league-team-import.js';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {projectMatchdayControl,matchdayControlApi} from '../functions/_lib/matchday-control.js';
 import {approvedResultsApi,loadApprovedSeason,validateApprovedSeason} from '../functions/_lib/approved-results.js';
@@ -54,4 +60,37 @@ test('control page, API and direct assets enforce the existing owner/admin gate'
  const request=path=>new Request('https://site.test'+path,{headers:{cookie:'__Host-ufl_session=test'}}),env=role=>({DB:{prepare(){return {bind(){return this;},first:async()=>({discord_id:'1',role,status:'active',admins_enabled:0})};}},ASSETS:{fetch:async r=>new Response(new URL(r.url).pathname)},LEAGUE_SUITE_DB:{prepare(){return {all:async()=>({results:[]})};}}});
  for(const role of ['member','manager','admin']){assert.equal((await suitePage({request:request('/league-suite/matchday'),env:env(role)})).status,403);assert.equal((await suiteApi({request:request('/api/league-suite/matchday-control'),env:env(role)})).status,403);assert.equal((await suiteAsset({request:request('/league-suite-assets/matchday-control'),env:env(role),next(){throw Error('Asset bypass');}})).status,403);}
  const page=await suitePage({request:request('/league-suite/matchday'),env:env('owner')});assert.equal(page.status,200);assert.equal(await page.text(),'/league-suite-assets/matchday-control');
+});
+
+test('archived league records leave both active admin views and remain usable for club imports',async()=>{
+ const sql=new DatabaseSync(':memory:');
+ try{
+  sql.exec('CREATE TABLE preview_league_results(id TEXT PRIMARY KEY,draft_json TEXT,revision INTEGER,enabled INTEGER,checked_at TEXT,succeeded_at TEXT,health TEXT)');
+  const {row,now}=sample(),archive={...row.draft,archivedAt:'2026-12-30T18:30:00Z'};
+  const tenSettings={...eaTenTrialSettings(),season:'UFL Season 2 · EA Test',league:'UFL 10v10',vaSchedule:undefined};
+  const archivedTen={settings:tenSettings,archivedAt:archive.archivedAt};
+  const activeId='ufl-internationals-ea-test-20261112',activeSettings={...row.draft.settings,trialSchedule:undefined,league:'Internationals',season:'Internationals · Season 1',competitionKind:'international'};
+  const insert=sql.prepare('INSERT INTO preview_league_results VALUES(?,?,1,?,NULL,NULL,NULL)');
+  insert.run(row.id,JSON.stringify(archive),0);
+  insert.run(tenSettings.trialSchedule,JSON.stringify(archivedTen),0);
+  insert.run(activeId,JSON.stringify({settings:activeSettings}),1);
+  const DB={prepare(query){return {all:async()=>({results:sql.prepare(query).all()})};}};
+  const request=new Request('https://site.test/api');
+  for(const view of [matchdayControlApi,leagueCentreApi]){
+   const response=await view(request,{DB},{now,loadPublished:async()=>null});
+   assert.equal(response.status,200);
+   assert.deepEqual((await response.json()).leagues.map(l=>l.id),[activeId]);
+  }
+  const sourceResponse=await previewLeagueResultsApi(request,{DB});
+  const sources=new Map((await sourceResponse.json()).leagues.map(l=>[l.id,l]));
+  assert.equal(sources.get(row.id).archivedAt,archive.archivedAt);
+  for(const [source,format,clubs] of [[archive,'6v6',10],[archivedTen,'10v10',8]]){
+   const target=createLeagueDraft({...source.settings,trialSchedule:undefined,serverLeagueId:undefined,season:'UFL Season 3',startDate:'2027-01-21',teams:[]});
+   const [previous]=earlierLeagues(target,[],sources);
+   assert.equal(previous.format,format);
+   const result=importSeasonTeams(target,previous,previous.teams.map(t=>t.id));
+   assert.equal(result.settings.teams.length,clubs);
+   assert.ok(result.settings.teams.every((t,i)=>t.eaClubId===previous.teams[i].eaClubId&&!t.players&&!t.managerDiscordId));
+  }
+ }finally{sql.close();}
 });
