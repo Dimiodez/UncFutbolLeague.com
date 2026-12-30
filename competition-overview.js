@@ -23,7 +23,7 @@ function competitionFixture(match, context, recent = false) {
   </article>`;
 }
 
-function competitionOverviewPage(division, params = new URLSearchParams()) {
+function competitionOverviewPage(division, params = new URLSearchParams(), showNav = true) {
   const context = leagueViewContext(new URLSearchParams({season:selectedLeagueSeason(params).id,division}));
   const season = context.season;
   const weeks = season?.weeks || [];
@@ -77,7 +77,7 @@ function competitionOverviewPage(division, params = new URLSearchParams()) {
   const recent = played.slice(0, 6).map(({match,day}) => competitionFixture(
     [...match.slice(0, 5), match[5] || day.scheduledAt, ...match.slice(6)], context, true)).join('');
   return `<section class="section competition-overview" data-competition-overview="${division}">
-    ${leagueViewNavigation(base,context)}
+    ${showNav ? leagueViewNavigation(base,context) : ''}
     <h1 class="competition-page-title">UNC Fútbol League ${division}</h1>
     <div class="competition-layout">
       <div class="competition-main">${next}

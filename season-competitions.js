@@ -163,15 +163,15 @@ async function hydrateUflSeasonPage() {
 const workerMatchdayViews={'/standings':'Standings','/schedules':'Schedule & results','/stats':'Player stats','/pickems':'Pick’ems','/totw':'TOTW','/tots':'TOTS','/motm':'MOTM'};
 function workerMatchdayNav(division,path,token=nativeSeasonToken(new URLSearchParams(globalThis.location?.search).get('season'))||'3'){
  const query='?season='+token+'&division='+division;
- const links=Object.entries({'/clubs':'Clubs','/players':'Players',...workerMatchdayViews}).map(([url,label])=>'<a href="'+url+query+'" '+(url===path?'aria-current="page"':'')+'>'+label+'</a>');
+ const links=Object.entries({'/clubs':'Clubs','/players':'Players',...workerMatchdayViews}).map(([url,label])=>'<a href="'+url+query+'" data-link '+(url===path?'aria-current="page"':'')+'>'+label+'</a>');
  return '<header class="competition-context"><div class="competition-context-heading"><strong>'+ (token==='3'?'UFL Season 3':'Current competition') +' · '+division+'</strong><a href="/season?series='+division+'">Competition overview</a></div><nav class="competition-context-tabs" aria-label="Season 3 matchday">'+links.join('')+'</nav></header>';
 }
 function workerAwardDivisions(path,division){const token=nativeSeasonToken(new URLSearchParams(globalThis.location?.search).get('season'))||'3';return '<nav class="tabs" aria-label="Award division">'+['6v6','10v10'].map(d=>'<a class="tab '+(d===division?'active':'')+'" '+(d===division?'aria-current="page"':'')+' href="'+path+'?season='+(token==='3'||d===division?token:'current')+'&division='+d+'">'+d+'</a>').join('')+'</nav>';}
-function workerMatchdayPage(division,path){
+function workerMatchdayPage(division,path,showNav=true){
  const awardNames={'/totw':'Team of the Week','/tots':'Team of the Season','/motm':'Man of the Match'};
- return pageHero((new URLSearchParams(globalThis.location?.search).get('season')?.startsWith('league_')?'Current competition':'UFL Season 3')+' · '+division,awardNames[path]||workerMatchdayViews[path],'')+'<section class="section">'+workerMatchdayNav(division,path)+'<div data-worker-matchday role="status">Loading matchday…</div></section>';
+ return pageHero((new URLSearchParams(globalThis.location?.search).get('season')?.startsWith('league_')?'Current competition':'UFL Season 3')+' · '+division,awardNames[path]||workerMatchdayViews[path],'')+'<section class="section">'+(showNav?workerMatchdayNav(division,path):'')+'<div data-worker-matchday role="status">Loading matchday…</div></section>';
 }
-async function showPublishedCompetition(root,division,view,params,meta){
+async function showPublishedCompetition(root,division,view,params,meta,showNav=true){
  try{
   const token=meta?.token||nativeSeasonToken(params.get('season'))||'3';
   const [ui,response,directory]=await Promise.all([
@@ -185,7 +185,7 @@ async function showPublishedCompetition(root,division,view,params,meta){
   if(season.status!=='published'){root.textContent='This division has not published this competition.';return;}
   const path=view==='overview'?'':('/'+view.split('/')[0]);
   const publication=meta||directory.find(s=>s.series===division);
-  ui.renderPublished(root,season,view,params,publication?.leagueId===season.leagueId?publication:null,workerMatchdayNav(division,path,token));
+  ui.renderPublished(root,season,view,params,publication?.leagueId===season.leagueId?publication:null,showNav?workerMatchdayNav(division,path,token):'');
  }catch{if(root.isConnected)root.innerHTML='<p>The published competition is temporarily unavailable. <a href="">Try again</a></p>';}
 }
 async function hydrateWorkerMatchday(root,division,path,params){
@@ -211,7 +211,7 @@ async function hydrateWorkerMatchday(root,division,path,params){
     day.querySelectorAll('tbody tr').forEach((tr,j)=>{
      const cell=tr.cells[2],a=document.createElement('a');a.textContent=cell.textContent;
      a.setAttribute('aria-label','Match details for '+name(games[j][1])+' vs '+name(games[j][2]));
-     a.href='/schedules?season='+token+'&division='+division+'&match='+games[j][0];cell.replaceChildren(a);
+     a.setAttribute('data-link','');a.href='/schedules?season='+token+'&division='+division+'&match='+games[j][0];cell.replaceChildren(a);
     });
    });
   }else{
@@ -223,9 +223,10 @@ async function hydrateWorkerMatchday(root,division,path,params){
    const completed=matches.filter(m=>m[3]!==null);
    const rounds=[...new Set(matches.map(m=>m[6]).filter(Number.isInteger))].sort((a,b)=>a-b);
    const roundLabel=weekly&&rounds.length?' · Round'+(rounds.length>1?'s ':' ')+rounds.join(', '):'';
-   const controls='<div class="match-award-controls">'+workerAwardDivisions(path,division)+(weekly&&day?'<label class="award-season-picker">Gameweek<select>'+season.weeks.map(w=>'<option value="'+w.week+'" '+(w===day?'selected':'')+'>Gameweek '+w.week+'</option>').join('')+'</select></label>':'')+'</div>';
+   const awardLinks=Object.entries({'/totw':'Team of the Week','/tots':'Team of the Season','/motm':'Man of the Match'}).map(([url,label])=>'<a class="tab '+(url===path?'active':'')+'" href="'+url+'?season='+token+'&amp;division='+division+'" data-link '+(url===path?'aria-current="page"':'')+'>'+label+'</a>').join('');
+   const controls='<nav class="tabs" aria-label="Award type">'+awardLinks+'</nav><div class="match-award-controls">'+workerAwardDivisions(path,division)+(weekly&&day?'<label class="award-season-picker">Gameweek<select>'+season.weeks.map(w=>'<option value="'+w.week+'" '+(w===day?'selected':'')+'>Gameweek '+w.week+'</option>').join('')+'</select></label>':'')+'</div>';
    root.innerHTML=controls+'<article class="award-division"><header><span class="section-kicker">'+division+' · '+escapeHtml(season.seasonName||'Season 3')+'</span><h3>'+(weekly?(day?'Gameweek '+day.week:'Gameweek to be scheduled'):'Season squad')+'</h3><p>'+completed.length+' of '+matches.length+' matches final'+roundLabel+'</p></header><div data-award-body></div></article>';
-   root.querySelector('select')?.addEventListener('change',e=>{location.href=path+'?season='+token+'&division='+division+'&week='+e.target.value;});
+   root.querySelector('select')?.addEventListener('change',e=>{history.pushState({},'',path+'?season='+token+'&division='+division+'&week='+e.target.value);render();});
    const body=root.querySelector('[data-award-body]');
    if(path==='/motm'){
     body.innerHTML=completed.length?'<ul class="match-award-list">'+completed.map(m=>{
