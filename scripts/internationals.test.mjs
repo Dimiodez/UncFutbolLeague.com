@@ -61,6 +61,33 @@ test('international pages identify their section in the shared site menu', async
  }
 });
 
+test('international tab requests reuse full page content and retain roster permissions', async () => {
+ const type='application/vnd.ufl.international-section+json';
+ for(const role of [null,'admin']){
+  const {sqlite,env}=setup(role);
+  try{
+   for(const section of ['standings','schedules','stats','totw','teams/ITA']){
+    const url='https://site.test/internationals/'+section;
+    const cookie='__Host-ufl_session=test';
+    const full=await internationalPage({request:new Request(url,{headers:{cookie}}),env});
+    const partial=await internationalPage({request:new Request(url,{headers:{cookie,accept:type}}),env});
+    assert.equal(partial.status,200);
+    assert.equal(partial.headers.get('vary'),'Cookie, Accept');
+    assert.equal(partial.headers.get('cache-control'),'private, no-store');
+    assert.match(partial.headers.get('content-type'),/application\/vnd\.ufl\.international-section\+json/);
+    const data=await partial.json();
+    assert.equal(data.section,section.split('/')[0]);
+    const html=await full.text();
+    assert.ok(html.includes(data.html));
+    assert.match(html,/aria-controls="international-section"/);
+    assert.doesNotMatch(data.html,/class="competition-context"|class="site-header"/);
+    assert.equal(data.html.includes('data-remove-roster'),role==='admin'&&section.startsWith('teams'));
+    assert.equal(data.html.includes('id="intl-add-player"'),role==='admin'&&section.startsWith('teams'));
+   }
+  } finally {sqlite.close();}
+ }
+});
+
 test('published source failures are not disguised as an empty successful table',async()=>{
  const s=setup();s.sqlite.prepare("UPDATE international_competitions SET publish_results=1,shared_league_id='future-verified-source'").run();
  assert.equal((await api({request:request(),env:s.env})).status,503);s.sqlite.close();
