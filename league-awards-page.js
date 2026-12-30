@@ -33,7 +33,7 @@
   if(record?.formation!=='352'||!Array.isArray(record.players)||record.players.length!==10)return '';
   return `<div class="award-lineup"><div class="award-lineup-heading"><strong>3–5–2</strong><span>Season 1 archive · 6v6</span></div><div class="award-pitch" role="group" aria-label="Gameweek ${record.gameweek} official 3-5-2 lineup"><div class="award-pitch-lines" aria-hidden="true"><i></i><b></b></div>${record.players.map(p=>`<div class="award-player award-slot-${p.slot}"><div class="award-player-avatar"><span aria-hidden="true">${escape(p.name.slice(0,1))}</span>${safeImage(p.image)?`<img src="${safeImage(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}</div><span class="award-player-name" title="${escape(p.name)}">${escape(p.name)}</span><small>${positions[p.slot-1]}</small></div>`).join('')}</div><p class="award-lineup-note">Official archived selection · 10 outfield players · No goalkeeper selected</p></div>`;
  }
- function page(params){
+ function page(params,showNav=true){
   const season=selectedLeagueSeason(params),kind=params.get('award')==='tots'?'tots':'totw';
   const availableDivisions=divisions.filter(d=>season.divisions[d]);
   const hashDivision=location.hash?.match(/^#award-(6v6|10v10)$/)?.[1];
@@ -62,10 +62,10 @@
    <nav class="award-week-tabs" aria-label="Award gameweek">${Array.from({length:count},(_,i)=>tab('Gameweek '+(i+1),href({week:String(i+1)}),i+1===week)).join('')}</nav>`:'';
   return pageHero('UFL · League awards','League awards','Team of the Week and Team of the Season selections for 6v6 and 10v10.')+
    `<section class="section award-page" data-award-division="${divisionFilter}">
-    <label class="award-season-picker">Season<select data-award-season><option value="3">Season 3 · FC27</option>${leagueSeasonOptions.map(option=>`<option value="${escape(option.id)}" ${option.id===season.id?'selected':''}>${escape(option.label)} · ${escape(option.game)}</option>`).join('')}</select></label>
+    ${showNav?`<label class="award-season-picker">Season<select data-award-season><option value="3">Season 3 · FC27</option>${leagueSeasonOptions.map(option=>`<option value="${escape(option.id)}" ${option.id===season.id?'selected':''}>${escape(option.label)} · ${escape(option.game)}</option>`).join('')}</select></label>`:''}
     ${divisionsNav}<nav class="tabs award-type-tabs" aria-label="Award type">${tab('Team of the Week',href({award:'totw',week:String(week)}),kind==='totw')}${tab('Team of the Season',href({award:'tots',week:''}),kind==='tots')}</nav>
     ${weeklyControls}<div class="award-division-grid ${activeDivisions.length===1?'award-division-grid-single':''}">${cards}</div>
-    <details class="award-competition-links"><summary>Competition pages</summary>${leagueViewNavigation('/totw',leagueViewContext(params))}</details></section>`;
+    </section>`;
  }
  window.UFLAwards={gameweeks,page,sources,publishedLineup};
  window.hydrateLeagueAwards=()=>{

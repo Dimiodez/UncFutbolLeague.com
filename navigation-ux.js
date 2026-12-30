@@ -74,6 +74,10 @@
     target?.scrollIntoView({behavior: 'instant'});
     return;
   }
+  if (intent.competitionTab) {
+    main.querySelector('[data-competition-shell] [aria-current="page"]')?.focus({preventScroll: true});
+    return;
+  }
   if (intent.clubTab) {
     main.querySelector('[aria-label="Club sections"] [aria-current="page"]')?.focus({preventScroll: true});
     return;
@@ -96,7 +100,7 @@
   if(!bar){bar=document.createElement('nav');bar.className='page-context';bar.setAttribute('aria-label','Page context');main.prepend(bar);}
   bar.replaceChildren();
   if(!home && path !== '/arcade/sandy-uppy'){const parent=path.startsWith('/arcade/')?['/arcade','← Back to Arcade']:path.startsWith('/teams/house/')?['/teams?division=house','← All house teams']:path.startsWith('/league-suite')?['/league','← League hub']:path.startsWith('/wheel')?['/utility','← Utility hub']:['/','← Home'];const link=document.createElement('a');link.href=parent[0];link.textContent=parent[1];if(document.body.dataset.standaloneNavigation!=='true')link.setAttribute('data-link','');bar.append(link);}
-  if (home || ['/account', '/season'].includes(path) ||
+  if (home || main.querySelector('[data-competition-shell]') || ['/account', '/season'].includes(path) ||
     /^\/(?:schedules|competitions\/|clubs\/|teams\/house\/|internationals|league-suite|team-hub)/.test(path)) {
     window.UFLTime?.control(bar);
   }
@@ -159,6 +163,7 @@
   pending = {
     newPage: routeKey(next) !== routeKey(new URL(location.href)),
     hash: next.hash,
+    competitionTab: !!link.closest('[data-competition-shell] .competition-context-tabs'),
     clubTab: !!link.closest('[aria-label="Club sections"]'),
   };
   closeMenus();
@@ -198,7 +203,11 @@
     link.href=url.pathname+url.search+url.hash;
    }
   }
-  document.addEventListener('change',event=>{if(event.target.matches('[data-competition-season]')){const url=new URL(event.target.value,location.origin);if(url.origin===location.origin)location.assign(url.pathname+url.search+url.hash);}});
+  document.addEventListener('change',event=>{if(event.target.matches('[data-competition-season]')){const url=new URL(event.target.value,location.origin);if(url.origin!==location.origin)return;
+   if (typeof render==='function'&&event.target.closest('[data-competition-shell]')) {
+    saveScroll();history.pushState({},'',url.pathname+url.search+url.hash);render();
+    document.querySelector('[data-competition-shell] [data-competition-season]')?.focus({preventScroll:true});
+   } else location.assign(url.pathname+url.search+url.hash);}});
   document.querySelector('[data-account-signout]')?.addEventListener('click',async event=>{const button=event.currentTarget,note=document.querySelector('[data-account-status]');button.disabled=true;try{const response=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'});if(!response.ok)throw Error();location.assign('/account');}catch{if(note)note.textContent='Could not sign out. Please try again.';button.disabled=false;}});
   document.addEventListener('click',event=>{document.querySelectorAll('.account-more[open]').forEach(menu=>{if(!menu.contains(event.target))menu.open=false;});});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){const menu=document.querySelector('.account-more[open]');if(menu){menu.open=false;menu.querySelector('summary').focus();event.preventDefault();}}});

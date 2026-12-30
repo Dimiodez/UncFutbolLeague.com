@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {taskSummary} from '../league-suite-assets/league-task-overview.js';
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
-function navigation(){const app=read('app.js'),pages=read('league-pages.js'),context=vm.createContext({window:{},URLSearchParams});vm.runInContext(app.slice(0,app.indexOf('function homePage()'))+pages.slice(pages.indexOf('function leagueViewNavigation('),pages.indexOf('function leagueClubCard(')),context);return context;}
+function navigation(){const app=read('app.js'),pages=read('league-pages.js'),context=vm.createContext({window:{},URLSearchParams,nativeSeasonToken:s=>s==='3'?s:null});vm.runInContext(app.slice(0,app.indexOf('function homePage()'))+pages.slice(pages.indexOf('function leagueViewNavigation('),pages.indexOf('function leagueClubCard(')),context);return context;}
 test('competition tabs retain division and season including schedules and awards',()=>{
  const context=navigation();
  for(const [season,division] of [['1','6v6'],['2','6v6'],['2','10v10']]){
@@ -13,10 +13,27 @@ test('competition tabs retain division and season including schedules and awards
   const links=[...tabs.matchAll(/href="([^"]+)"/g)].map(m=>new URL(m[1].replaceAll('&amp;','&'),'https://www.uncfutbolleague.com'));
   assert.equal(links.length,8);
   for(const link of links){assert.equal(link.searchParams.get('season'),season);assert.equal(link.searchParams.get(link.pathname==='/schedules'?'type':'division'),division);}
-  assert.equal(links.find(l=>l.pathname==='/totw').hash,'#award-'+division);
+  assert.equal(links.find(l=>l.pathname==='/totw').hash,'');
   assert.match(html,/data-competition-season/);assert.doesNotMatch(html,/league-tab-stack|league-view-status/);
  }
 });
+test('the four competition views share the same shell for both divisions and published and archived seasons',()=>{
+ const context=navigation();
+ for(const season of ['2','3']) for(const division of ['6v6','10v10']){
+  const markup=['/players','/standings','/schedules','/stats','/totw'].map(path=>{
+   const query=new URLSearchParams({season,[path==='/schedules'?'type':'division']:division});
+   return vm.runInContext(`{const context=domesticCompetitionContext('${path}',new URLSearchParams('${query}'));leagueViewNavigation(context.tab,context,context.native)}`,context);
+  });
+  for(const [i,html] of markup.entries()){
+   assert.equal((html.match(/aria-current="page"/g)||[]).length,1);
+   const tabs=html.split('class="competition-context-tabs"')[1].split('</nav>')[0];
+   assert.equal(tabs.replaceAll('aria-current="page"',''),markup[0].split('class="competition-context-tabs"')[1].split('</nav>')[0].replaceAll('aria-current="page"',''));
+   assert.match(tabs,/data-link aria-current="page">(?:Players|Standings|Schedule|Stats|TOTW)/);
+   assert.match(html, new RegExp(division+' · UFL Season '+season));
+  }
+ }
+});
+
 test('signed-in team shortcuts use the server route; signed-out invite links retain public routing',()=>{
  const element=()=>({attrs:{'data-link':''},hasAttribute(k){return k in this.attrs;},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}}),cta=element(),hero=element();hero.attrs['data-home-join']='';const team={hidden:true},logout={hidden:true};
  const context=vm.createContext({window:{}});vm.runInContext(read('navigation-ux.js'),context);context.document={querySelectorAll:s=>s==='[data-account-teams],[data-account-signout]'?[team,logout]:[cta,hero]};

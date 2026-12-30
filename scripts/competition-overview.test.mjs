@@ -32,13 +32,13 @@ function overview(division, query = '', prepare = '') {
 
 test('competition overviews retain the requested division in clubs, fixtures, awards, and picks', () => {
   for (const division of ['6v6','10v10']) {
-    const html = overview(division);
+    const html = overview(division).replaceAll('&amp;','&');
     assert.ok(html.includes('UNC Fútbol League ' + division));
     for (const destination of ['/clubs','/players','/standings','/stats','/pickems']) {
       assert.ok(html.includes(destination + '?season=2&division=' + division), destination);
     }
     assert.ok(html.includes('/schedules?season=2&type=' + division));
-    assert.ok(html.includes('#award-' + division));
+    assert.ok(html.includes('/totw?season=2&division=' + division));
     assert.ok(html.includes('Recent results'));
     assert.ok(html.includes('Next match night'));
   }

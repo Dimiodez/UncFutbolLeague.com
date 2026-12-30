@@ -25,11 +25,13 @@ function retry(host,action){
  host.innerHTML='<p>Archive data could not be loaded. <button type="button">Try again</button></p>';
  host.querySelector('button').onclick=action;
 }
-export async function showArchive(root,division,view,params){
+export async function showArchive(root,division,view,params,inCompetition=false){
  const views={standings:'Standings',results:'Match results',stats:'Player & team stats'};
  const active=Object.hasOwn(views,view)?view:'standings';
  const nav='<nav class="tabs" aria-label="Season 2 division">'+['6v6','10v10'].map(d=>link(url(d,active),d,d===division)).join('')+'</nav><nav class="tabs" aria-label="Archived competition sections">'+Object.entries(views).map(([v,label])=>link(url(division,v),label,v===active)).join('')+'</nav>';
- root.innerHTML=nav+'<div data-archive-content aria-live="polite">Loading '+safe(views[active])+'…</div><nav class="directory-extras" aria-label="More from this season">'+link('/teams?season=2&division='+division,'Clubs')+link('/players?season=2&division='+division,'Players')+link('/totw?season=2&division='+division,'Awards')+link('/pickems?competition=s2-'+division,'Pick’ems')+link('/standings?season=1&division=6v6','Season 1 archive')+link('/season','Current competitions')+'</nav>';
+ const page=location.pathname;
+ const filterUrl=(filters)=>{const query=new URLSearchParams(params);for(const [k,v] of Object.entries(filters))query.set(k,v);return inCompetition?page+'?'+query:url(division,active)+'&'+new URLSearchParams(filters);};
+ root.innerHTML=(inCompetition?'':nav)+'<div data-archive-content aria-live="polite">Loading '+safe(views[active])+'…</div>'+(inCompetition?'':'<nav class="directory-extras" aria-label="More from this season">'+link('/teams?season=2&division='+division,'Clubs')+link('/players?season=2&division='+division,'Players')+link('/totw?season=2&division='+division,'Awards')+link('/pickems?competition=s2-'+division,'Pick’ems')+link('/standings?season=1&division=6v6','Season 1 archive')+link('/season','Current competitions')+'</nav>');
  const body=root.querySelector('[data-archive-content]');
  try{
  if(active==='stats'){
@@ -41,7 +43,7 @@ export async function showArchive(root,division,view,params){
  const index=choices.findIndex(c=>c.key===wanted&&c.kind===(params.get('kind')||'players'));if(index>=0)select.value=String(index);
  const draw=()=>{const c=choices[Number(select.value)],players=c.kind==='players';
  body.querySelector('[data-ranks]').innerHTML=c.rows.length?table(players?['Rank','Player','Team','Played',c.label]:['Rank','Team',c.label],c.rows.map(([rank,name,club,games,v])=>players?[rank,name,club,games,v]:[rank,name,v]),c.label):'<p>VA published no entries in this category.</p>';};
- select.onchange=()=>{history.replaceState({},'',url(division,'stats')+'&kind='+choices[select.selectedIndex].kind+'&stat='+choices[select.selectedIndex].key);draw()};draw();return;
+ select.onchange=()=>{history.replaceState(history.state,'',filterUrl({kind:choices[select.selectedIndex].kind,stat:choices[select.selectedIndex].key}));draw()};draw();return;
  }
  const season=await data(division);if(!root.isConnected)return;
  if(active==='standings'){
@@ -53,6 +55,6 @@ export async function showArchive(root,division,view,params){
  const draw=()=>{const matches=season.matches.filter(m=>m.round===Number(select.value));const container=body.querySelector('[data-results]');
  container.innerHTML=matches.map(m=>'<details class="archive-match"><summary>'+safe(m.home)+' <strong>'+m.hs+' – '+m.as+'</strong> '+safe(m.away)+(m.forfeit?' · Forfeit':'')+'</summary><p>'+safe(window.UFLTime?.format(m.kickoff*1000)||new Date(m.kickoff*1000).toLocaleString())+'</p><div data-report>Loading match report…</div></details>').join('');
  container.querySelectorAll('details').forEach((el,i)=>{el.ontoggle=()=>{if(el.open){el.ontoggle=null;report(el.querySelector('[data-report]'),division,matches[i]);}}});};
- select.onchange=()=>{history.replaceState({},'',url(division,'results')+'&round='+select.value);draw()};draw();
- }catch{retry(body,()=>showArchive(root,division,view,params))}
+ select.onchange=()=>{history.replaceState(history.state,'',filterUrl({round:select.value}));draw()};draw();
+ }catch{retry(body,()=>showArchive(root,division,view,params,inCompetition))}
 }
