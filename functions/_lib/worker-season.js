@@ -1,4 +1,4 @@
-import {buildLeagueSchedule} from '../../league-suite-runtime/league-engine.js';
+import {buildLeagueSchedule,leagueDivisions} from '../../league-suite-runtime/league-engine.js';
 import {leagueStandings,acceptedAppearances} from '../../league-suite-runtime/league-results.js';
 import {playerTotals,matchAwardWinner,numeric,DETAIL_FIELDS} from '../../league-suite-runtime/league-player-stats.js';
 
@@ -81,5 +81,5 @@ export async function workerSeason(env,key,match=null){
   if(lockedAt)week.pickemLocksAt=lockedAt;
   byWeek.set(f.week,week);
  });
- return {...base,...(match?{report}:{}),status:'published',name:settings.league,seasonName:settings.season,rosters,leagueId:row.id,revision:row.revision,syncedAt:row.updated_at,timeZone:settings.timeZone,teams,players,standings,matchAwards,weeks:[...byWeek.values()].sort((a,b)=>a.week-b.week)};
+ return {...base,...(match?{report}:{}),status:'published',name:settings.league,seasonName:settings.season,rosters,leagueId:row.id,revision:row.revision,syncedAt:row.updated_at,timeZone:settings.timeZone,teams,players,standings,divisionGroups:leagueDivisions(settings),matchAwards,weeks:[...byWeek.values()].sort((a,b)=>a.week-b.week)};
 }

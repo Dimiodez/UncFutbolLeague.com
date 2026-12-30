@@ -1,8 +1,9 @@
+import {creationTransferWindow} from './league-window-controls.js';
 import {installWizard} from './league-workshop-ux.js';
 import {installCompetitionFields,readCompetitionRules} from './competition-rule-editor.js';
 import {bindMatchnightControls} from './league-matchnight-controls.js';
 import {bindTeamRuleControls,readTeamRuleControls} from './team-rule-controls.js';
-import {createLeagueDraft,registerLeagueTeam,validateScheduleSettings,buildLeagueSchedule} from './league-engine.js';
+import {leagueDivisions,createLeagueDraft,registerLeagueTeam,validateScheduleSettings,buildLeagueSchedule} from './league-engine.js';
 import {addSchedulePreview} from './draft-schedule-preview.js';
 
 const formats=['6v6','10v10'];
@@ -47,7 +48,8 @@ function start(format){
  form.addEventListener('submit',action(event=>{
   event.preventDefault();
   const values=readTeamRuleControls(form),competitionRules=readCompetitionRules(form,values.startDate);
-  const settings=validateScheduleSettings({...values,competitionRules,teams:[]});
+  for(const key of ['firstTransferWindow','transferName','transferFrom','transferTo','transferDays','window_signing','window_managerRelease','window_selfRelease'])delete values[key];
+  const settings=validateScheduleSettings({...values,competitionRules,windows:creationTransferWindow(form),teams:[]});
   save(format,{settings:createLeagueDraft(settings).settings,rosters:{},stage:'open'});overview(format);
  }));
 }
@@ -58,6 +60,7 @@ function overview(format){
  const draft={...createLeagueDraft(settings),registrationOpen:stage==='open'};
  const schedule=stage==='scheduled'?buildLeagueSchedule(settings):null;
  const count=format==='6v6'?10:8;
+ const groups=leagueDivisions(settings);
  const rosterSize=team=>(rosters[team.id]||[]).length;
  const registered=teams.reduce((sum,team)=>sum+rosterSize(team),0);
  screen.innerHTML='<button data-back>← Practice leagues</button><article class="card practice-home"><p class="practice-season">'+escape(settings.season)+' · '+format+'</p><h2>'+escape(settings.league)+'</h2><p>'+({open:'Registration open',closed:'Registration closed',scheduled:'Schedule ready'})[stage]+' · '+teams.length+' teams · '+registered+' players'+(schedule?' · '+schedule.fixtures.length+' fixtures':'')+'</p><section data-next-action></section><section data-calendar></section><details data-teams><summary>Registered teams ('+teams.length+')</summary><ul></ul></details><details><summary>League settings</summary><p>Roster '+minimum+'–'+settings.maxTeamSize+' · '+(settings.competitionRules.pointsSystem==='overtime'?'3/2/1/0 points':'3/1/0 points')+' · Forfeit score '+settings.competitionRules.forfeitScore+'–0</p><p>First kickoff '+escape(settings.time)+' · '+escape(settings.timeZone)+'</p></details></article><button data-delete>Delete this practice league</button>';
@@ -67,10 +70,17 @@ function overview(format){
  const controls=screen.querySelector('[data-next-action]'),calendar=screen.querySelector('[data-calendar]');
  if(stage==='open'){
   controls.innerHTML='<h3>Team registration</h3><form data-club><label>Team name<input required maxlength="80" name="club"></label><button>Add team</button></form><div class="practice-actions"><button data-samples>Add example clubs</button><button data-rosters>Fill example rosters</button><button class="button button-primary" data-close>Close registration</button></div><p>Preview fixtures with empty rosters. To finish registration, each club needs at least '+minimum+' players.</p>';
-  controls.querySelector('form').onsubmit=action(event=>{event.preventDefault();league.settings=registerLeagueTeam(draft,{name:event.target.elements.club.value}).settings;saveLeague();});
+  const clubForm=controls.querySelector('[data-club]');
+  if(groups.length){
+   const label=document.createElement('label'),select=document.createElement('select');
+   label.append('Division');select.name='division';
+   for(const group of groups)select.add(new Option(group.label,group.id));
+   label.append(select);clubForm.querySelector('button').before(label);
+  }
+  clubForm.onsubmit=action(event=>{event.preventDefault();league.settings=registerLeagueTeam(draft,{name:clubForm.elements.club.value,division:clubForm.elements.division?.value}).settings;saveLeague();});
   const sampleButton=controls.querySelector('[data-samples]');
   const remaining=clubNames.slice(0,count).filter(name=>!teams.some(t=>t.name.toLowerCase()===name.toLowerCase()));
-  sampleButton.disabled=!remaining.length;sampleButton.onclick=action(()=>{let next=draft;for(const name of remaining)next=registerLeagueTeam(next,{name});league.settings=next.settings;saveLeague();});
+  sampleButton.disabled=!remaining.length;sampleButton.onclick=action(()=>{let next=draft;for(const name of remaining){const bySize=leagueDivisions(next.settings).sort((a,b)=>a.teamIds.length-b.teamIds.length);next=registerLeagueTeam(next,{name,division:bySize[0]?.id});}league.settings=next.settings;saveLeague();});
   const fill=controls.querySelector('[data-rosters]');fill.disabled=!teams.some(team=>rosterSize(team)<minimum);
   fill.onclick=action(()=>{for(const team of teams){const roster=rosters[team.id]||=[];while(roster.length<minimum)roster.push(team.name+' Player '+(roster.length+1));}saveLeague();});
   controls.querySelector('[data-close]').onclick=action(()=>{if(teams.length<3)throw Error('Add at least three clubs before closing registration.');if(teams.some(team=>rosterSize(team)<minimum))throw Error('Fill the rosters to the season minimum before closing registration.');league.stage='closed';saveLeague();});
@@ -80,7 +90,7 @@ function overview(format){
   controls.querySelector('[data-reopen]').onclick=action(()=>{if(schedule&&!confirm('Reopen registration and clear these practice fixtures?'))return;league.stage='open';saveLeague();});
  }
  for(const team of teams){
-  const row=document.createElement('li');row.textContent=team.name+' · '+rosterSize(team)+' players';
+  const row=document.createElement('li');row.textContent=team.name+' · '+rosterSize(team)+' players'+(team.division?' · '+groups.find(group=>group.id===team.division)?.label:'');
   if(rosterSize(team))row.title=rosters[team.id].join(', ');screen.querySelector('[data-teams] ul').append(row);
  }
  if(!schedule){addSchedulePreview(calendar,draft);return;}

@@ -1,3 +1,4 @@
+import {installTransferWindow,creationTransferWindow,transferOptionsText} from './league-window-controls.js';
 import {installTaskOverview} from './league-task-overview.js?v=20261203-followup';
 import {registrationSummary,nextMatchText} from './league-workspace-status.js';
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -13,6 +14,8 @@ export function cleanWizardClone(form){
  delete form.dataset.unsaved;
  form.removeAttribute('novalidate');
  form.querySelectorAll('[data-wizard-part]').forEach(part=>{part.hidden=false;delete part.dataset.wizardPart;});
+ form.elements.divisionMode?.closest('fieldset').remove();
+ form.elements.firstTransferWindow?.closest('fieldset').remove();
  form.querySelector('.creation-review')?.remove();form.querySelector('[data-series-picker]')?.remove();
  const submit=form.querySelector('[type="submit"]');
  const navigation=form.querySelector('.creation-navigation');
@@ -33,15 +36,39 @@ function reviewLeague(form){
  };
  const section=(index,rows)=>`<section><div class="review-section-title"><h3>${steps[index][0]}</h3><button type="button" data-edit-step="${index}" aria-label="Edit ${steps[index][0].toLowerCase()}">Edit</button></div><dl>${rows.map(([label,value])=>`<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>`;
  const rules=[['Format',selected('format')+' · '+fields.size.value+' per side'],['Roster',(fields.rosterMin?fields.rosterMin.value+'–':'')+fields.maxTeamSize.value+' players · keepers '+(fields.keepersEnabled.checked?'enabled':'disabled')]];
+ if(fields.divisionMode&&fields.format.value==='6v6'){rules.push(['Divisions',selected('divisionMode')]);if(fields.divisionMode.value==='promotion-relegation')rules.push(['Clubs moving each way',fields.promotionPlaces.value]);}
  if(fields.pointsSystem)rules.push(['Points system',selected('pointsSystem')],['Forfeit score',fields.forfeitScore.value+'–0'],['Player stats lock',fields.statsLockHours.value===''?'Off':fields.statsLockHours.value==='0'?'Immediately':fields.statsLockHours.value+' hours after posting']);
  if(fields.signing)rules.push(['Midseason signings',selected('signing')],['Manager releases',selected('managerRelease')],['Player self-releases',selected('selfRelease')]);
  const calendar=[['Playing nights',days.join(' & ')+' · '+selected('repeatWeeks')],['Kickoffs',kickoff(first)+' and '+kickoff(second)+' · '+selected('timeZone')],['Start on or after',fields.startDate.value]];
+ const transfer=creationTransferWindow(form)[0];
+ if(transfer){
+  calendar.push(['Transfer window',transfer.name+' · '+transfer.from+' to '+transfer.to]);
+  const overrides=transferOptionsText(transfer);
+  if(overrides)calendar.push(['Window overrides',overrides]);
+ }
  if(fields.endDate)calendar.push(['Season end',fields.endDate.value||'Open-ended']);
- calendar.push(['Odd-team byes',selected('byePolicy')]);
+ calendar.push(['Odd-team byes',fields.divisionMode?.value&&fields.divisionMode.value!=='single'?'By division':selected('byePolicy')]);
  return section(0,[['League',fields.league.value],['Season',fields.season.value]])+section(1,rules)+section(2,calendar);
 }
 
 export function installWizard(form,{onClose,saveHint}={}){
+ const divisions=document.createElement('fieldset');
+ divisions.innerHTML='<legend>6v6 divisions</legend><label>League format<select name="divisionMode"><option value="single">Single table</option><option value="promotion-relegation">Two tiers · promotion and relegation</option><option value="north-south">North / South</option></select></label><label>Clubs moving each way<input name="promotionPlaces" type="number" min="1" max="19" value="1"></label><small data-division-hint></small>';
+ form.elements.format.closest('.workshop-pair').after(divisions);
+ const syncDivisions=()=>{
+  const {format,divisionMode,promotionPlaces}=form.elements;
+  divisionMode.disabled=format.value!=='6v6';
+  if(divisionMode.disabled)divisionMode.value='single';
+  divisions.hidden=divisionMode.disabled||format.closest('.workshop-pair').hidden;
+  promotionPlaces.disabled=divisionMode.disabled||divisionMode.value!=='promotion-relegation';
+  promotionPlaces.closest('label').hidden=promotionPlaces.disabled;
+  divisions.querySelector('[data-division-hint]').textContent=divisionMode.value==='north-south'?'Clubs play their own division twice and the other division once.':divisionMode.value==='promotion-relegation'?'Clubs play their own tier twice. Completed standings suggest next-season moves when you import teams.':'Use one table with home and away fixtures.';
+ };
+ form.elements.format.addEventListener('change',syncDivisions);
+ form.elements.divisionMode.addEventListener('change',syncDivisions);
+ form.addEventListener('input',syncDivisions);
+ syncDivisions();
+ installTransferWindow(form);
  const byeLabel=document.createElement('label');
  byeLabel.innerHTML='Odd-team byes<select name="byePolicy"><option value="fullNight">Full night off</option></select><small>With an odd number of teams, one team sits out both kickoffs. This schedule needs at least five teams.</small>';
  form.elements.spacingMinutes.closest('label').after(byeLabel);
@@ -49,7 +76,7 @@ export function installWizard(form,{onClose,saveHint}={}){
  card.classList.add('creation-card');
  card.querySelector('h2').textContent='Create a league';
  form.noValidate=true;
- const fieldGroups=[['season','league'],['format','maxTeamSize','keepersEnabled','pointsSystem'],['matchnightCount','weekday','startDate','time','repeatWeeks','spacingMinutes','byePolicy','endDate']];
+ const fieldGroups=[['season','league'],['format','maxTeamSize','keepersEnabled','pointsSystem','divisionMode'],['matchnightCount','weekday','startDate','time','repeatWeeks','spacingMinutes','byePolicy','endDate','firstTransferWindow']];
  fieldGroups.forEach((names,index)=>names.forEach(name=>{
   let element=form.elements.namedItem(name);
   if(!element)return;
@@ -79,7 +106,7 @@ export function installWizard(form,{onClose,saveHint}={}){
  let leagues=[];
  function show(index,focus=false){
   step=index;
-  form.querySelectorAll('[data-wizard-part]').forEach(part=>part.hidden=Number(part.dataset.wizardPart)!==step);
+  form.querySelectorAll('[data-wizard-part]').forEach(part=>part.hidden=Number(part.dataset.wizardPart)!==step||part===divisions&&form.elements.format.value!=='6v6');
   title.textContent=`Step ${step+1} of 4 · ${steps[step][0]}`;
   chrome.querySelector('[data-step-description]').textContent=steps[step][1];
   for(const button of chrome.querySelectorAll('[data-go-step]')){
@@ -245,7 +272,16 @@ function enhanceLeaguePage({draft,activeTab,pageHost}){
   if(collection){const advanced=document.createElement('details');advanced.className='schedule-configuration';advanced.innerHTML='<summary>Background collection settings</summary>';advanced.append(collection);body.append(advanced);}
   pageHost.querySelector('.league-page-panel>h2').textContent='Schedule & results';
   if(draft.settings.trialSchedule||draft.settings.collectionEnabled)body.querySelectorAll('.league-page-text').forEach(note=>{if(note.textContent.startsWith('Only explicitly accepted'))note.textContent='Only matched scheduled fixtures count. Manual corrections are protected; missing EA statistics remain unavailable until entered.';});
-  if(admin.children.length){const settings=document.createElement('details');settings.className='schedule-configuration';settings.innerHTML='<summary>Schedule settings, registration windows & breaks</summary>';while(admin.firstChild)settings.append(admin.firstChild);admin.append(settings);}
+  const windows=admin.querySelector(':scope > .workshop-windows');
+  windows?.remove();
+  if(admin.children.length){
+   const settings=document.createElement('details');
+   settings.className='schedule-configuration';
+   settings.innerHTML='<summary>Schedule settings & breaks</summary>';
+   while(admin.firstChild)settings.append(admin.firstChild);
+   admin.append(settings);
+  }
+  if(windows)admin.prepend(windows);
  }
  if(activeTab==='teams'){
   const registration=body.querySelector('.workshop-registration'),form=registration?.querySelector('form');if(form&&!registration.querySelector('.team-add-panel')){const add=document.createElement('details');add.className='team-add-panel';add.innerHTML='<summary>+ Register a team</summary>';form.before(add);add.append(form);}

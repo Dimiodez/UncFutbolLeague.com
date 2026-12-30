@@ -36,8 +36,15 @@ function homeOverviewTeam(config,season,key) {
   return `<a class="home-overview-team" href="${escapeHtml(href)}"${config.id==='international'?'':' data-link'}><img src="${escapeHtml(image)}" alt="" width="24" height="24" loading="lazy"><span>${escapeHtml(name)}</span></a>`;
 }
 function homeOverviewTable(config,season) {
-  if(!season.standings?.length)return '<p class="home-overview-empty">Standings will appear after results are published.</p>';
-  return `<table class="home-overview-table"><caption class="sr-only">${escapeHtml(config.name)} overall standings</caption><thead><tr><th scope="col" aria-label="Position">#</th><th scope="col">${config.id==='international'?'Nation':'Club'}</th><th scope="col"><abbr title="Played">P</abbr></th><th scope="col"><abbr title="Goal difference">GD</abbr></th><th scope="col"><abbr title="Points">Pts</abbr></th></tr></thead><tbody>${season.standings.map(([key,p,w,d,l,gf,ga,gd,pts],i)=>`<tr><td>${i+1}</td><th scope="row">${homeOverviewTeam(config,season,key)}</th><td>${escapeHtml(p)}</td><td>${escapeHtml(signed(gd))}</td><td><strong>${escapeHtml(pts)}</strong></td></tr>`).join('')}</tbody></table>`;
+  if(season.divisionGroups?.length)return season.divisionGroups.map(group=>{
+    const rows=season.standings.filter(row=>group.teamIds.includes(row[0]));
+    return '<h4>'+escapeHtml(group.label)+'</h4>'+homeStandingsTable(config,season,rows,group.label);
+  }).join('');
+  return homeStandingsTable(config,season,season.standings,config.name);
+}
+function homeStandingsTable(config,season,rows,label) {
+  if(!rows?.length)return '<p class="home-overview-empty">Standings will appear after results are published.</p>';
+  return `<table class="home-overview-table"><caption class="sr-only">${escapeHtml(label)} standings</caption><thead><tr><th scope="col" aria-label="Position">#</th><th scope="col">${config.id==='international'?'Nation':'Club'}</th><th scope="col"><abbr title="Played">P</abbr></th><th scope="col"><abbr title="Goal difference">GD</abbr></th><th scope="col"><abbr title="Points">Pts</abbr></th></tr></thead><tbody>${rows.map(([key,p,w,d,l,gf,ga,gd,pts],i)=>`<tr><td>${i+1}</td><th scope="row">${homeOverviewTeam(config,season,key)}</th><td>${escapeHtml(p)}</td><td>${escapeHtml(signed(gd))}</td><td><strong>${escapeHtml(pts)}</strong></td></tr>`).join('')}</tbody></table>`;
 }
 function homeOverviewNextRound(season,now=Date.now()) {
   const matches=(season.weeks||[]).flatMap(week=>(week.matches||[]).map(match=>({week,match,at:(match[5]||week.scheduledAt)*1000})))

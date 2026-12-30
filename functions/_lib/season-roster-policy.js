@@ -38,12 +38,12 @@ export function rosterMoveError(team,move,now=new Date()){
   const open=w=>w.from<=date&&date<=w.to;
   if(move==='signing'&&initialRegistration(policy,now))continue;
   const mode=policy.rule[move];
-  if(mode==='always')continue;
-  const windows=policy.windows.filter(w=>w.type==='transfer');
-  if(mode==='window'&&windows.some(open))continue;
-  const next=windows.filter(w=>w.from>date).map(w=>w.from).sort()[0];
+  const windows=policy.windows.filter(w=>w.type==='transfer'),active=windows.filter(open);
+  const blocked=active.some(w=>w.roster?.[move]==='block');
+  if(!blocked&&(mode==='always'||mode==='window'&&active.length||active.some(w=>w.roster?.[move]==='allow')))continue;
+  const next=windows.filter(w=>w.from>date&&w.roster?.[move]!=='block'&&(mode==='window'||w.roster?.[move]==='allow')).map(w=>w.from).sort()[0];
   const action={signing:'Player signings',managerRelease:'Manager releases',selfRelease:'Player self-releases'}[move];
-  return action+' are closed.'+(mode==='window'?(next?' The next transfer window opens '+next+'.':' A league admin can schedule a transfer window.'):'');
+  return action+' are closed.'+(next?' The next transfer window opens '+next+'.':mode==='window'&&!blocked?' A league admin can schedule a transfer window.':'');
  }
  return '';
 }

@@ -3,6 +3,51 @@ import {EA_TEN_TRIAL_ID,buildEaTenTrial} from './league-ea-ten-trial.js';
 import {buildVaSchedule} from './league-va-schedule.js';
 import {buildInternationalSchedule} from './league-international-schedule.js';
 import {validateCompetitionRules} from './competition-rules.js';
+const DIVISIONS={
+ 'promotion-relegation':[{id:'upper',label:'Division 1'},{id:'lower',label:'Division 2'}],
+ 'north-south':[{id:'north',label:'North'},{id:'south',label:'South'}]
+};
+export function leagueDivisions(settings){
+ return (DIVISIONS[settings.divisionMode]||[]).map(group=>({...group,teamIds:(settings.teams||[]).filter(team=>team.division===group.id).map(team=>team.id)}));
+}
+function roundRobin(teams){
+ const rotation=[...teams];
+ if(rotation.length%2)rotation.push(null);
+ const rounds=[];
+ for(let round=0;round<rotation.length-1;round++){
+  const fixtures=[];
+  for(let index=0;index<rotation.length/2;index++){
+   const a=rotation[index],b=rotation[rotation.length-1-index];
+   if(a&&b)fixtures.push({home:round%2?b:a,away:round%2?a:b});
+  }
+  rounds.push(fixtures);
+  rotation.splice(1,0,rotation.pop());
+ }
+ return rounds;
+}
+const reverseRounds=rounds=>rounds.map(fixtures=>fixtures.map(({home,away})=>({home:away,away:home})));
+
+function dividedRounds(settings){
+ const groups=leagueDivisions(settings),teams=settings.teams;
+ const [first,second]=groups.map(group=>teams.filter(team=>group.teamIds.includes(team.id)));
+ if(first.length+second.length!==teams.length)throw Error('Assign every club to a division before generating fixtures.');
+ if(first.length<3||second.length<3)throw Error('Each division needs at least three clubs.');
+ if(settings.divisionMode==='promotion-relegation'&&settings.promotionPlaces>=Math.min(first.length,second.length))throw Error('The promotion and relegation places must be fewer than the clubs in either division.');
+ const [a,b]=[roundRobin(first),roundRobin(second)],within=[];
+ for(let i=0;i<Math.max(a.length,b.length);i++)within.push([...(a[i]||[]),...(b[i]||[])]);
+ if(settings.divisionMode==='promotion-relegation')return [...within,...reverseRounds(within)];
+ const cross=[],slots=Math.max(first.length,second.length);
+ for(let round=0;round<slots;round++){
+  const fixtures=[];
+  first.forEach((home,index)=>{
+   const opponent=(index+round)%slots,away=second[opponent];
+   if(away)fixtures.push((index+opponent)%2?{home:away,away:home}:{home,away});
+  });
+  cross.push(fixtures);
+ }
+ return [...within,...cross,...reverseRounds(within)];
+}
+
 // Shared schedule and candidate matching logic. Never treats raw EA games as league results.
 export function validateTeamRules(values){
  if(!['6v6','10v10','Custom'].includes(values.format))throw Error('Choose a valid format.');
@@ -17,6 +62,13 @@ export function validateScheduleSettings(settings){
  settings=validateTeamRules(settings);
  if(settings.competitionRules?.roster)settings={...settings,competitionRules:{...settings.competitionRules,roster:{...settings.competitionRules.roster,max:settings.maxTeamSize}}};
  if(settings.competitionRules!==undefined)settings={...settings,competitionRules:validateCompetitionRules(settings.competitionRules,settings.startDate)};
+ const divisionMode=settings.divisionMode||'single';
+ if(!['single',...Object.keys(DIVISIONS)].includes(divisionMode)||divisionMode!=='single'&&settings.format!=='6v6')throw Error('Two divisions are available for 6v6 only.');
+ const promotionPlaces=Number(settings.promotionPlaces??1);
+ if(divisionMode==='promotion-relegation'&&(!Number.isInteger(promotionPlaces)||promotionPlaces<1||promotionPlaces>19))throw Error('Choose 1–19 promotion and relegation places.');
+ for(const team of Array.isArray(settings.teams)?settings.teams:[]){
+  if(team.division&&!DIVISIONS[divisionMode]?.some(group=>group.id===team.division))throw Error('Choose a division from this league’s format.');
+ }
  const byePolicy=settings.byePolicy??'split';
  if(!['split','fullNight'].includes(byePolicy))throw Error('Choose split byes or a full-night double bye.');
  const interval=Number(settings.repeatWeeks??1),weekday=Number(settings.weekday),spacing=Number(settings.spacingMinutes);
@@ -41,8 +93,10 @@ export function validateScheduleSettings(settings){
   if(window.from>window.to)throw Error('The window must end on or after it starts.');
   if(typeof window.name!=='string'||!window.name.trim()||window.name.length>80)throw Error('Name the window (up to 80 characters).');
   if(window.type==='transfer'&&window.from<settings.startDate)throw Error('Midseason transfers must start on or after the league start date.');
+  if(window.roster!==undefined&&(window.type!=='transfer'||!window.roster||typeof window.roster!=='object'||Array.isArray(window.roster)||
+    Object.entries(window.roster).some(([key,value])=>!['signing','managerRelease','selfRelease'].includes(key)||!['allow','block'].includes(value))))throw Error('Choose valid signing and release options for the transfer window.');
  }
- return {...settings,matchnightCount,secondWeekday:matchnightCount===2?secondWeekday:null,byePolicy,repeatWeeks:interval,breaks,windows};
+ return {...settings,...(divisionMode==='single'?{}:{divisionMode,...(divisionMode==='promotion-relegation'?{promotionPlaces}:{})}),matchnightCount,secondWeekday:matchnightCount===2?secondWeekday:null,byePolicy,repeatWeeks:interval,breaks,windows};
 }
 export function leagueWindowState(window,timeZone,now=Date.now()){
  const end=new Date(window.to+'T12:00:00Z');end.setUTCDate(end.getUTCDate()+1);
@@ -84,7 +138,7 @@ export function registerLeagueTeam(draft,team,{now=Date.now(),restoring=false}={
  if(teams.length>=40)throw Error('This draft supports up to 40 teams.');
  if(teams.some(existing=>existing.name.trim().toLowerCase()===name.toLowerCase()||eaClubId&&existing.eaClubId===eaClubId))throw Error('That team name or EA club is already registered in this league.');
  const nextId=Math.max(0,...teams.map(existing=>Number(existing.id.replace('team-',''))))+1;
- return {...draft,settings:{...draft.settings,teams:[...teams,{id:`team-${nextId}`,name,eaClubId}]}};
+ return {...draft,settings:{...draft.settings,teams:[...teams,{id:`team-${nextId}`,name,eaClubId,...(team.division?{division:team.division}:{})}]}};
 }
 export function buildLeagueSchedule(settings){
  settings=validateScheduleSettings(settings);
@@ -105,18 +159,10 @@ export function buildLeagueSchedule(settings){
  // With two days, active weeks start on Monday; neither day precedes startDate.
  const weekAnchor=new Date(startDate);weekAnchor.setUTCDate(weekAnchor.getUTCDate()-(weekAnchor.getUTCDay()+6)%7);
  if(settings.matchnightCount===1)startDate.setUTCDate(startDate.getUTCDate()+(weekday-startDate.getUTCDay()+7)%7);
- const rotation=[...teams];if(rotation.length%2)rotation.push(null);
- const rounds=[];
- for(let round=0;round<rotation.length-1;round++){
-  const fixtures=[];
-  for(let index=0;index<rotation.length/2;index++){
-   const a=rotation[index],b=rotation[rotation.length-1-index];
-   if(a&&b)fixtures.push({home:round%2?b:a,away:round%2?a:b});
-  }
-  rounds.push(fixtures);rotation.splice(1,0,rotation.pop());
- }
- let allRounds=[...rounds,...rounds.map(fixtures=>fixtures.map(game=>({home:game.away,away:game.home})))];
- if(teams.length%2&&settings.byePolicy==='fullNight'){
+ const divided=leagueDivisions(settings).length>0;
+ const rounds=divided?[]:roundRobin(teams);
+ let allRounds=divided?dividedRounds(settings):[...rounds,...reverseRounds(rounds)];
+ if(!divided&&teams.length%2&&settings.byePolicy==='fullNight'){
   if(teams.length<5)throw Error('A full-night bye needs at least 5 teams so everyone else has two different opponents. Use split byes for 3 teams.');
   // Rotations of this graceful cycle cover every pair twice, omitting one
   // team per night. Alternating edges give two clash-free kickoff slots.
@@ -172,7 +218,7 @@ export function buildLeagueSchedule(settings){
   const playing=playingByDate.get(f.date);playing.add(f.home.id);playing.add(f.away.id);
  }
  for(const night of nights)night.byes=teams.filter(team=>!playingByDate.get(night.date)?.has(team.id));
- return {settings,registrationOpen:false,scheduleGenerated:true,fixtures,nights,skippedDates,warnings:teams.length%2?[settings.byePolicy==='fullNight'?'Full-night double byes: each team has one night off and two different opponents on every playing night. Byes award no points or appearances.':'An odd number of teams requires byes; some teams will have one game rather than two on a night.']:[]};
+ return {settings,registrationOpen:false,scheduleGenerated:true,fixtures,nights,skippedDates,warnings:divided?['Division scheduling may produce a single game or a bye on some nights.']:teams.length%2?[settings.byePolicy==='fullNight'?'Full-night double byes: each team has one night off and two different opponents on every playing night. Byes award no points or appearances.':'An odd number of teams requires byes; some teams will have one game rather than two on a night.']:[]};
 }
 export function fixtureCandidates(fixture,games,{beforeMinutes=15,afterMinutes=120,acceptedMatchIds=[],timeZone}={}){
  if(fixture.datePending)return {status:'waiting',candidates:[]};
