@@ -17,6 +17,9 @@ export function renderPublished(root,season,view,params,meta,nav){
  const time=stamp=>stamp?new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',timeZone:window.UFLTime?.zone?.()||season.timeZone}).format(stamp*1000):'Date pending';
  const matches=(games,empty)=>games.length?'<div class="published-fixtures">'+games.map(({m,week})=>'<article><small>'+link('/schedules','Matchday '+week,'&matchday='+week)+' · '+esc(time(m[5]))+'</small><div>'+club(m[1])+link('/schedules',m[3]==null?'vs':m[3]+' – '+m[4],'&match='+m[0])+club(m[2])+'</div></article>').join('')+'</div>':'<p>'+empty+'</p>';
  const standings=(records,short=false)=>records.length?table(short?['#','Club','P','GD','Pts']:['#','Club','P','W','D','L','GF','GA','GD','Pts'],records.map((r,i)=>[String(i+1),club(r[0]),...(short?[r[1],r[7],r[8]]:r.slice(1)).map(esc)])):'<p>Standings will appear as clubs register.</p>';
+ const groups=season.divisionGroups||[];
+ const divisionTable=(group,short=false)=>{const selected=rows.filter(row=>group.teamIds.includes(row[0]));return standings(short?selected.slice(0,5):selected,short);};
+ const overviewTables=groups.length?groups.map(group=>'<h3>'+esc(group.label)+'</h3>'+divisionTable(group,true)).join(''):standings(rows.slice(0,5),true);
  const leaders=(list,k)=>list.filter(p=>Number.isFinite(p[k])).sort((a,b)=>b[k]-a[k]||a.name.localeCompare(b.name));
  const line=p=>[player(p),club(p.teamId),value(p,'apps'),value(p,'goals'),value(p,'assists'),value(p,'rating')];
  const clubPath=view.startsWith('clubs/'),playerPath=view.startsWith('players/');
@@ -24,7 +27,7 @@ export function renderPublished(root,season,view,params,meta,nav){
  if(view==='overview'){
   const next=pending.find(g=>g.m[5]&&g.m[5]>=Date.now()/1000-3*3600)||pending[0];
   const scorers=leaders(people,'goals').slice(0,5);
-  body='<div class="competition-layout"><div class="competition-main">'+panel(next?'Matchday '+next.week:'Next matchnight',matches(next?pending.filter(g=>g.week===next.week):[],'Fixtures will appear after scheduling.')+link('/schedules','Full schedule →'))+panel('Recent results',matches(latest.slice(0,5),'Results will appear once accepted.'))+'</div><aside class="competition-main">'+panel('Standings',standings(rows.slice(0,5),true)+link('/standings','Full standings →'))+panel('Top scorers',scorers.length?table(['Player','Goals'],scorers.map(p=>[player(p),value(p,'goals')]))+link('/stats','All player stats →'):'<p>Player totals will appear after verified appearances.</p>')+'</aside></div>';
+  body='<div class="competition-layout"><div class="competition-main">'+panel(next?'Matchday '+next.week:'Next matchnight',matches(next?pending.filter(g=>g.week===next.week):[],'Fixtures will appear after scheduling.')+link('/schedules','Full schedule →'))+panel('Recent results',matches(latest.slice(0,5),'Results will appear once accepted.'))+'</div><aside class="competition-main">'+panel('Standings',overviewTables+link('/standings','Full standings →'))+panel('Top scorers',scorers.length?table(['Player','Goals'],scorers.map(p=>[player(p),value(p,'goals')]))+link('/stats','All player stats →'):'<p>Player totals will appear after verified appearances.</p>')+'</aside></div>';
  }else if(view==='match'){
   const game=all.find(g=>String(g.m[0])===params.get('match'));title='Match details';
   if(!game)body='<p>This fixture is unavailable.</p>';
@@ -37,7 +40,7 @@ export function renderPublished(root,season,view,params,meta,nav){
     body+=panel(season.teams[id][0],sheet.length?table(['Player','Pos','Rating','G','A','Shots','Passes','Tackles','Saves'],sheet.map(p=>[player(p),esc(p.position),...['rating','goals','assists','shots','passes','tackles','saves'].map(k=>value(p,k))])):'<p>Verified match statistics will appear here.</p>');
    }
   }
- }else if(view==='standings')body=panel('League table',standings(rows));
+ }else if(view==='standings')body=groups.length?groups.map(group=>panel(group.label,divisionTable(group))).join(''):panel('League table',standings(rows));
  else if(view==='stats'){
   const k=Object.hasOwn(metrics,params.get('sort'))?params.get('sort'):'goals';
   const list=leaders(people,k);

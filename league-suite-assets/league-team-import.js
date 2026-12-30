@@ -1,4 +1,5 @@
-import {registerLeagueTeam,registrationAllowed} from './league-engine.js';
+import {leagueStandings} from './league-results.js';
+import {registerLeagueTeam,registrationAllowed,buildLeagueSchedule,leagueDivisions} from './league-engine.js';
 import {registrationSources,registrationSource} from './league-season-rollover.js?v=team-only1';
 import {escape} from './league-workspace-status.js';
 
@@ -13,12 +14,29 @@ function compatible(to,s){
   s.startDate<to.startDate&&nameKey(seasonName(s))!==nameKey(seasonName(to));
 }
 
+function promotionAssignments(draft){
+ if(draft.settings.divisionMode!=='promotion-relegation'||!draft.fixtures?.length)return null;
+ const accepted=new Set((draft.acceptedResults||[]).map(result=>result.fixtureId));
+ if(!draft.fixtures.every(fixture=>accepted.has(fixture.id)))return null;
+ const places=draft.settings.promotionPlaces??1;
+ const standings=leagueStandings(draft);
+ const upper=new Set(standings.filter(team=>draft.settings.teams.find(t=>t.id===team.id)?.division==='upper').slice(-places).map(team=>team.id));
+ const lower=new Set(standings.filter(team=>draft.settings.teams.find(t=>t.id===team.id)?.division==='lower').slice(0,places).map(team=>team.id));
+ return Object.fromEntries(draft.settings.teams.map(team=>[team.id,upper.has(team.id)?'lower':lower.has(team.id)?'upper':team.division]));
+}
+const sourceSettings=draft=>{
+ const proposedDivisions=promotionAssignments(draft);
+ return proposedDivisions?{...draft.settings,proposedDivisions}:draft.settings;
+};
+
 export function earlierLeagues(target,drafts,shared){
  // Use the saved shared teams, including inactive collectors, over this device's trial seed.
- const sources=[...shared.values()].map(row=>row.draft.settings);
+ const sources=[...shared.values()].map(({draft})=>sourceSettings({
+  ...draft,fixtures:draft.settings.divisionMode==='promotion-relegation'?buildLeagueSchedule(draft.settings).fixtures:[]
+ }));
  for(const {settings:s} of drafts){
   if(shared.has(sharedId(s))||s.trialSchedule&&!s.vaSchedule)continue;
-  sources.push(s);
+  sources.push(sourceSettings(drafts.find(draft=>draft.settings===s)));
  }
  return sources.filter(s=>compatible(target.settings,s))
   .sort((a,b)=>b.startDate.localeCompare(a.startDate));
@@ -26,13 +44,17 @@ export function earlierLeagues(target,drafts,shared){
 
 export function importOptions(target,source){
  const existing=target.settings.teams;
+ const groups=leagueDivisions(target.settings);
  return source.teams.map(team=>{
   const change=team.eaClubReplacement;
   const current=change&&change.from<=target.settings.startDate;
   const name=(current?change.name:team.name).trim();
   const eaClubId=String(current&&team.eaClubId===change.previousId?'':team.eaClubId||'').trim();
   const duplicate=existing.some(t=>nameKey(t.name)===nameKey(name)||eaClubId&&String(t.eaClubId)===eaClubId);
-  return {id:team.id,name,eaClubId,duplicate};
+  const proposed=source.proposedDivisions?.[team.id]||team.division;
+  const group=groups.find(group=>group.id===proposed);
+  const division=group?.id;
+  return {id:team.id,name,eaClubId,duplicate,...(division?{division,divisionLabel:group.label,moving:division!==team.division}:{})};
  });
 }
 
@@ -61,7 +83,7 @@ export function renderTeamImport(host,target,drafts,shared,onSave){
   // Selection is temporary. Keep the workspace save indicator for actual edits.
   form.addEventListener('input',event=>event.stopPropagation());
   form.innerHTML=`<label>Previous league<select name="source">${sources.map((s,i)=>`<option value="${i}">${escape(seasonName(s))} · ${escape(s.trialSchedule?'UFL '+s.format:s.league)} (${s.teams.length})</option>`).join('')}</select></label><button data-boards type="button">Find previous registration boards</button>
-   <p>Copy team names and EA club IDs into <strong>${escape(target.settings.league)} · ${escape(target.settings.season)}</strong>. Check the IDs before scheduling. Managers, players and results stay in the original season.</p>
+   <p>Copy team names and EA club IDs into <strong>${escape(target.settings.league)} · ${escape(target.settings.season)}</strong>. Check the IDs and division assignments before scheduling. Completed tier standings suggest promotions and relegations when available. Managers, players and results stay in the original season.</p>
    <label class="import-choice"><input type="checkbox" data-all> Select all available teams</label>
    <div class="import-options"></div><p role="status"></p><button type="submit" class="button button-primary" disabled>Import selected teams</button>`;
   area.replaceChildren(form);
@@ -79,7 +101,7 @@ export function renderTeamImport(host,target,drafts,shared,onSave){
   };
   const show=()=>{
    if(!source()){list.replaceChildren();update();status.textContent='Choose an earlier league or find a registration board.';return;}
-   list.innerHTML=importOptions(target,source()).map(t=>`<label class="import-choice"><input type="checkbox" value="${escape(t.id)}" ${t.duplicate?'disabled':''}><span>${escape(t.name)}<small>${t.duplicate?'Already in this league':t.eaClubId?'EA '+escape(t.eaClubId):'EA club ID needed'}</small></span></label>`).join('');
+   list.innerHTML=importOptions(target,source()).map(t=>`<label class="import-choice"><input type="checkbox" value="${escape(t.id)}" ${t.duplicate?'disabled':''}><span>${escape(t.name)}<small>${t.duplicate?'Already in this league':t.eaClubId?'EA '+escape(t.eaClubId):'EA club ID needed'}${t.divisionLabel?' · '+escape(t.divisionLabel)+(t.moving?' (suggested move)':''):''}</small></span></label>`).join('');
    update();
   };
   select.onchange=async()=>{

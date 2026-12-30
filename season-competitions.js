@@ -10,21 +10,24 @@ function fetchUflSeasonStatuses() {
     .then(response => response.ok ? response.json() : {});
 }
 
-let activeSeasonRequest, activeSeasonExpiry=0;
+const activeSeasonRequests=new Map();
 async function activeUflSeasons(series=''){
- if(!activeSeasonRequest||Date.now()>=activeSeasonExpiry){
-  activeSeasonExpiry=Infinity;
-  activeSeasonRequest=fetch('/api/league/active-seasons',{signal:AbortSignal.timeout(10000)})
-   .then(async response=>{
-    if(!response.ok)throw Error('Active seasons unavailable');
-    const {seasons}=await response.json();
-    if(!Array.isArray(seasons))throw Error('Invalid active season response');
-    activeSeasonExpiry=Date.now()+30000;
-    return seasons;
-   }).catch(error=>{activeSeasonRequest=null;throw error;});
- }
- const seasons=await activeSeasonRequest;
- return series?seasons.filter(season=>season.series===series):seasons;
+ if(series&&!['6v6','10v10','international'].includes(series))return [];
+ const key=series;
+ const cached=activeSeasonRequests.get(key);
+ if(cached&&Date.now()<cached.expires)return cached.promise;
+ const entry={expires:Infinity};
+ const url='/api/league/active-seasons'+(key?'?series='+encodeURIComponent(key):'');
+ entry.promise=fetch(url,{signal:AbortSignal.timeout(10000)})
+  .then(async response=>{
+   if(!response.ok)throw Error('Active seasons unavailable');
+   const {seasons}=await response.json();
+   if(!Array.isArray(seasons))throw Error('Invalid active season response');
+   entry.expires=Date.now()+30000;
+   return seasons;
+  }).catch(error=>{activeSeasonRequests.delete(key);throw error;});
+ activeSeasonRequests.set(key,entry);
+ return entry.promise;
 }
 function nativeSeasonToken(input){
  return input==='3'||/^league_[\w-]{1,80}$/.test(input||'')?input:null;

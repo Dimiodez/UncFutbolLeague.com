@@ -14,7 +14,7 @@ export async function saveSeries(db,input){
  const s=JSON.parse(data).settings;
  const series=s.competitionKind==='international'||s.internationalSchedule?'international':s.format;
  if(!['6v6','10v10','international'].includes(series))return json({error:'Choose a domestic league or Internationals.'},400);
- const options=Object.fromEntries(['format','size','maxTeamSize','keepersEnabled','weekday','secondWeekday','matchnightCount','time','timeZone','spacingMinutes','repeatWeeks'].filter(k=>s[k]!=null).map(k=>[k,s[k]]));
+ const options=Object.fromEntries(['format','size','maxTeamSize','keepersEnabled','weekday','secondWeekday','matchnightCount','time','timeZone','spacingMinutes','repeatWeeks','divisionMode','promotionPlaces'].filter(k=>s[k]!=null).map(k=>[k,s[k]]));
  const {endDate,...rules}=s.competitionRules||{};
  if(rules.pointsSystem==='existing')delete rules.pointsSystem;
  options.competitionRules=rules;

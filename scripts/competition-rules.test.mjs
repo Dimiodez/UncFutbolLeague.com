@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {rosterMoveError} from '../functions/_lib/season-roster-policy.js';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {validateCompetitionRules,statsLocked} from '../league-suite-runtime/competition-rules.js';
@@ -68,6 +69,24 @@ test('active settings persist through the shared API and reject stale or non-adm
   assert.equal((await call('admin',update)).status,409);
   const data=await (await call('admin')).json();assert.deepEqual(data.leagues[0].draft.settings.competitionRules,update.rules);
   assert.deepEqual(JSON.parse(sql.prepare('SELECT draft_json FROM preview_league_results').get().draft_json),{...saved,settings:{...saved.settings,competitionRules:update.rules}});
+  const from=d.settings.startDate,to=new Date(Date.parse(from)+6*86400000).toISOString().slice(0,10);
+  const transfer={type:'transfer',name:'Midseason transfers',from,to,roster:{managerRelease:'allow',selfRelease:'block'}};
+  const windows={id:'six',revision:2,operation:'roster-windows',windows:[transfer]};
+  assert.equal((await call('admin',windows)).status,200);
+  const updated=JSON.parse(sql.prepare('SELECT draft_json FROM preview_league_results').get().draft_json);
+  assert.deepEqual(updated.settings.windows.filter(w=>w.type==='transfer'),[transfer]);
+  assert.deepEqual(buildLeagueSchedule(updated.settings).fixtures,d.fixtures);
+  assert.deepEqual(updated.acceptedResults,saved.acceptedResults);
+  const team={rosterPolicies:[{registrationOpen:false,rule:{signing:'window',managerRelease:'closed',selfRelease:'always'},zone:d.settings.timeZone,windows:[transfer]}]};
+  assert.equal(rosterMoveError(team,'signing',new Date(to+'T20:00:00Z')),'');
+  assert.equal(rosterMoveError(team,'managerRelease',new Date(to+'T20:00:00Z')),'');
+  assert.match(rosterMoveError(team,'selfRelease',new Date(to+'T20:00:00Z')),/closed/);
+  assert.throws(()=>buildLeagueSchedule({...d.settings,windows:[{...transfer,roster:{managerRelease:'invalid'}}]}),/valid signing and release/);
+  team.rosterPolicies[0].windows.push({...transfer,roster:{managerRelease:'block'}});
+  assert.match(rosterMoveError(team,'managerRelease',new Date(to+'T20:00:00Z')),/closed/);
+  assert.equal(rosterMoveError(team,'selfRelease',new Date(Date.parse(to)+86400000*3)),'');
+  assert.match(rosterMoveError(team,'signing',new Date(Date.parse(to)+86400000*3)),/closed/);
+
  }finally{sql.close();}
 });
 

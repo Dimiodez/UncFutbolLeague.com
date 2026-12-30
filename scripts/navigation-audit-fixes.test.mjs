@@ -58,3 +58,17 @@ test('concurrent current-season requests use one validated response and retry af
  assert.equal((await fetchActive()).length,1);
  assert.equal(requests,2);
 });
+
+test('series detail fetches its own payload after the homepage requested the summary',async()=>{
+ const requests=[];
+ const context=vm.createContext({window:{},AbortSignal,Date,fetch:async url=>{
+  requests.push(url);
+  return Response.json({seasons:url.endsWith('series=6v6')?[{series:'6v6',clubs:['A','B'],fixtures:[]}]:[{series:'6v6'}]});
+ }});
+ vm.runInContext(read('season-competitions.js'),context);
+ assert.equal((await vm.runInContext('activeUflSeasons()',context))[0].clubs,undefined);
+ const [a,b]=await Promise.all([vm.runInContext('activeUflSeasons("6v6")',context),vm.runInContext('activeUflSeasons("6v6")',context)]);
+ assert.deepEqual(a[0].clubs,['A','B']);
+ assert.equal(a,b);
+ assert.deepEqual(requests,['/api/league/active-seasons','/api/league/active-seasons?series=6v6']);
+});

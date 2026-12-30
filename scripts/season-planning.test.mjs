@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {seasonPlanningApi} from '../functions/_lib/season-planning.js';
-import {registrationAllowed} from '../league-suite-runtime/league-engine.js';
+import {buildLeagueSchedule,createLeagueDraft,leagueDivisions,registrationAllowed} from '../league-suite-runtime/league-engine.js';
+
+import {earlierLeagues,importSeasonTeams} from '../league-suite-assets/league-team-import.js';
 
 test('season planning shares admin edits, keeps imported EA IDs and detects stale changes',async()=>{
 const sql=new DatabaseSync(':memory:');
@@ -36,4 +38,41 @@ try {
  current.draft.settings.season='Third season';
  assert.equal((await call('a',{...save,revision:2,draft:current.draft})).status,409);
 } finally {sql.close();}
+});
+
+test('6v6 division schedules preserve every required matchup with no kickoff collisions',()=>{
+ const names={ 'north-south':['north','south'],'promotion-relegation':['upper','lower'] };
+ for(const [divisionMode,groups] of Object.entries(names)){
+  const teams=Array.from({length:9},(_,i)=>({id:'team-'+(i+1),name:'Club '+(i+1),division:groups[i<4?0:1]}));
+  const settings={season:'Season 3',league:'6v6',format:'6v6',divisionMode,teams,startDate:'2027-01-21',time:'20:00',timeZone:'America/New_York',weekday:4,spacingMinutes:30};
+  const draft=buildLeagueSchedule(settings);
+  assert.deepEqual(leagueDivisions(settings).map(group=>group.teamIds.length),[4,5]);
+  assert.equal(draft.fixtures.length,divisionMode==='north-south'?52:32);
+  for(const [i,home] of teams.entries()){
+   for(const away of teams.slice(i+1)){
+    const h=draft.fixtures.filter(f=>f.home.id===home.id&&f.away.id===away.id).length;
+    const a=draft.fixtures.filter(f=>f.away.id===home.id&&f.home.id===away.id).length;
+    if(home.division===away.division)assert.deepEqual([h,a],[1,1]);
+    else assert.equal(h+a,divisionMode==='north-south'?1:0);
+   }
+   const kickoff=draft.fixtures.filter(f=>f.home.id===home.id||f.away.id===home.id).map(f=>f.startsAt);
+   assert.equal(new Set(kickoff).size,kickoff.length);
+  }
+  assert.throws(()=>buildLeagueSchedule({...settings,format:'10v10'}),/6v6 only/);
+  assert.throws(()=>buildLeagueSchedule({...settings,teams:[{...teams[0],division:undefined},...teams.slice(1)]}),/Assign every club/);
+ }
+});
+
+test('returning clubs inherit suggested promotion and relegation only after all results are accepted',()=>{
+ const teams=Array.from({length:6},(_,i)=>({id:'team-'+(i+1),name:'Club '+(i+1),division:i<3?'upper':'lower',managerDiscordId:'prior',players:['Prior']}));
+ const settings={season:'Season 2',league:'6v6',format:'6v6',divisionMode:'promotion-relegation',size:6,teams,startDate:'2026-10-15',time:'20:00',timeZone:'America/New_York',weekday:4,spacingMinutes:30};
+ const draft=buildLeagueSchedule(settings);
+ const target=createLeagueDraft({...settings,season:'Season 3',startDate:'2027-01-21',teams:[]});
+ const partial=earlierLeagues(target,[],new Map([['previous',{draft}]]))[0];
+ assert.equal(importSeasonTeams(target,partial,['team-3']).settings.teams[0].division,'upper');
+ const acceptedResults=draft.fixtures.map(f=>({fixtureId:f.id,homeScore:Number(f.home.id.slice(-1))<Number(f.away.id.slice(-1))?2:0,awayScore:Number(f.home.id.slice(-1))>Number(f.away.id.slice(-1))?2:0,finish:'regular'}));
+ const complete=earlierLeagues(target,[],new Map([['previous',{draft:{...draft,acceptedResults}}]]))[0];
+ const imported=importSeasonTeams(target,complete,['team-3','team-4']).settings.teams;
+ assert.deepEqual(imported.map(t=>t.division),['lower','upper']);
+ assert.ok(imported.every(t=>!t.managerDiscordId&&!t.players));
 });
