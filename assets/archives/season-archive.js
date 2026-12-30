@@ -1,8 +1,8 @@
 const base='/assets/archives/season-2/';
 const cache=new Map();
 const safe=value=>String(value??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-function data(key){
- if(!cache.has(key))cache.set(key,fetch(base+key+'.json').then(r=>{if(!r.ok)throw Error('Unavailable');return r.json()}).catch(e=>{cache.delete(key);throw e}));
+function data(key,path=base+key+'.json'){
+ if(!cache.has(key))cache.set(key,fetch(path).then(r=>{if(!r.ok)throw Error('Unavailable');return r.json()}).catch(e=>{cache.delete(key);throw e}));
  return cache.get(key);
 }
 const url=(division,view)=>'/archives?division='+division+'&view='+view;
@@ -30,8 +30,13 @@ export async function showArchive(root,division,view,params,inCompetition=false)
  const active=Object.hasOwn(views,view)?view:'standings';
  const nav='<nav class="tabs" aria-label="Season 2 division">'+['6v6','10v10'].map(d=>link(url(d,active),d,d===division)).join('')+'</nav><nav class="tabs" aria-label="Archived competition sections">'+Object.entries(views).map(([v,label])=>link(url(division,v),label,v===active)).join('')+'</nav>';
  const page=location.pathname;
- const filterUrl=(filters)=>{const query=new URLSearchParams(params);for(const [k,v] of Object.entries(filters))query.set(k,v);return inCompetition?page+'?'+query:url(division,active)+'&'+new URLSearchParams(filters);};
- root.innerHTML=(inCompetition?'':nav)+'<div data-archive-content aria-live="polite">Loading '+safe(views[active])+'…</div>'+(inCompetition?'':'<nav class="directory-extras" aria-label="More from this season">'+link('/teams?season=2&division='+division,'Clubs')+link('/players?season=2&division='+division,'Players')+link('/totw?season=2&division='+division,'Awards')+link('/pickems?competition=s2-'+division,'Pick’ems')+link('/standings?season=1&division=6v6','Season 1 archive')+link('/season','Current competitions')+'</nav>');
+ const filterUrl=(filters)=>{
+  const query=new URLSearchParams(params);
+  if(!inCompetition){query.set('division',division);query.set('view',active);}
+  for(const [key,value] of Object.entries(filters))if(value==null)query.delete(key);else query.set(key,value);
+  return page+'?'+query;
+ };
+ root.innerHTML=(inCompetition?'':nav)+'<div data-archive-content aria-live="polite">Loading '+safe(views[active])+'…</div>'+(inCompetition?'':'<nav class="directory-extras" aria-label="More from this season">'+link('/teams?season=2&division='+division,'Clubs')+link('/players?season=2&division='+division,'Players')+link('/totw?season=2&division='+division,'Awards')+link('/pickems?season=2&division='+division,'Pick’ems')+link('/standings?season=1&division=6v6','Season 1 archive')+link('/season','Current competitions')+'</nav>');
  const body=root.querySelector('[data-archive-content]');
  try{
  if(active==='stats'){
@@ -50,11 +55,26 @@ export async function showArchive(root,division,view,params,inCompetition=false)
  body.innerHTML='<p class="season-chip">'+safe(season.standings[0].name)+' · Season 2 champions</p>'+table(['Rank','Club','P','W','D','L','GF','GA','GD','Pts'],season.standings.map((r,i)=>[i+1,r.name,...r.values]),division+' final standings');return;
  }
  const rounds=[...new Set(season.matches.map(m=>m.round))].sort((a,b)=>a-b);
- body.innerHTML='<label>Round <select aria-label="Round">'+rounds.map(n=>'<option value="'+n+'">'+n+'</option>').join('')+'</select></label><div data-results></div>';
- const select=body.querySelector('select');select.value=String(rounds.includes(Number(params.get('round')))?Number(params.get('round')):rounds.at(-1));
- const draw=()=>{const matches=season.matches.filter(m=>m.round===Number(select.value));const container=body.querySelector('[data-results]');
- container.innerHTML=matches.map(m=>'<details class="archive-match"><summary>'+safe(m.home)+' <strong>'+m.hs+' – '+m.as+'</strong> '+safe(m.away)+(m.forfeit?' · Forfeit':'')+'</summary><p>'+safe(window.UFLTime?.format(m.kickoff*1000)||new Date(m.kickoff*1000).toLocaleString())+'</p><div data-report>Loading match report…</div></details>').join('');
- container.querySelectorAll('details').forEach((el,i)=>{el.ontoggle=()=>{if(el.open){el.ontoggle=null;report(el.querySelector('[data-report]'),division,matches[i]);}}});};
- select.onchange=()=>{history.replaceState(history.state,'',filterUrl({round:select.value}));draw()};draw();
+ const schedule=await data('s2-'+division,'/pickems-app/seasons/s2-'+division+'.json');
+ if(!root.isConnected)return;
+ const matchdays=new Map(schedule.weeks.map(day=>[String(day.week),new Set(day.matches.map(match=>match[0]))]));
+ body.innerHTML='<label>Show results <select aria-label="Show results"><option value="all">All results</option><optgroup label="Matchdays">'+
+  [...matchdays.keys()].map(n=>'<option value="day-'+n+'">Matchday '+n+'</option>').join('')+'</optgroup><optgroup label="Rounds">'+
+  rounds.map(n=>'<option value="round-'+n+'">Round '+n+'</option>').join('')+'</optgroup></select></label><div data-results></div>';
+ const select=body.querySelector('select'),round=Number(params.get('round')),day=params.get('matchday');
+ select.value=rounds.includes(round)?'round-'+round:day==='all'?'all':matchdays.has(day)?'day-'+day:'round-'+rounds.at(-1);
+ const draw=()=>{
+  const [mode,number]=select.value.split('-'),ids=matchdays.get(number);
+  const matches=season.matches.filter(m=>mode==='all'||(mode==='day'?ids.has(m.id):m.round===Number(number)));
+  const container=body.querySelector('[data-results]');
+  container.innerHTML=matches.map(m=>'<details class="archive-match"><summary>'+safe(m.home)+' <strong>'+m.hs+' – '+m.as+'</strong> '+safe(m.away)+(m.forfeit?' · Forfeit':'')+'</summary><p>Round '+m.round+' · '+safe(window.UFLTime?.format(m.kickoff*1000)||new Date(m.kickoff*1000).toLocaleString())+'</p><div data-report>Loading match report…</div></details>').join('');
+  container.querySelectorAll('details').forEach((el,i)=>{el.ontoggle=()=>{if(el.open){el.ontoggle=null;report(el.querySelector('[data-report]'),division,matches[i]);}}});
+ };
+ select.onchange=()=>{
+  const [mode,number]=select.value.split('-');
+  history.replaceState(history.state,'',filterUrl({round:mode==='round'?number:null,matchday:mode==='all'?'all':mode==='day'?number:null}));
+  draw();
+ };
+ draw();
  }catch{retry(body,()=>showArchive(root,division,view,params,inCompetition))}
 }

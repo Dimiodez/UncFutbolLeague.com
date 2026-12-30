@@ -547,6 +547,8 @@ html[data-theme="vintage"] option { background: #f4ead2; color: #30291f; border-
 @media(min-width:1241px){.site-header{grid-template-columns:auto minmax(0,1fr) auto}.nav-hubs{justify-self:center}#account-nav{max-width:8rem;overflow:hidden;text-overflow:ellipsis}}
 
 /* Shared competition controls: one context, one row of destinations. */
+.competition-tab-hint { display:none; }
+@media(max-width:650px){.competition-tab-hint:not([hidden]){display:block;margin:.2rem 0 .4rem;color:var(--muted);font-size:.75rem}}
 .competition-navigation-shell { padding-block: 1rem 0; }
 .competition-navigation-shell > .competition-context { margin-bottom: 0; }
 .competition-context{margin:0 0 1.5rem;border:1px solid var(--line);border-top:3px solid var(--red);background:var(--paper);padding:1rem;min-width:0}

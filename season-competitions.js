@@ -10,10 +10,21 @@ function fetchUflSeasonStatuses() {
     .then(response => response.ok ? response.json() : {});
 }
 
+let activeSeasonRequest, activeSeasonExpiry=0;
 async function activeUflSeasons(series=''){
- const response=await fetch('/api/league/active-seasons'+(series?'?series='+encodeURIComponent(series):''));
- if(!response.ok)throw Error('Active seasons unavailable');
- return (await response.json()).seasons||[];
+ if(!activeSeasonRequest||Date.now()>=activeSeasonExpiry){
+  activeSeasonExpiry=Infinity;
+  activeSeasonRequest=fetch('/api/league/active-seasons',{signal:AbortSignal.timeout(10000)})
+   .then(async response=>{
+    if(!response.ok)throw Error('Active seasons unavailable');
+    const {seasons}=await response.json();
+    if(!Array.isArray(seasons))throw Error('Invalid active season response');
+    activeSeasonExpiry=Date.now()+30000;
+    return seasons;
+   }).catch(error=>{activeSeasonRequest=null;throw error;});
+ }
+ const seasons=await activeSeasonRequest;
+ return series?seasons.filter(season=>season.series===series):seasons;
 }
 function nativeSeasonToken(input){
  return input==='3'||/^league_[\w-]{1,80}$/.test(input||'')?input:null;
@@ -28,7 +39,9 @@ function currentDomesticRoute(path,params){
 }
 function resolveDomesticRoute(path,params,division,resume){
  const address=location.href,main=document.querySelector('main');
- main.innerHTML='<section class="section" role="status">Loading competition…</section>';
+ const shell=main.querySelector('[data-competition-shell]');
+ const content=shell?.dataset.competitionShell.startsWith(division+':')?main.querySelector('[data-competition-content]'):main;
+ content.innerHTML='<section class="section" role="status">Loading competition…</section>';
  activeUflSeasons().then(rows=>{
   if(location.href!==address)return;
   const active=rows.find(s=>s.series===division);
@@ -37,7 +50,15 @@ function resolveDomesticRoute(path,params,division,resume){
    history.replaceState(history.state,'',url);
   }
   resume();
- }).catch(()=>{if(location.href===address){main.innerHTML='<section class="section">The current competition could not be loaded. <button type="button">Try again</button></section>';main.querySelector('button').onclick=()=>resolveDomesticRoute(path,params,division,resume);}});
+ }).catch(()=>{
+  if(location.href!==address)return;
+  const archive=new URL(address);
+  archive.searchParams.set('season','2');
+  archive.searchParams.set('division',division);
+  content.innerHTML='<section class="section" role="status"><p>The current competition could not be loaded. Please try again.</p><button type="button">Try again</button>'+
+   (path==='/motm'?'':' <a href="'+escapeHtml(archive.pathname+archive.search+archive.hash)+'" data-link>Browse Season 2</a>')+'</section>';
+  content.querySelector('button').onclick=()=>resolveDomesticRoute(path,params,division,resume);
+ });
 }
 function seasonApplicationLink(s){return s.registration&&s.applyUrl?'<a class="button button-primary" href="'+escapeHtml(s.applyUrl)+'">Apply with my team</a>':'';}
 function activeSeasonCard(s){
@@ -137,7 +158,7 @@ async function hydrateUflSeasonPage() {
         '<span class="season-state" data-state="'+escapeHtml(status||'unknown')+'">'+escapeHtml(uflSeasonStatuses[status]||'Status unavailable')+'</span>'+
         (note?'<p>'+escapeHtml(note)+'</p>':'')+
         (card.providerSeason?'<p class="season-provider-label">'+escapeHtml(card.providerSeason)+'</p>':'')+
-        '<div class="season-card-links">'+(card.overview?'<a href="'+card.overview+'"'+(card.id==='international'?'':' data-link')+'>Overview</a>':'')+'<a href="'+card.schedule+'"'+(card.id==='international'?'':' data-link')+'>Schedule</a><a href="'+card.table+'"'+(card.id==='international'?'':' data-link')+'>Standings</a>'+(card.id==='international'?'<a href="/pickems?competition=s1-internationals" data-link>Pick’ems</a>':'')+'<a href="'+card.official+'" rel="noopener noreferrer" target="_blank">'+(registration?'Registration on VA ↗':'Official competition ↗')+'</a></div></article>';
+        '<div class="season-card-links">'+(card.overview?'<a href="'+card.overview+'"'+(card.id==='international'?'':' data-link')+'>Overview</a>':'')+'<a href="'+card.schedule+'"'+(card.id==='international'?'':' data-link')+'>Schedule</a><a href="'+card.table+'"'+(card.id==='international'?'':' data-link')+'>Standings</a>'+(card.id==='international'?'<a href="/pickems?competition=s1-internationals" data-link>Pick’ems</a>':'')+'<a href="'+card.official+'" rel="noopener noreferrer" target="_blank">'+(card.id==='international'?'Virtual Arena archive ↗':registration?'Registration on VA ↗':'Official competition ↗')+'</a></div></article>';
     }).join('');
   }
   board.textContent='Loading competitions…';

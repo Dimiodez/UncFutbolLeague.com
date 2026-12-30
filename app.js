@@ -687,9 +687,9 @@ async function hydratePublishedEvents() {
   const root = document.querySelector('#published-events');
   if (!root) return;
   try {
-    const [response,sessionResponse] = await Promise.all([fetch(`/api/events?destination=${root.dataset.destination}`),fetch('/api/auth/session',{credentials:'same-origin'})]);
-    const data = await response.json(),session=sessionResponse.ok?await sessionResponse.json():{};
+    const [response,session] = await Promise.all([fetch(`/api/events?destination=${root.dataset.destination}`),getAuthState()]);
     if (!response.ok) throw new Error();
+    const data = await response.json();
     const visibleEvents = root.dataset.destination === 'community-events' ? data.events.filter(item=>item.snapshot?.series!=='byot') : data.events;
     if (!visibleEvents.length) return void (root.innerHTML = emptyState(root.dataset.destination === 'league-cup' ? 'The bracket is still at the engraver' : 'The cookout calendar is warming up', 'No event has been published here yet.'));
     const mayEdit=session.authenticated&&['owner','admin'].includes(session.user?.role);
@@ -1043,14 +1043,21 @@ function ufbPage() {
   return pageHero('UFL · Discord operations','Unc Futból Bot','The official command guide for league teams, players and FC27 match reporting.')+`<section class="section ufb-reference"><div class="card"><h2>Command reference</h2><p>Use these slash commands in Discord. The examples are templates: replace names and channels with your own. Select leagues and teams from Discord’s suggestions. Required options must be filled in; optional ones can be left out.</p><p>Register and link clubs for EA match reporting. Use /setup panel for owner/administrator settings. Free-agent listings, club recruiting, player signing and release are kept in the development workspace and are not live bot commands.</p><p>Official 6v6 and 10v10 are both UFL Season 2. Virtual Arena uses season ID 2 for 6v6 and competition 3 / season ID 5 for 10v10; both sync into separate website data feeds. Each Discord server still chooses which of those feeds to link to its own leagues. Open /ufb for private button-based navigation.</p><p class="sync-note">EA FC 27 club search, recent matches, separate two-team game sheets and automatic match monitoring are connected for testing. /schedule remains league fixtures; /rsvp handles separate attendance events. Cups, BYOT competitions, draft nights and recruiting remain in the workshop for later development. Guide updated September 29, 2026.</p></div>${groups}</section>`;
 }
 
-async function getAuthState() {
-  try {
-    const response = await fetch('/api/auth/session', { credentials: 'same-origin', headers: { accept: 'application/json' } });
-    if (!response.ok) throw new Error('Unavailable');
-    return await response.json();
-  } catch {
-    return { authenticated: false, configured: false, user: null };
-  }
+let authRequest, authRequestExpiry=0;
+function getAuthState() {
+  if(authRequest&&Date.now()<authRequestExpiry)return authRequest;
+  authRequestExpiry=Infinity;
+  authRequest=fetch('/api/auth/session',{credentials:'same-origin',headers:{accept:'application/json'},signal:AbortSignal.timeout(10000)})
+    .then(async response=>{
+      if(!response.ok)throw Error('Session unavailable');
+      const state=await response.json();
+      authRequestExpiry=Date.now()+30000;
+      return state;
+    }).catch(()=>{
+      authRequest=null;
+      return {authenticated:false, unavailable:true, user:null};
+    });
+  return authRequest;
 }
 
 function userCard(user) {
@@ -1142,6 +1149,14 @@ function adminEaMatchResults(payload) {
 
 async function hydrateAccount() {
   const state = await getAuthState();
+  if(state.unavailable){
+    const root=document.querySelector('#account-root, #admin-root');
+    if(root&&!root.querySelector('form, #logout-button, .admin-tabs')){
+      root.innerHTML='<p role="status">Account details could not be loaded. Please try again.</p><button type="button" class="button button-secondary">Try again</button>';
+      root.querySelector('button').onclick=hydrateAccount;
+    }
+    return;
+  }
   const nav = document.querySelector('#account-nav');
   if (nav) nav.textContent = state.authenticated ? state.user.displayName : 'Sign in';
   const mayAdmin = state.authenticated && ['owner','admin'].includes(state.user.role);
@@ -1319,6 +1334,9 @@ function render(refreshCalendar=true,seasonResolved=false) {
     path = '/wheel/aggregate-byot';
   }
   const params = new URLSearchParams(window.location.search);
+  if(path==='/pickems'&&window.UFLPickemsLocation.normalizeCompetition(params)){
+    history.replaceState(history.state,'',path+'?'+params+window.location.hash);
+  }
   const currentDivision=(!params.has('season')||params.get('season')==='current')&&currentDomesticRoute(path,params);
   if(currentDivision&&!seasonResolved){resolveDomesticRoute(path,params,currentDivision,()=>render(refreshCalendar,true));return;}
   const competition=domesticCompetitionContext(path,params);
@@ -1327,7 +1345,7 @@ function render(refreshCalendar=true,seasonResolved=false) {
   if(path==='/schedules'&&competition&&!params.has('type'))params.set('type',competition.division);
   const domestic=['6v6','10v10'].includes(params.get('type')||params.get('division')||'6v6');
   const historical=path==='/archives'||((!params.has('season')||params.get('season')==='2')&&domestic&&(['/standings','/stats'].includes(path)||path==='/schedules'&&params.has('type')));
-  const legacy=!historical&&!nativeSeasonToken(params.get('season'))&&(/^\/(clubs|teams|players|competitions)(\/|$)/.test(path)||['/totw','/tots','/standings','/stats','/schedules','/pickems'].includes(path));
+  const legacy=!historical&&path!=='/pickems'&&!nativeSeasonToken(params.get('season'))&&(/^\/(clubs|teams|players|competitions)(\/|$)/.test(path)||['/totw','/tots','/standings','/stats','/schedules','/pickems'].includes(path));
   const divisionKey=params.get('type')||params.get('division')||path.split('/')[2];
   const archiveKeys=params.get('season')==='1'?['s1-6v6']:['/totw','/tots','/pickems'].includes(path)?['s2-6v6','s2-10v10']:['s2-'+(divisionKey==='10v10'?'10v10':'6v6')];
   if(legacy&&window.UFL_SEASON_BRIEFS&&archiveKeys.some(k=>!archivedClubData.has(k)||!leagueSeasons[k]?.weeks?.length)){
@@ -1500,6 +1518,25 @@ document.addEventListener('click', event => {
   render();
 });
 window.addEventListener('popstate', render);
+window.addEventListener('message', event => {
+  if (event.origin !== location.origin || location.pathname.replace(/\/$/,'') !== '/pickems') return;
+  const frame = document.querySelector('.pickems-host iframe');
+  if (!frame || event.source !== frame.contentWindow || event.data?.type !== 'ufl-pickems-navigation') return;
+  const {competition, currentDivision, matchday} = event.data;
+  const params = ['6v6','10v10'].includes(currentDivision)
+    ? new URLSearchParams({season:'current',division:currentDivision})
+    : window.UFLPickemsLocation.competitionParams(competition);
+  if (!params) return;
+  if (Number.isSafeInteger(matchday) && matchday > 0) params.set('matchday',matchday);
+  const next = '/pickems?' + params;
+  if (next === location.pathname + location.search) return;
+  history.replaceState({...history.state,uflScroll:{left:scrollX,top:scrollY}},'',location.href);
+  history.pushState({},'',next);
+  if (!matchday) {
+    render();
+    document.querySelector('.pickems-host iframe')?.focus({preventScroll:true});
+  }
+});
 document.querySelector('.menu-button').addEventListener('click', event => {
   const nav = document.querySelector('.main-nav');
   const open = nav.classList.toggle('open');
