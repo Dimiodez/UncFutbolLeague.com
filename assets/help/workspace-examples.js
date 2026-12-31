@@ -16,9 +16,9 @@ export const workspaceExamples = {
     "title": "Bring a returning club or register East FC for the first time",
     "steps": [
       "Returning manager: sign in to My Teams and find the assigned Season 3 club. Check the format and open its private Team Hub. If only the old season appears, ask an admin to check your assignment on the imported club before creating another team.",
-      "New manager: use the application link on the competition’s Season page. In My Teams, create East FC, search for its EA club, and check the in-game name and numeric club ID with a teammate. Select Spring Sixes and Apply to league. Check the application status here until staff approve it.",
+      "New manager: use the application link on the competition’s Season page. In My Teams, create East FC, select Spring Sixes and choose Apply to league. Check the application status here until staff approve it. Before the season starts, open Link or change EA club, search for the in-game club and select Link club beside the correct name and ID.",
       "Once the private hub is available, open Invite players to this team and send the signup link to Alex. Alternatively, Alex can open My Teams, choose Find a team to join and request East FC. For a request, open Player join requests in East FC’s hub, check the Discord username and approve it.",
-      "Verify the handoff: reopen East FC’s hub and look for Alex in the registered squad. Alex should see East FC in My Teams with player access. Staff can confirm the same name in League Suite under Season teams and rosters → Load season teams → East FC. Count registered players against this season’s limits."
+      "Verify the handoff: reopen East FC’s hub and look for Alex in the registered squad. Alex should see East FC in My Teams with player access. Staff can confirm the same name in League Suite under Season teams and rosters → Load season teams → East FC. Managers count toward the season’s roster limit. The defaults are 8 total for 6v6 and 14 for 10v10."
     ],
     "image": "s3-manager-apply",
     "caption": "East FC has linked EA club 103 and selected Spring Sixes. Apply to league submits the team for staff review."

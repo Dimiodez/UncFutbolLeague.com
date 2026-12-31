@@ -1,4 +1,4 @@
-import {ensureTeamAccess,optionalRows} from './team-access.js';
+import {ensureTeamAccess,optionalRows,rosterAccounts} from './team-access.js';
 
 export async function seasonRosterKeys(db,leagueId,teams){
  const memberIds=new Set((await optionalRows(db,'SELECT team_id FROM member_team_hubs WHERE team_id IN (SELECT value FROM json_each(?))',[JSON.stringify(teams.map(t=>t.remoteTeamId).filter(Boolean))])).map(r=>r.team_id));
@@ -18,8 +18,8 @@ export async function seasonRosterCountError(db,leagueId,settings,registrationOp
  if(!teams.length)return '';
  await ensureTeamAccess(db);
  const keys=await seasonRosterKeys(db,leagueId,teams);
- const rows=(await db.prepare("SELECT team_id,COUNT(*) AS n FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE team_id IN (SELECT value FROM json_each(?)) AND active=1 AND m.role='player' AND u.status='active' GROUP BY team_id").bind(JSON.stringify(keys)).all()).results;
- const counts=new Map(rows.map(row=>[row.team_id,row.n]));
+ const counts=new Map();
+ for(const row of await rosterAccounts(db,keys))counts.set(row.team_id,(counts.get(row.team_id)||0)+1);
  for(const [i,key] of keys.entries()){
   const count=counts.get(key)||0;
   if(count>rule.max||!registrationOpen&&count<rule.min)return teams[i].name+' has '+count+' registered players. This season requires '+rule.min+'–'+rule.max+' when registration closes.';
@@ -47,7 +47,13 @@ export function rosterMoveError(team,move,now=new Date()){
  }
  return '';
 }
-export const seasonPlayerCount="(SELECT COUNT(*) FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id=? AND m.active=1 AND m.role='player' AND u.status='active')";
+export function rosterCapacity(teamId){
+ const count="(SELECT COUNT(*) FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id=? AND m.active=1 AND u.status='active')";
+ if(!teamId.startsWith('member:'))return {capacity:count,capacityArgs:[teamId]};
+ // The primary manager occupies a seat unless an explicit row overrides their access.
+ const inherited="(SELECT COUNT(*) FROM member_teams t JOIN users u ON u.discord_id=t.manager_id WHERE t.id=? AND u.status='active' AND NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=? AND m.user_id=t.manager_id))";
+ return {capacity:'('+count+'+'+inherited+')',capacityArgs:[teamId,teamId.slice(7),teamId]};
+}
 export function releaseFloor(team){
  return Math.max(0,...(team.rosterPolicies||[]).filter(p=>!initialRegistration(p,new Date())).map(p=>p.rule.min));
 }

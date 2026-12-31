@@ -43,6 +43,10 @@ export async function previewLeagueResultsApi(request,env){
   if(payload.operation==='register'){
    if(row)return json({error:'This league already exists online. Open its shared results rather than replace them.'},409);
    const settings={...payload.draft.settings,collectionEnabled:true},draft=restoreAcceptedResults(buildLeagueSchedule(settings),payload.draft.acceptedResults||[]);
+   if(settings.sharedPlanRevision&&['6v6','10v10'].includes(settings.format)&&!settings.trialSchedule&&!settings.vaSchedule&&!settings.internationalSchedule){
+    const missing=draft.settings.teams.filter(team=>!/^\d{1,20}$/.test(String(team.eaClubId||'')));
+    if(missing.length)return json({error:'Link the EA clubs before starting match tracking for '+missing.map(team=>team.name).join(', ')+'.'},409);
+   }
    const rosterError=await seasonRosterCountError(env.PUBLIC_DB,id,draft.settings,false);
    if(rosterError)return json({error:rosterError},409);
    const snapshot=JSON.stringify({settings:draft.settings,acceptedResults:draft.acceptedResults});

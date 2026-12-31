@@ -1,5 +1,6 @@
 import {playerCompetitions,optionalRows} from './team-access.js';
 import {randomToken} from './auth.js';
+import {rosterCapacity} from './season-roster-policy.js';
 
 // The membership, eligibility entries, revision and audit must commit together.
 export async function enrollPlayer(db,{team,userId,assignedBy,actorId,action,details,auditId=randomToken(18),guard,args,capacity,capacityArgs,max}){
@@ -17,9 +18,7 @@ export async function enrollPlayer(db,{team,userId,assignedBy,actorId,action,det
 export async function playerCapacity(db,team){
    // Existing official roster members count toward capacity. Account links prevent
    // counting the same person twice; names are never used to merge identities.
-   let capacity="(SELECT COUNT(*) FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id=? AND m.active=1 AND u.status='active')",capacityArgs=[team.id];
-   if(team.kind==='season'||team.rosterPolicies)capacity="(SELECT COUNT(*) FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id=? AND m.active=1 AND m.role='player' AND u.status='active')";
-   if(team.kind==='member'&&!team.rosterPolicies){capacity="("+capacity+"+(SELECT COUNT(*) FROM member_teams t JOIN users u ON u.discord_id=t.manager_id WHERE t.id=? AND u.status='active' AND NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=? AND m.user_id=t.manager_id)))";capacityArgs.push(team.key,team.id);}
+   let {capacity,capacityArgs}=rosterCapacity(team.id);
    if(team.kind==='league'&&team.maxPlayers){const official=await optionalRows(db,'SELECT COUNT(*) AS total FROM league_roster_memberships WHERE season=? AND division=? AND team_key=?',[team.season,team.division,team.key]);
     if(official.length){capacity="((SELECT COUNT(*) FROM league_roster_memberships WHERE season=? AND division=? AND team_key=?)+(SELECT COUNT(*) FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id=? AND m.active=1 AND u.status='active' AND NOT EXISTS(SELECT 1 FROM team_hub_accounts a JOIN league_roster_memberships r ON r.player_id=a.player_id WHERE a.discord_id=m.user_id AND r.season=? AND r.division=? AND r.team_key=?)))";capacityArgs=[team.season,team.division,team.key,team.id,team.season,team.division,team.key];}
    }

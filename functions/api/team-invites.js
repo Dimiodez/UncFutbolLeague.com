@@ -3,7 +3,7 @@ import {ensureTeamAccess,accessTeams,roleFor,userAssignments,managerGuard,teamsC
 import {consumeRateLimit} from '../_lib/rate-limit.js';
 import {enrollPlayer,playerCapacity} from '../_lib/enroll-player.js';
 const safeTeam=t=>({id:t.id,name:t.name,division:t.division,season:t.season});
-import {rosterMoveError,seasonPlayerCount,releaseFloor} from '../_lib/season-roster-policy.js';
+import {rosterMoveError,rosterCapacity,releaseFloor} from '../_lib/season-roster-policy.js';
 export async function onRequest({request,env}){
  if(!['GET','POST'].includes(request.method))return json({error:'Method not allowed.'},405);
  if(request.method==='POST'&&!sameOrigin(request))return json({error:'Same-origin request required.'},403);
@@ -41,8 +41,9 @@ export async function onRequest({request,env}){
    const blocked=rosterMoveError(team,self?'selfRelease':'managerRelease');if(blocked)return json({error:blocked},409);
    const write=randomToken(18),user=String(body.userId),check=managerGuard(team);
    const guard=self?'1':check.sql,args=self?[]:check.args(actor.discord_id);
+   const {capacity,capacityArgs}=rosterCapacity(team.id);
    const changed=await env.DB.batch([
-    env.DB.prepare(`DELETE FROM team_access_memberships WHERE team_id=? AND user_id=? AND role='player' AND active=1 AND ${guard} AND ${seasonPlayerCount}>?`).bind(team.id,user,...args,team.id,releaseFloor(team)),
+    env.DB.prepare(`DELETE FROM team_access_memberships WHERE team_id=? AND user_id=? AND role='player' AND active=1 AND ${guard} AND ${capacity}>?`).bind(team.id,user,...args,...capacityArgs,releaseFloor(team)),
     env.DB.prepare('INSERT INTO team_access_versions(user_id,revision,last_write) SELECT ?,1,? WHERE changes()>0 ON CONFLICT(user_id) DO UPDATE SET revision=revision+1,last_write=excluded.last_write').bind(user,write),
     env.DB.prepare('DELETE FROM team_access_player_entries WHERE team_id=? AND user_id=? AND EXISTS(SELECT 1 FROM team_access_versions WHERE user_id=? AND last_write=?)').bind(team.id,user,user,write),
     env.DB.prepare("INSERT INTO team_access_audit(id,team_id,user_id,actor,action,details) SELECT ?,?,?,?,'release-player',? WHERE EXISTS(SELECT 1 FROM team_access_versions WHERE user_id=? AND last_write=?)").bind(randomToken(18),team.id,user,actor.discord_id,JSON.stringify({self}),user,write)

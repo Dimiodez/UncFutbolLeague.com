@@ -121,7 +121,7 @@ test('signup page, login return and publication include the complete join path w
  assert.equal(head.status,200);assert.equal(await head.text(),'');
 });
 
-test('imported season teams start empty, support multiple assigned managers, and admit only fresh player joins',async()=>{
+test('imported season teams start empty, count assigned managers once, and admit only fresh player joins',async()=>{
  const s=await setup();
  try{
   s.env.LEAGUE_SUITE_DB=s.DB;
@@ -138,11 +138,11 @@ test('imported season teams start empty, support multiple assigned managers, and
   assert.deepEqual(catalog.teams.map(t=>t.id),[id]);assert.deepEqual(catalog.members,[]);
   assert.equal((await s.grant('manager',id)).status,200);assert.equal((await s.grant('second',id)).status,200);
   const hub=actor=>s.call(liveTeamHub,actor,null,'?team='+encodeURIComponent(id));
-  assert.deepEqual((await hub('manager')).roster,[]);
+  assert.deepEqual((await hub('manager')).roster.map(p=>[p.id,p.membershipRole]),[['account:manager','manager'],['account:second','manager']]);
   assert.equal((await hub('other')).status,403);assert.equal((await hub('third')).status,403);
   const signup=await s.create('manager',id);
   assert.equal((await s.join(null,signup)).status,401);assert.equal((await s.join('player',signup)).status,200);
-  const view=await hub('player');assert.equal(view.team.canEdit,false);assert.deepEqual(view.roster.map(p=>p.id),['account:player']);
+  const view=await hub('player');assert.equal(view.team.canEdit,false);assert.deepEqual(view.roster.map(p=>p.id).sort(),['account:manager','account:player','account:second']);
   assert.equal((await hub('second')).team.canEdit,true);
   assert.equal((await s.join('player',signup)).alreadyJoined,true);
   assert.equal((await s.call(assignments,'admin',null,'?league=new-six')).members.length,3);
@@ -157,7 +157,7 @@ test('season signup, move windows, roster floors and series rollover use the sav
   s.sql.exec(fs.readFileSync('migrations/202612_shared_season_planning.sql','utf8'));
   s.sql.exec('CREATE TABLE preview_league_results(id TEXT PRIMARY KEY,draft_json TEXT,revision INTEGER)');
   const key=crypto.randomUUID(),teamId='season:new-six:'+key;
-  const roster={min:1,max:6,signing:'window',managerRelease:'window',selfRelease:'window'};
+  const roster={min:2,max:6,signing:'window',managerRelease:'window',selfRelease:'window'};
   const settings={league:'Sixes',season:'UFL Season 3',format:'6v6',size:6,maxTeamSize:6,competitionRules:{roster},teams:[{id:'team-1',seasonTeamKey:key,name:'One'}],weekday:4,time:'21:00',spacingMinutes:30,timeZone:'America/New_York',startDate:'2020-01-02'};
   const draft={...createLeagueDraft(settings)};
   const call=async body=>{const res=await seasonPlanningApi(new Request(origin,{method:'POST',headers:{origin},body:JSON.stringify(body)}),{DB:s.DB,PUBLIC_DB:s.DB,SUITE_ACTOR:{role:'admin',discord_id:'admin'}});return {status:res.status,...await res.json()};};
@@ -165,7 +165,7 @@ test('season signup, move windows, roster floors and series rollover use the sav
   assert.equal((await save(0)).status,200);
   assert.equal((await s.grant('manager',teamId)).status,200);
   const link=await s.create('manager',teamId);draft.registrationOpen=false;
-  assert.match((await save(1)).error,/requires 1/);
+  assert.match((await save(1)).error,/requires 2/);
   assert.equal((await s.join('player',link)).status,200);
   assert.equal((await save(1)).status,200);
   assert.match((await s.join('other',link)).error,/signings are closed/);
@@ -182,7 +182,7 @@ test('season signup, move windows, roster floors and series rollover use the sav
   assert.equal((await release('manager','other')).status,200);
   const series=(action,revision)=>call({action,id:'new-six',revision});
   const defaults=await series('series-defaults',0);
-  assert.equal(defaults.status,200);assert.equal(defaults.defaults.competitionRules.roster.min,1);assert.equal(defaults.defaults.teams,undefined);assert.equal(defaults.defaults.windows,undefined);
+  assert.equal(defaults.status,200);assert.equal(defaults.defaults.competitionRules.roster.min,2);assert.equal(defaults.defaults.teams,undefined);assert.equal(defaults.defaults.windows,undefined);
   assert.equal((await series('series-activate',0)).status,409);
   assert.equal((await series('series-activate',1)).status,200);
   const tens=createLeagueDraft({...settings,league:'Tens',format:'10v10',size:10,maxTeamSize:14,competitionRules:{roster:{...roster,min:6,max:14}},teams:[]});
@@ -246,9 +246,9 @@ test('team applications and older approved signup requests feed the same shared 
   const official=await s.call(assignments,'admin',null,'?league='+leagueId);
   assert.deepEqual(official.members.filter(m=>m.role==='player').map(m=>m.name).sort(),['other','player']);
   const inbox=await (await previewRegistrationApi(new Request(origin+'/?board='+board),scoped)).json();
-  assert.deepEqual(inbox.roster.map(p=>p.user_id).sort(),['other','player']);
+  assert.deepEqual(inbox.roster.map(p=>p.user_id).sort(),['manager','other','player']);
   const hub=await s.call(liveTeamHub,'other',null,'?team='+teamId);
-  assert.equal(hub.team.canEdit,false);assert.deepEqual(hub.roster.map(p=>p.name).sort(),['other','player']);
+  assert.equal(hub.team.canEdit,false);assert.deepEqual(hub.roster.map(p=>p.name).sort(),['manager','other','player']);
   assert.equal((await s.call(invites,'other',{action:'release',teamId,userId:'other'})).status,200);
   assert.equal((await approve('other')).status,200);
   assert.equal((await s.call(liveTeamHub,'other',null,'?team='+teamId)).status,403);

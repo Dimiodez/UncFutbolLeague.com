@@ -19,10 +19,10 @@ export async function memberTeamHub(request,env,actor,id,input){
  const catalog=(await accessTeams(env)).find(t=>t.id===id),role=await roleFor(db,actor.discord_id,catalog),canEdit=role==='manager';
  if(!staff(actor)&&!role)return json({error:'This team hub is private to its assigned managers, players and league staff.'},403);
  const leagues=(await db.prepare("SELECT l.id,l.name,l.season,l.format FROM member_team_applications a JOIN member_team_leagues l ON l.id=a.league_id WHERE a.team_id=? AND a.status='approved' ORDER BY l.season,l.name").bind(key).all()).results;
- const roster=await accountRoster(db,id,[],!!catalog.rosterPolicies);
+ const roster=await accountRoster(db,id);
  if(request.method==='GET'){
   const hub=await db.prepare('SELECT * FROM member_team_hubs WHERE team_id=?').bind(key).first();
-  return json({team:{id,key,rosterPolicies:catalog.rosterPolicies,name:team.name,division:leagues[0].format,season:leagues[0].season,memberTeam:true,canEdit,canAssign:staff(actor),league:leagues.map(l=>l.name+' · '+l.season).join(' / '),acceptedLeagues:leagues,managerName:team.manager_name,eaClubName:team.ea_club_name,eaClubId:team.ea_club_id,logo:'/assets/ufl-mark.webp',publicUrl:'/my-teams',publicLabel:'Team registration →'},roster,rosterSource:'Registered team accounts',playbook:JSON.parse(hub.payload),revision:hub.revision,updatedAt:hub.updated_at,accountId:actor.discord_id});
+  return json({team:{id,key,rosterPolicies:catalog.rosterPolicies,name:team.name,division:leagues[0].format,season:leagues[0].season,memberTeam:true,canEdit,canAssign:staff(actor),league:leagues.map(l=>l.name+' · '+l.season).join(' / '),acceptedLeagues:leagues,managerName:team.manager_name,eaClubName:team.ea_club_name,eaClubId:team.ea_club_id,logo:'/assets/ufl-mark.webp',publicUrl:'/my-teams?team='+encodeURIComponent(key)+'#team-applications',publicLabel:canEdit&&!team.ea_club_id?'Link EA club before match tracking →':'Team registration →'},roster,rosterSource:'Registered team accounts',playbook:JSON.parse(hub.payload),revision:hub.revision,updatedAt:hub.updated_at,accountId:actor.discord_id});
  }
  if(!canEdit)return json({error:'Players can view their team hub. Only managers can edit it.'},403);
  if(input.accountId!==actor.discord_id||!Number.isSafeInteger(input.revision)||input.revision<0)return json({error:'Account changed or invalid revision. Reload before saving.'},409);
