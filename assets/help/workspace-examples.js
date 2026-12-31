@@ -6,7 +6,7 @@ export const workspaceExamples = {
       "In League Suite, choose Create league. Select UFL Season 3, name the 6v6 competition and review its roster limits, points, matchnights and time zone. Create it, then reopen it from the shared competition list.",
       "In Teams, open Import teams from a previous season. Select the returning clubs, verify their EA club IDs and save the changes for all admins. Their new season rosters start empty. In Season teams and rosters, select Load season teams, choose North FC and assign its registered manager.",
       "In Member team registration, choose Set up member team registration. In My Teams, pick Spring Sixes under Saved league, choose Open to member applications and select Save registration. Check that the registration window includes today and that the league reads Accepting applications.",
-      "Under Rules, open Competition defaults & active season and select Publish as active season when ready. Open Season in a signed-out window. Check the season, format, registration status and application link. A manager signs in to finish the application.",
+      "On the league overview, open Publish season & opening checklist and review the checks. Choose Publish as active season when it is ready to appear on the public site. Open Season in a signed-out window. Check the season, format, registration status and application link. A manager signs in to finish the application.",
       "Review new club applications in My Teams. After approval, return to Teams, refresh approved member teams and add the approved club to the draft before generating fixtures. Repeat for the 10v10 competition with its own schedule and roster limits."
     ],
     "image": "s3-open-registration",
@@ -81,7 +81,7 @@ export const workspaceExamples = {
     title: 'Keep midseason roster moves inside a transfer window',
     steps: [
       'For Spring Sixes, set a minimum of three players and a maximum of eight. Players can join during initial registration.',
-      'Set midseason signings, manager releases and player self-releases to During transfer windows. Under Schedule settings, registration windows & breaks, add the dates when those moves should be allowed.'
+      'Set midseason signings, manager releases and player self-releases to During transfer windows. Under Schedule & results, open Schedule settings, registration windows & breaks. For a transfer window, enter a start and end date or a start and length. Open Signing and release options for this window to give it different rules, then save.'
     ],
     image: 'suite-transfers', caption: 'Season roster rules give signings, manager releases and player self-releases separate controls.'
   },
