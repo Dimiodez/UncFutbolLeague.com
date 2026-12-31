@@ -70,6 +70,24 @@ test('link backend rejects unauthorized, cross-origin, unknown teams, invalid se
  const response=await leagueTeamLinkApi(req('/api/ea/team-link',body(s)),s.env,{verify:async()=>{s.sqlite.prepare('UPDATE preview_league_results SET revision=revision+1').run();return club;}});
  assert.equal(response.status,409);assert.equal(s.row().draft_json,before);s.sqlite.close();
 });
+test('a live club ID in the other format blocks linking through League Suite',async()=>{
+ const s=setup();
+ try{
+  const current={...s.draft,settings:{...s.draft.settings,format:'6v6',sharedPlanRevision:1}};
+  const other={settings:{format:'10v10',teams:[{id:'team-1',eaClubId:'111'}]}};
+  const live={settings:{format:'10v10',teams:[{id:'team-1',eaClubId:club.id}]}};
+  s.sqlite.exec('CREATE TABLE suite_planning_leagues(id TEXT PRIMARY KEY,season_id TEXT,payload TEXT)');
+  const plan=s.sqlite.prepare('INSERT INTO suite_planning_leagues VALUES(?,?,?)');
+  plan.run('link-test','season-3',JSON.stringify(current));
+  plan.run('tens','season-3',JSON.stringify(other));
+  s.sqlite.prepare('UPDATE preview_league_results SET draft_json=? WHERE id=?').run(JSON.stringify(current),'link-test');
+  s.sqlite.prepare('INSERT INTO preview_league_results(id,draft_json) VALUES(?,?)').run('tens',JSON.stringify(live));
+  const response=await leagueTeamLinkApi(req('/api/ea/team-link',body(s)),s.env,options);
+  assert.equal(response.status,409);
+  assert.match((await response.json()).error,/separate EA club/);
+  assert.equal(JSON.parse(s.row().draft_json).settings.teams[0].eaClubId,'');
+ }finally{s.sqlite.close();}
+});
 test('verification-only endpoint never stores a personal or league link, and rejects provider failure',async()=>{
  const s=setup(),before=s.row().draft_json;
  assert.equal((await leagueTeamLinkApi(req('/api/ea/verify',{club}),s.env,options)).status,200);assert.equal(s.row().draft_json,before);

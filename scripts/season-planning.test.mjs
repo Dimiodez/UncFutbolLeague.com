@@ -9,9 +9,9 @@ import {earlierLeagues,importSeasonTeams} from '../league-suite-assets/league-te
 
 test('season planning shares admin edits, keeps imported EA IDs and detects stale changes',async()=>{
 const sql=new DatabaseSync(':memory:');
-sql.exec('CREATE TABLE preview_league_results(id TEXT PRIMARY KEY)');
+sql.exec('CREATE TABLE preview_league_results(id TEXT PRIMARY KEY,draft_json TEXT)');
 sql.exec(readFileSync('migrations/202612_shared_season_planning.sql','utf8'));
-const DB={prepare(query){return {args:[],bind(...args){this.args=args;return this;},async run(){return {meta:sql.prepare(query).run(...this.args)};},async all(){return {results:sql.prepare(query).all(...this.args)};}};},batch(statements){return Promise.all(statements.map(s=>s.all()));}};
+const DB={prepare(query){return {args:[],bind(...args){this.args=args;return this;},async run(){return {meta:sql.prepare(query).run(...this.args)};},async all(){return {results:sql.prepare(query).all(...this.args)};},async first(){return sql.prepare(query).get(...this.args)||null;}};},batch(statements){return Promise.all(statements.map(s=>s.all()));}};
 const call=(id,body,role='admin',origin='https://ufl.test')=>seasonPlanningApi(new Request('https://ufl.test/api/league-suite/season-planning',{method:body?'POST':'GET',headers:{origin},...(body?{body:JSON.stringify(body)}:{})}),{DB,SUITE_ACTOR:{discord_id:id,role}});
 
 try {
@@ -27,14 +27,20 @@ try {
  assert.equal((await call('a',{...save,revision:1})).status,409);
  const current=(await (await call('a')).json()).leagues[0];
  assert.equal(current.draft.settings.teams[0].eaClubId,'123456');
+ const tens={...save,id:'test-ten',draft:{...draft,settings:{...draft.settings,league:'UFL 10v10',format:'10v10',teams:[{id:'team-1',name:'Other club',eaClubId:'123456'}]}}};
+ const duplicate=await call('b',tens);
+ assert.equal(duplicate.status,409);
+ assert.match((await duplicate.json()).error,/separate EA club/);
+ tens.draft.settings.teams[0].eaClubId='444444';
+ assert.equal((await call('b',tens)).status,200);
  assert.equal(registrationAllowed(current.draft,Date.parse('2027-01-23T10:00Z')),true);
  assert.equal(registrationAllowed(current.draft,Date.parse('2027-01-25T10:00Z')),false);
  assert.equal((await call('a',{...save,id:'other'})).status,409);
  assert.equal((await call('x',save,'member')).status,403);
  assert.equal((await call('a',save,'admin','https://other.test')).status,403);
  assert.equal((await call('b',{action:'season',id:'season-3',revision:1,name:'Third season'},'owner')).status,200);
- assert.equal((await (await call('a')).json()).leagues[0].draft.settings.season,'Third season');
- sql.exec("INSERT INTO preview_league_results VALUES('test-six')");
+ assert.equal((await (await call('a')).json()).leagues.find(row=>row.id===save.id).draft.settings.season,'Third season');
+ sql.exec("INSERT INTO preview_league_results(id) VALUES('test-six')");
  current.draft.settings.season='Third season';
  assert.equal((await call('a',{...save,revision:2,draft:current.draft})).status,409);
 } finally {sql.close();}

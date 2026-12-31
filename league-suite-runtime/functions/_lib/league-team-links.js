@@ -3,6 +3,7 @@ import {consumeRateLimit} from './rate-limit.js';
 import {verifyEaClub} from './ea-club-search.js';
 import {buildLeagueSchedule} from '../../league-engine.js';
 import {linkDraftTeamClub} from '../../league-team-linking.js';
+import {domesticClubGuard,hasDomesticClubConflict,domesticClubConflictMessage} from '../../../functions/_lib/domestic-club-identity.js';
 
 export async function leagueTeamLinkApi(request,env,{verify=verifyEaClub}={}){
  if(request.method!=='POST')return json({error:'Method not allowed.'},405,{allow:'POST'});
@@ -29,8 +30,12 @@ export async function leagueTeamLinkApi(request,env,{verify=verifyEaClub}={}){
   if(verifyOnly)return json({verified:true,club,note:'Club found on EA. This does not prove ownership or grant team permissions.'});
   const next=linkDraftTeamClub(draft,payload.teamId,club),before=saved.settings.teams.find(t=>t.id===payload.teamId);
   const audit=[...(saved.teamLinkAudit||[]),{teamId:payload.teamId,before:before.eaClubId||null,after:club.id,clubName:club.name,actor:actor.discord_id,at:club.verifiedAt}];
-  const result=await env.DB.prepare('UPDATE preview_league_results SET draft_json=?,revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND revision=?').bind(JSON.stringify({...saved,settings:next.settings,teamLinkAudit:audit}),payload.leagueId,row.revision).run();
-  if(!result.meta.changes)return json({error:'The collector or another administrator updated this league. Refresh and try again; your link was not saved.'},409);
+  const clubGuard=saved.settings.sharedPlanRevision?domesticClubGuard(payload.leagueId,{...next.settings,teams:[{eaClubId:club.id}]}):{sql:'',args:[]};
+  const result=await env.DB.prepare('UPDATE preview_league_results SET draft_json=?,revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND revision=?'+clubGuard.sql).bind(JSON.stringify({...saved,settings:next.settings,teamLinkAudit:audit}),payload.leagueId,row.revision,...clubGuard.args).run();
+  if(!result.meta.changes){
+   if(await hasDomesticClubConflict(env.DB,clubGuard))return json({error:domesticClubConflictMessage},409);
+   return json({error:'The collector or another administrator updated this league. Refresh and try again; your link was not saved.'},409);
+  }
   return json({linked:true,club,teamId:payload.teamId,revision:row.revision+1,note:'Linked to this league team and saved online. Existing results and permissions are unchanged.'});
  }catch(error){return json({error:error.message||'Could not link this club.'},/unavailable/.test(error.message)?502:400);}
 }

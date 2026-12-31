@@ -2,6 +2,7 @@ import {optionalRows} from './team-access.js';
 import {deleteLeagueDraft} from './delete-league-draft.js';
 import {fixtureScheduleAction} from './fixture-rescheduling.js';
 import {seasonRosterCountError} from './season-roster-policy.js';
+import {domesticClubGuard,hasDomesticClubConflict,domesticClubConflictMessage} from './domestic-club-identity.js';
 import {rosterDefaults} from '../../league-suite-runtime/competition-rules.js';
 import {seriesRows,saveSeries} from './competition-series.js';
 import {json,sameOrigin} from './auth.js';
@@ -83,9 +84,11 @@ export async function seasonPlanningApi(request,env){
   const {league,season}=draft.settings;
   const payload=JSON.stringify(draft);
   if(revision===0&&(await optionalRows(db,'SELECT id FROM suite_deleted_league_drafts WHERE id=?',[id])).length)return json({error:'This draft was deleted. Create a new league to start again.'},409);
-  const activeGuard='NOT EXISTS(SELECT 1 FROM preview_league_results WHERE id=?)';
-  result=revision===0?await db.prepare('INSERT OR IGNORE INTO suite_planning_leagues(id,season_id,name,payload,updated_by) SELECT ?,id,?,?,? FROM suite_planning_seasons WHERE id=? AND name=? AND '+activeGuard).bind(id,league,payload,actor.discord_id,input.seasonId,season,id).run():
-  await db.prepare('UPDATE OR IGNORE suite_planning_leagues SET season_id=?,name=?,payload=?,updated_by=?,updated_at=CURRENT_TIMESTAMP,revision=revision+1 WHERE id=? AND revision=? AND EXISTS (SELECT id FROM suite_planning_seasons WHERE id=? AND name=?) AND '+activeGuard).bind(input.seasonId,league,payload,actor.discord_id,id,revision,input.seasonId,season,id).run();
+  const clubGuard=domesticClubGuard(id,draft.settings,input.seasonId);
+  const activeGuard='NOT EXISTS(SELECT 1 FROM preview_league_results WHERE id=?)'+clubGuard.sql;
+  result=revision===0?await db.prepare('INSERT OR IGNORE INTO suite_planning_leagues(id,season_id,name,payload,updated_by) SELECT ?,id,?,?,? FROM suite_planning_seasons WHERE id=? AND name=? AND '+activeGuard).bind(id,league,payload,actor.discord_id,input.seasonId,season,id,...clubGuard.args).run():
+  await db.prepare('UPDATE OR IGNORE suite_planning_leagues SET season_id=?,name=?,payload=?,updated_by=?,updated_at=CURRENT_TIMESTAMP,revision=revision+1 WHERE id=? AND revision=? AND EXISTS (SELECT id FROM suite_planning_seasons WHERE id=? AND name=?) AND '+activeGuard).bind(input.seasonId,league,payload,actor.discord_id,id,revision,input.seasonId,season,id,...clubGuard.args).run();
+  if(!result.meta.changes&&await hasDomesticClubConflict(db,clubGuard))return json({error:domesticClubConflictMessage},409);
  }else return json({error:'Choose a valid season or league.'},400);
  return result.meta.changes?json({id,revision:revision+1}):conflict();
 }
