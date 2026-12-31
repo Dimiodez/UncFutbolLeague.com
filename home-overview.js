@@ -23,10 +23,11 @@ function homeOverviewPage() {
 }
 
 function homeOverviewLink(config,tab) {
-  if(config.id==='international')return '/internationals/'+(tab==='schedule'?'schedules':tab==='standings'?'standings':'stats');
+  const stat=({goals:'goals',assists:'assists',ratings:'rating'})[tab];
+  if(config.id==='international')return '/internationals/'+(tab==='schedule'?'schedules':tab==='standings'?'standings':'stats?stat='+stat);
   if(config.worker)return (tab==='schedule'?'/schedules':tab==='standings'?'/standings':'/stats')+'?season='+(config.token||'3')+'&division='+config.id+(homeOverviewStatKey[tab]?'&sort='+({goals:'goals',assists:'assists',ratings:'rating'})[tab]:'');
   if(tab==='schedule')return '/schedules?season=2&type='+config.id;
-  return '/'+(tab==='standings'?'standings':'stats')+'?season=2&division='+config.id+(homeOverviewStatKey[tab]?'#stats-'+(tab==='ratings'?'rating':tab):'');
+  return '/'+(tab==='standings'?'standings':'stats')+'?season=2&division='+config.id+(homeOverviewStatKey[tab]?'&stat='+homeOverviewStatKey[tab]:'');
 }
 function homeOverviewTeam(config,season,key) {
   const team=season.teams?.[key], name=team?.[0]||key;

@@ -1,3 +1,5 @@
+import {renderLeaderboards} from '../league/leaderboards.js';
+
 const base='/assets/archives/season-2/';
 const cache=new Map();
 const safe=value=>String(value??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -36,19 +38,31 @@ export async function showArchive(root,division,view,params,inCompetition=false)
   for(const [key,value] of Object.entries(filters))if(value==null)query.delete(key);else query.set(key,value);
   return page+'?'+query;
  };
- root.innerHTML=(inCompetition?'':nav)+'<div data-archive-content aria-live="polite">Loading '+safe(views[active])+'…</div>'+(inCompetition?'':'<nav class="directory-extras" aria-label="More from this season">'+link('/teams?season=2&division='+division,'Clubs')+link('/players?season=2&division='+division,'Players')+link('/totw?season=2&division='+division,'Awards')+link('/pickems?season=2&division='+division,'Pick’ems')+link('/standings?season=1&division=6v6','Season 1 archive')+link('/season','Current competitions')+'</nav>');
+ root.innerHTML=(inCompetition?'':active==='stats'?'<div class="archive-stats-nav">'+nav+'</div>':nav)+'<div data-archive-content aria-live="polite">Loading '+safe(views[active])+'…</div>'+(inCompetition?'':'<nav class="directory-extras" aria-label="More from this season">'+link('/teams?season=2&division='+division,'Clubs')+link('/players?season=2&division='+division,'Players')+link('/totw?season=2&division='+division,'Awards')+link('/pickems?season=2&division='+division,'Pick’ems')+link('/standings?season=1&division=6v6','Season 1 archive')+link('/season','Current competitions')+'</nav>');
  const body=root.querySelector('[data-archive-content]');
  try{
  if(active==='stats'){
  const stats=await data(division+'-stats');if(!root.isConnected)return;
- const choices=Object.entries(stats).flatMap(([kind,cats])=>Object.entries(cats).map(([key,b])=>({kind,key,...b})));
- body.innerHTML='<label>Leaderboard <select aria-label="Leaderboard">'+choices.map((c,i)=>'<option value="'+i+'">'+(c.kind==='players'?'Players':'Teams')+' · '+safe(c.label)+'</option>').join('')+'</select></label><div data-ranks></div>';
- const select=body.querySelector('select');
- const wanted=params.get('stat')||({ratings:'average_match_rating',rating:'average_match_rating',assists:'assists'})[location.hash.replace('#stats-','')];
- const index=choices.findIndex(c=>c.key===wanted&&c.kind===(params.get('kind')||'players'));if(index>=0)select.value=String(index);
- const draw=()=>{const c=choices[Number(select.value)],players=c.kind==='players';
- body.querySelector('[data-ranks]').innerHTML=c.rows.length?table(players?['Rank','Player','Team','Played',c.label]:['Rank','Team',c.label],c.rows.map(([rank,name,club,games,v])=>players?[rank,name,club,games,v]:[rank,name,v]),c.label):'<p>VA published no entries in this category.</p>';};
- select.onchange=()=>{history.replaceState(history.state,'',filterUrl({kind:choices[select.selectedIndex].kind,stat:choices[select.selectedIndex].key}));draw()};draw();return;
+ const kind=params.get('kind')==='teams'?'teams':'players';
+ const players=kind==='players';
+ const boards=Object.entries(stats[kind]||{}).map(([key,board])=>({
+  key, label:key==='goals_and_assists'?'Goals + assists':board.label,
+  rows:board.rows.map(([rank,name,team,played,value])=>({rank,name,team,played,value}))
+ }));
+ const defaultOrder=['goals','assists','average_match_rating'];
+ const top=defaultOrder.flatMap(key=>boards.filter(board=>board.key===key));
+ const ordered=[...top,...boards.filter(board=>!defaultOrder.includes(board.key))];
+ const legacyStat=({ratings:'average_match_rating',rating:'average_match_rating'})[location.hash.replace('#stats-','')];
+ const selected=params.get('stat')||legacyStat;
+ const scopeLink=(value,label)=>'<a href="'+safe(filterUrl({kind:value==='players'?null:value,stat:null}))+'" data-link'+(value===kind?' aria-current="page"':'')+'>'+label+'</a>';
+ body.innerHTML='<nav class="rankings-scope" aria-label="Statistics scope">'+scopeLink('players','Player stats')+scopeLink('teams','Team stats')+'</nav>'+
+  renderLeaderboards(ordered,{
+   selected, href:key=>filterUrl({kind:players?null:kind,stat:key}),
+   overviewHref:ordered.some(b=>b.key===selected)?filterUrl({kind:players?null:kind,stat:null}):null,
+   title:players?'Player leaders':'Team rankings', hideTitle:true,
+   description:'Top 10 in each category from the final Season 2 records.'
+  });
+ return;
  }
  const season=await data(division);if(!root.isConnected)return;
  if(active==='standings'){

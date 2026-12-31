@@ -9,7 +9,7 @@
  let current = new URL(location.href);
  let navigation;
 
- async function changeSection(url, {push = false, restore = null} = {}) {
+ async function changeSection(url, {push = false, restore = null, fromContent = false} = {}) {
   navigation?.abort();
   if (url.pathname === current.pathname && url.search === current.search) {
    view.removeAttribute('aria-busy');
@@ -42,6 +42,14 @@
    if (nav.contains(document.activeElement)) active?.focus({preventScroll:true});
    window.UFLUX?.scrollCompetitionTabs(view.closest('main'));
    if (restore) scrollTo(restore);
+   else if (fromContent) {
+    const heading = view.querySelector('h1');
+    if (heading) {
+     heading.tabIndex = -1;
+     heading.focus({preventScroll:true});
+    }
+    view.scrollIntoView({block:'start',behavior:'instant'});
+   }
    status.textContent = view.querySelector('h1')?.textContent.trim() || title;
   } catch {
    if (!pending.signal.aborted) {
@@ -56,14 +64,14 @@
   }
  }
 
- nav.addEventListener('click', event => {
-  const link = event.target.closest('[data-international-tab]');
+ view.closest('main').addEventListener('click', event => {
+  const link = event.target.closest('[data-international-tab], [data-international-link]');
   if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
       event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
   const url = new URL(link.href);
   if (url.origin !== location.origin) return;
   event.preventDefault();
-  changeSection(url, {push:true});
+  changeSection(url, {push:true,fromContent:view.contains(link)});
  });
  window.addEventListener('popstate', event => {
   const url = new URL(location.href);

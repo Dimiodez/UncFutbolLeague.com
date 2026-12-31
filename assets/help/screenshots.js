@@ -7,7 +7,7 @@ export const screenshots = {
   'domestic': [["competition-tabs","Switch between Clubs, Players, Standings, Schedule, Stats, TOTW and Pick’ems in the same competition navigation."]],
   'fixtures': [["matchday-schedule","Expand a matchday to see kickoffs and both rounds. Select a completed score to open its report."]],
   'standings': [["division-standings","In the example North/South season, each division has its own table with matches played, goal difference and points."]],
-  'stats': [["player-stat-rankings","Choose a leaderboard measure such as average rating. The table shows the player’s club and appearance count."]],
+  'stats': [["player-stat-rankings","Each leaderboard shows up to 10 players. Choose View all to open the full category."]],
   'profiles': [["club-profile","Open Calendar, History or Squad from the club navigation. The Roma example shows its banner on Overview."]],
   'international': [["international-tables","Use the tabs to follow Internationals. Standings shows the overall table and separate regional tables."]],
   'cup': [["public-event-rounds","Example from the community events schedule. Open the numbered rounds to find each matchup and its score."]],

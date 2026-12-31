@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {renderLeaderboards} from '../assets/league/leaderboards.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -6,7 +7,7 @@ import {createHash} from 'node:crypto';
 const root=new URL('../',import.meta.url);
 const read=path=>fs.readFileSync(new URL(path,root),'utf8');
 const app=read('app.js');
-const context=vm.createContext({window:{},URLSearchParams,console});
+const context=vm.createContext({window:{},URLSearchParams,console,renderLeaderboards});
 vm.runInContext(read('pickems-app/season-data.js'),context);
 const fixtureStatus=app.slice(app.indexOf('function scheduleMatchState('),app.indexOf('function scheduleDateLabel('));
 vm.runInContext(app.slice(0,app.indexOf('function homePage()'))+fixtureStatus+read('league-season2.js')+read('player-portraits.js')+read('league-pages.js')+read('featured-club.js'),context);
@@ -305,14 +306,15 @@ test('standings preserve final totals, and stats filters show no invented result
   const standings=render("leagueStandingsPage(new URLSearchParams('season=1'))");
   assert.match(standings,/43 points · 14 wins · 18 matches/);
   assert.match(standings,/Final table/);
-  const stats=render("leagueStatsPage(new URLSearchParams('category=Defense'))");
-  assert.equal((stats.match(/class="league-stat-board"/g)||[]).length,2);
-  assert.match(stats,/Tackles per game/);
-  assert.match(stats,/Defender clean sheets/);
-  assert.match(stats,/href="\/stats\?season=2&division=6v6&category=Attack#stats-goals" data-link/);
-  const attack=render("leagueStatsPage(new URLSearchParams('category=Attack'))");
+  const defense=render("legacyLeagueRankings(new URLSearchParams('category=Defense'),renderLeaderboards)");
+  assert.doesNotMatch(defense,/id="stats-goals"/);
+  const attack=render("legacyLeagueRankings(new URLSearchParams('category=Attack'),renderLeaderboards)");
   assert.match(attack,/id="stats-goals"/);
-  assert.match(attack,/href="#stats-goals"/);
+  assert.equal((attack.match(/<li>/g)||[]).length,5);
+  assert.ok(attack.includes('href="https://ufl.virtualarena.app/competitions/1/seasons/2/stats/players/goals"'));
+  const full=render("legacyLeagueRankings(new URLSearchParams('sort=goals'),renderLeaderboards)");
+  assert.equal((full.match(/<li>/g)||[]).length,5);
+  assert.doesNotMatch(full,/id="stats-assists"/);
 });
 test('every local reference image exists',()=>{
   const html=render("['season=1','season=2&division=6v6','season=2&division=10v10'].map(q=>leagueClubsPage(new URLSearchParams(q))+leaguePlayersPage(new URLSearchParams(q))).join('')");

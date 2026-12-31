@@ -1,3 +1,4 @@
+import {numericRankings, renderLeaderboards} from '../../assets/league/leaderboards.js';
 import {nationalFlag} from './international-flags.js';
 import {escape as e,INTERNATIONAL_DIVISIONS,internationalDivisionFor} from './internationals.js';
 export const SECTIONS=['overview','teams','schedules','results','standings','stats','totw'];
@@ -5,26 +6,65 @@ const path=s=>s==='overview'?'/internationals':'/internationals/'+s;
 const flag=t=>nationalFlag(t.id);
 const empty=(title,copy)=>'<div class="intl-empty"><span class="section-kicker">UFL Internationals</span><h2>'+e(title)+'</h2><p>'+e(copy)+'</p></div>';
 const teamLink=t=>'/internationals/teams/'+t.id;
-export function internationalContent(data,section='overview',country=null,manage=false,people=[]){
+export function internationalContent(data,section='overview',country=null,manage=false,people=[],params){
  const nav='<header class="competition-context"><div class="competition-context-heading"><div><strong>UFL Internationals</strong><small>FC27 · International calendar</small></div><a href="/league">All competitions →</a></div><nav class="competition-context-tabs intl-tabs" aria-label="Internationals sections">'+SECTIONS.map(s=>'<a data-international-tab="'+s+'" aria-controls="international-section" href="'+path(s)+'"'+(section===s?' aria-current="page"':'')+'>'+({overview:'Overview',teams:'Nations',schedules:'Schedule',results:'Results',standings:'Standings',stats:'Stats',totw:'TOTW'}[s])+'</a>').join('')+'<a href="/pickems?competition=s1-internationals">Pick’ems</a></nav></header>';
  return '<div class="intl-wrap"><div class="intl-breadcrumb"><a href="/league">League</a><span>/</span><a href="/internationals">Internationals</a></div>'+nav+
-  '<div id="international-tab-status" class="intl-visually-hidden" role="status"></div><div id="international-section">'+internationalSection(data,section,country,manage,people)+'</div><p class="intl-bottom-note">National pride. UFL spirit.</p></div>';
+  '<div id="international-tab-status" class="intl-visually-hidden" role="status"></div><div id="international-section">'+internationalSection(data,section,country,manage,people,params)+'</div></div>';
 }
-export function internationalSection(data,section,country,manage,people){
- const total=data.teams.reduce((n,t)=>n+t.roster.length,0);
- const heroes=section==='overview'?'<section class="intl-hero"><div><span class="section-kicker">Club rivals. Country teammates.</span><h1>UFL<br> <span>INTERNATIONALS</span></h1><p>Represent your nation. A new stage for the UFL community, played during our international breaks.</p><div class="intl-actions"><a class="intl-button" href="/internationals/teams">Meet the nations ↗</a><a class="intl-button secondary" href="/internationals/standings">View the table</a></div></div><div class="intl-globe" aria-hidden="true"><svg viewBox="0 0 300 300"><circle cx="150" cy="150" r="125"/><ellipse cx="150" cy="150" rx="65" ry="125"/><ellipse cx="150" cy="150" rx="125" ry="48"/><path d="M25 150h250M150 25v250"/></svg><span>ONE LEAGUE.<br>TEN NATIONS.</span></div></section><div class="intl-numbers"><div><b>'+data.teams.length+'</b><span>National teams</span></div><div><b>'+total+'</b><span>Players and counting</span></div><div><b>5–6</b><span>Players on match day</span></div></div>':'<header class="intl-section-heading"><span class="section-kicker">UFL Internationals</span><h1>'+e(country?.name||({teams:'The nations',schedules:'International schedule',results:'Match results',standings:'The international table',stats:'International player stats',totw:'International TOTW'}[section]))+'</h1></header>';
+export function internationalSection(data,section,country,manage,people,params=new URLSearchParams()){
+ const heroes=section==='overview'?overviewHeader(data):'<header class="intl-section-heading"><span class="section-kicker">UFL Internationals</span><h1>'+e(country?.name||({teams:'The nations',schedules:'International schedule',results:'Match results',standings:'The international table',stats:'International player stats',totw:'International TOTW'}[section]))+'</h1></header>';
  let body='';
  const cards=teams=>'<div class="intl-nations">'+teams.map(t=>'<article class="intl-nation" style="--nation-color:'+e(t.color)+'"><div class="intl-nation-top">'+flag(t)+'<span>'+e(t.id)+'</span></div><h2><a href="'+teamLink(t)+'">'+e(t.name)+'</a></h2><p>'+t.roster.length+' players · National squad</p><ul>'+t.roster.map(p=>'<li>'+(p.profileUrl?'<a href="'+e(p.profileUrl)+'">'+e(p.name)+'</a>':e(p.name))+(manage?'<button class="intl-remove" data-remove-roster="'+e(p.id)+'" aria-label="Remove '+e(p.name)+' from this national roster">Remove</button>':'')+'</li>').join('')+'</ul></article>').join('')+'</div>';
- if(section==='overview')body='<section class="intl-section"><div class="intl-section-title"><div><span class="section-kicker">The national squads</span><h2>Choose your colours.</h2></div><a href="/internationals/teams">Explore the nations →</a></div>'+cards(data.teams)+'</section><section class="intl-about"><div><span class="section-kicker">A different kind of match night</span><h2>Built around the international break.</h2><p>International fixtures take their own place in the UFL calendar. Club memberships stay with your club; national squads bring those players together on a different stage.</p></div><div><h3>Room to grow</h3><p>Five to six human players take the pitch in standard Clubs, with AI filling the remaining positions and no human goalkeeper. National rosters can grow throughout the season.</p><h3>More to play for</h3><p>International league matches are the starting point, with cups and tournaments throughout the calendar. Check the <a href="/internationals/schedules">international schedule</a> for announced dates. Opponents and kickoff times will follow.</p></div></section>';
+ if(section==='overview')body=competitionOverview(data);
  if(section==='teams')body=cards(country?[country]:data.teams)+(manage?'<details class="intl-admin"><summary>Manage national rosters</summary><p>Add players at any point in the season. This does not move their club membership.</p><form id="intl-add-player"><label>Nation<select name="teamId" required>'+data.teams.map(t=>'<option value="'+e(t.id)+'"'+(country?.id===t.id?' selected':'')+'>'+e(t.name)+'</option>').join('')+'</select></label><label>Existing player<select name="playerId"><option value="">New player / match by entered name</option>'+people.map(p=>'<option value="'+e(p.id)+'">'+e(p.discord_name)+'</option>').join('')+'</select></label><label>Roster display name<input name="name" maxlength="80" placeholder="Required for a new player"></label><button class="intl-button" type="submit">Add to national roster</button></form><p id="intl-admin-status" role="status"></p></details>':'');
  if(section==='schedules')body=(data.windows.length?'<p class="intl-note">'+data.windows.length+' international dates. Intercontinental Cup opponents and kickoff times are listed below; later tournament pairings will follow. All kickoff times are Central.</p>'+(data.source?.kind==='worker'?'':'<p class="intl-source-link"><a href="'+e(data.source?.matchesUrl||'https://ufl.virtualarena.app/competitions/4/seasons/6/matches')+'" target="_blank" rel="noopener noreferrer">Official VA schedule ↗</a></p>')+calendar(data.windows,data):empty('The next international break is taking shape.','Confirmed international windows and fixtures will appear here.'))+(data.windows.length?'':fixtures(data.fixtures.filter(f=>f.status!=='played'),data));
  if(section==='results')body=data.fixtures.some(f=>f.status==='played')?fixtures(data.fixtures.filter(f=>f.status==='played'),data):empty('The first whistle is still to come.','Confirmed match results will appear here once international fixtures have been played and recorded.');
  if(section==='standings')body='<p class="intl-note">'+(data.totals.played?'Overall and regional tables use the same confirmed league results. Cup knockout games do not add league points.':'Overall and regional tables use the same confirmed league results. No matches played yet; nations are listed alphabetically.')+'</p>'+divisionTables(data);
- if(section==='stats')body=data.players.length?'<p class="intl-note">International appearances only. Club stats are kept separate. Unavailable values are shown as —.</p><div class="intl-table-scroll"><table class="intl-table"><thead><tr><th>Player</th><th>Nation</th><th>Apps</th><th>Goals</th><th>Assists</th><th>Rating</th></tr></thead><tbody>'+data.players.map(p=>'<tr><th>'+e(p.name)+'</th><td>'+e(data.teams.find(t=>t.id===p.teamId)?.name||p.teamName)+'</td><td>'+e(p.apps)+'</td><td>'+e(p.goals??'—')+'</td><td>'+e(p.assists??'—')+'</td><td>'+e(p.rating==null?'—':p.rating.toFixed(2))+'</td></tr>').join('')+'</tbody></table></div>':empty('A new stage. A clean slate.','Goals, assists, appearances and ratings will build from confirmed international matches. Club statistics are not added to these totals.');
+ if(section==='stats'){
+  const boards=internationalRankings(data);
+  const selected=params.get('stat');
+  body=renderLeaderboards(boards,{
+   selected, navAttrs:' data-international-link', href:key=>path('stats')+'?stat='+key,
+   overviewHref:boards.some(board=>board.key===selected)?path('stats'):null,
+   title:'Player leaders', hideTitle:true, description:'Top 10 in each category from confirmed international matches.'
+  });
+ }
  if(section==='totw')body=data.selections.length?data.selections.map(s=>'<section class="intl-selection"><span class="section-kicker">'+e(s.period_label)+'</span><h2>'+e(s.title)+'</h2><div class="intl-selection-grid">'+s.players.map(p=>'<article class="intl-selection-card"><span>'+e(data.teams.find(t=>t.id===p.teamId)?.name||p.teamId)+'</span><h3>'+e(p.name)+'</h3><p>'+e(p.position||'Outfield')+'</p></article>').join('')+'</div></section>').join(''):'<div class="intl-pitch">'+empty('The international spotlight awaits.','TOTW will celebrate performances from international match windows. Selections will be published after those matches, separately from club TOTW.')+'</div>';
  if(['results','standings','stats'].includes(section)&&data.source?.syncedAt){const updated=section==='stats'?data.source.statsFetchedAt:data.source.syncedAt;body+='<p class="intl-note">'+(updated?(data.source.kind==='worker'?'Updated from UFL results: ':'Last updated from VA: ')+e(new Date(updated).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}))+'. ':'')+(section==='stats'&&data.source.statsStatus==='stale'?'VA player stats are temporarily unavailable; showing the last successful update.':section==='stats'&&data.source.statsStatus==='pending'?'Waiting for VA to publish player stats.':'')+'</p>';}
  const sourceKey={standings:'standingsUrl',stats:'statsUrl',totw:'totwUrl',results:'matchesUrl'}[section];if(sourceKey&&data.source?.[sourceKey])body+='<p class="intl-source-link"><a href="'+e(data.source[sourceKey])+'" target="_blank" rel="noopener noreferrer">View this competition on VA ↗</a></p>';
  return heroes+'<div class="intl-content">'+body+'</div>';
+}
+
+const internationalMetrics={
+ goals:'Goals',assists:'Assists',rating:'Average match rating',goalContributions:'Goals + assists',
+ tacklesPerGame:'Tackles per game',cleanSheets:'Defender clean sheets',apps:'Appearances'
+};
+function internationalRankings(data){
+ const names=new Map(data.teams.map(t=>[t.id,t.name]));
+ return numericRankings(data.players,internationalMetrics,p=>({
+  name:p.name,team:names.get(p.teamId)||p.teamName,played:p.apps
+ }), (number,key)=>key==='rating'?number.toFixed(2):key==='tacklesPerGame'?number.toFixed(1):number);
+}
+function overviewHeader(data){
+ const played=data.totals.played;
+ return '<header class="intl-overview-head"><div><h1>Intercontinental Cup</h1><p>'+data.teams.length+' nations · '+played+' '+(played===1?'match':'matches')+' final</p></div>'+
+  '<div class="intl-overview-actions"><a class="intl-button" href="'+path('schedules')+'" data-international-link>Schedule →</a><a class="intl-button secondary" href="'+path('teams')+'" data-international-link>Nations & rosters</a></div></header>';
+}
+function competitionOverview(data){
+ const groups=standingsGroups(data).filter(group=>group.teams.length);
+ const boards=internationalRankings(data).slice(0,3);
+ const resultDate=fixture=>new Date(fixture.playedAt??fixture.startsAt);
+ const recent=data.fixtures.filter(f=>f.status==='played').sort((a,b)=>resultDate(b)-resultDate(a)).slice(0,3);
+ const standings='<section class="intl-overview-block intl-overview-standings" aria-labelledby="intl-overview-standings"><header class="intl-overview-title"><h2 id="intl-overview-standings">Standings</h2><a href="'+path('standings')+'" data-international-link>Full standings →</a></header>'+
+  (groups.length?'<div class="intl-division-grid intl-snapshot-tables">'+groups.map(group=>standingsGroup(data,group,true)).join('')+'</div>':'<p class="intl-note">Standings will appear once nations are registered.</p>')+'</section>';
+ const rankings=renderLeaderboards(boards,{
+  title:'Stat leaders',limit:3, overviewLabel:'All player stats',overviewHref:path('stats'),
+  href:key=>path('stats')+'?stat='+key, navAttrs:' data-international-link',showJumpLinks:false
+ });
+ const results=recent.length?'<section class="intl-overview-block intl-overview-results" aria-labelledby="intl-overview-results"><header class="intl-overview-title"><h2 id="intl-overview-results">Recent results</h2><a href="'+path('results')+'" data-international-link>All results →</a></header><ul class="intl-recent-results">'+recent.map(f=>
+  '<li><small>'+e(resultDate(f).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/Chicago'}))+'</small><span>'+e(fixtureName(f.home,data))+'</span><b>'+e(f.homeScore)+' – '+e(f.awayScore)+'</b><span>'+e(fixtureName(f.away,data))+'</span></li>'
+ ).join('')+'</ul></section>':'';
+ return '<div class="intl-overview-summary">'+standings+rankings+results+'</div>';
 }
 
 function fixtureName(side,data){return side?(data.teams.find(t=>t.id===side.id)?.name||side.name):'To be confirmed';}
@@ -50,14 +90,35 @@ function calendar(windows,data){
  return '<li><div class="intl-agenda-event"><time class="intl-agenda-date" datetime="'+e(w.starts_on)+'" aria-label="'+e(dateLabel(w.starts_on))+'"><b aria-hidden="true">'+e(w.starts_on.slice(8).replace(/^0/,''))+'</b><span aria-hidden="true">'+e(format(w.starts_on,{weekday:'short'}))+'</span><span class="intl-visually-hidden">'+e(dateLabel(w.starts_on))+'</span></time><div class="intl-agenda-details"><h3>'+e(competition)+'</h3><p>'+e(stageLabel)+'</p>'+(w.ends_on!==w.starts_on?'<p>Through <time datetime="'+e(w.ends_on)+'">'+e(format(w.ends_on,{month:'short',day:'numeric',year:'numeric'}))+'</time></p>':'')+'</div>'+(twoLegs?'<span class="intl-stage-tag">2 legs</span>':'')+'</div>'+dayFixtures(fixtureDays.get(w.starts_on)||[],data)+'</li>';
  }).join('')+'</ol></section>').join('')+'</div>';
 }
-function divisionTables(data){
+function standingsGroups(data){
  const divisions=data.divisions||INTERNATIONAL_DIVISIONS;
  const groups=divisions.map(d=>({...d,teams:data.teams.filter(t=>(t.divisionId||internationalDivisionFor(t.id))===d.id)}));
  const unassigned=data.teams.filter(t=>!divisions.some(d=>d.id===(t.divisionId||internationalDivisionFor(t.id))));
  if(unassigned.length)groups.push({id:'unassigned',name:'Division to be confirmed',teams:unassigned});
+ return groups;
+}
+function divisionTables(data){
+ const groups=standingsGroups(data);
  return '<div class="intl-overall">'+standingsGroup(data,{id:'overall',name:'Overall Standings',teams:data.teams})+'</div><div class="intl-division-grid">'+groups.filter(g=>g.teams.length).map(g=>standingsGroup(data,g)).join('')+'</div>';
 }
-function standingsGroup(data,g){
- const ids=new Set(g.teams.map(t=>t.id)),rows=data.standings.filter(r=>ids.has(r.id));
- return '<section class="intl-division" aria-labelledby="intl-division-'+e(g.id)+'"><header class="intl-division-heading"><span class="section-kicker">Intercontinental Cup · League stage</span><h2 id="intl-division-'+e(g.id)+'">'+e(g.name)+'</h2><span class="intl-division-count">'+g.teams.length+' nations</span></header><div class="intl-table-scroll" role="region" aria-label="'+e(g.name)+' standings" tabindex="0"><table class="intl-table"><caption class="intl-visually-hidden">'+e(g.name)+' standings</caption><thead><tr><th scope="col">Nation</th>'+['P','W','D','L','GF','GA','GD','PTS'].map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>{const t=g.teams.find(t=>t.id===r.id);return '<tr><th scope="row"><a href="'+teamLink(t)+'">'+flag(t)+e(t.name)+'</a></th>'+['played','wins','draws','losses','goalsFor','goalsAgainst','goalDifference','points'].map(k=>'<td>'+e(r[k])+'</td>').join('')+'</tr>';}).join('')+'</tbody></table></div></section>';
+function standingsGroup(data,group,compact=false){
+ const ids=new Set(group.teams.map(t=>t.id));
+ const members=new Map(group.teams.map(t=>[t.id,t]));
+ const ranked=data.standings.filter(r=>ids.has(r.id));
+ const rows=compact?ranked.slice(0,5):ranked;
+ const columns=compact?[['played','P'],['goalDifference','GD'],['points','PTS']]:[
+  ['played','P'],['wins','W'],['draws','D'],['losses','L'],['goalsFor','GF'],['goalsAgainst','GA'],['goalDifference','GD'],['points','PTS']
+ ];
+ const heading=compact?'h3':'h2';
+ return '<section class="intl-division" aria-labelledby="intl-division-'+e(group.id)+'"><header class="intl-division-heading">'+
+  (compact?'':'<span class="section-kicker">Intercontinental Cup · League stage</span>')+
+  '<'+heading+' id="intl-division-'+e(group.id)+'">'+e(group.name)+'</'+heading+'>'+
+  (compact?'':'<span class="intl-division-count">'+group.teams.length+' nations</span>')+
+  '</header><div class="intl-table-scroll" role="region" aria-label="'+e(group.name)+' standings" tabindex="0"><table class="intl-table">'+
+  '<caption class="intl-visually-hidden">'+e(group.name)+' standings</caption><thead><tr><th scope="col">Nation</th>'+
+  columns.map(([,label])=>'<th scope="col">'+label+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>{
+   const team=members.get(row.id);
+   return '<tr><th scope="row"><a href="'+teamLink(team)+'" data-international-link>'+flag(team)+e(team.name)+'</a></th>'+
+    columns.map(([key])=>'<td>'+e(row[key])+'</td>').join('')+'</tr>';
+  }).join('')+'</tbody></table></div></section>';
 }

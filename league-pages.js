@@ -102,14 +102,6 @@ const leaguePlayerReference = [
   ['1790040132841','Vinicimnj','COM','',true],['1790039630375','zo','PUM','15']
 ].map(([id,name,club,number,portrait])=>({id,name,club,number,portrait}));
 
-const leagueStatCategories = [
-  ['goals','Golden Boot','Goals','Attack','The finishers who turn chances into goals.'],
-  ['assists','Playmakers','Assists','Playmaking','The final pass before the celebration.'],
-  ['contributions','Total impact','Goals + assists','Playmaking','Scoring and creating, counted together.'],
-  ['tackles','Ball winners','Tackles per game','Defense','The players who win possession back.'],
-  ['clean-sheets','Shutout specialists','Defender clean sheets','Defense','Keeping the opposition off the scoreboard.'],
-  ['rating','MVP race','Average match rating','MVP','Consistency across every match.']
-];
 const leagueLiveFeeds = new Map();
 const leagueLivePending = new Set();
 function leagueOfficialSource(context,kind) {
@@ -378,20 +370,46 @@ function leagueStandingsPage(params,showNav=true) {
   const table=rows.length?`<div class="table-wrap league-standings-table"><table><caption>${context.selected.label} · ${context.division}${champion?' · Final table':''}</caption><thead><tr><th scope="col">#</th><th scope="col">Club</th><th scope="col">P</th><th scope="col">W</th><th scope="col">D</th><th scope="col">L</th><th scope="col">GF</th><th scope="col">GA</th><th scope="col">GD</th><th scope="col">Pts</th></tr></thead><tbody>${rows.map(([key,p,w,d,l,gf,ga,gd,pts],index)=>{const club=leagueClubVisual(key,context.season);return `<tr ${key===championKey?'class="league-champion-row"':''}><td>${index+1}</td><th scope="row"><a class="table-team" href="${leagueViewLink(`/clubs/${key}`,context)}" data-link><img src="${escapeHtml(club.logo)}" alt="" loading="lazy"><strong>${escapeHtml(club.name)}</strong></a></th><td>${p}</td><td>${w}</td><td>${d}</td><td>${l}</td><td>${gf}</td><td>${ga}</td><td>${signed(gd)}</td><td><strong>${pts}</strong></td></tr>`;}).join('')}</tbody></table></div>`:emptyState('Standings to follow','The table will appear when clubs and results are available for this division.');
   return pageHero('UFL · League','The standings','The title race, the chasing pack and every point in between.')+`<section class="section league-explorer">${showNav?leagueViewNavigation('/standings',context):''}${titleBanner|| (champion?`<article class="league-champion-panel"><img src="${escapeHtml(champion.image)}" alt="" class="league-champion-backdrop"><div><span class="section-kicker">Season ${context.selected.id} champions</span><h2>${escapeHtml(champion.name)}</h2><p>${rows[0][8]} points · ${rows[0][2]} wins · ${rows[0][1]} matches</p><a href="${leagueViewLink(`/clubs/${rows[0][0]}`,context)}" data-link>Meet the champions →</a></div><img class="league-champion-crest" src="${escapeHtml(champion.logo)}" alt="${escapeHtml(champion.name)} crest"></article>`:`<div class="league-directory-head"><div><span class="section-kicker">League table</span><h2>A new title race.</h2></div><span>Official table</span></div>`)}${leagueFeedNote(context,'standings')}${table}<div class="league-directory-head"><div><span class="section-kicker">Season honours</span><h2>More than the table.</h2></div></div><div class="league-honours-grid">${[['League champions',champion?.name||'To be decided'],['Season MVP','Awaiting confirmed award'],['Golden Boot','Awaiting confirmed award']].map(([title,value])=>`<article class="card"><span class="section-kicker">${title}</span><h3>${escapeHtml(value)}</h3></article>`).join('')}</div></section>`;
 }
-const leagueStatFeedKeys = {goals:'goals',assists:'assists',contributions:'goals_and_assists',tackles:'tackles_per_game','clean-sheets':'defender_cleansheet',rating:'average_match_rating'};
+const leagueStatCategories = [
+  ['goals','goals','Goals','Attack'], ['assists','assists','Assists','Playmaking'],
+  ['rating','average_match_rating','Average match rating','MVP'],
+  ['contributions','goals_and_assists','Goals + assists','Playmaking'],
+  ['tackles','tackles_per_game','Tackles per game','Defense'],
+  ['clean-sheets','defender_cleansheet','Defender clean sheets','Defense']
+];
 function leagueStatsPage(params,showNav=true) {
-  const context=leagueViewContext(params), group=params.get('category')||'All', boards=context.season?.leaderboards?.players||{};
-  const records=id=>boards[leagueStatFeedKeys[id]]?.records||[];
-  const player=row=>{
-    const matches=context.players.filter(p=>p.name.toLowerCase()===String(row.data?.name||'').toLowerCase());
-    return matches.length===1?`<a href="${leagueViewLink(`/players/${encodeURIComponent(matches[0].id)}`,context)}" data-link>${escapeHtml(row.data?.name)}</a>`:escapeHtml(row.data?.name||'Player');
-  };
-  const club=row=>{
-    if(!row.team?.name)return '';
-    const team=context.season?.teamDetails?.find(t=>t.name===row.team.name);
-    return team?`<a href="${leagueViewLink(`/clubs/${encodeURIComponent(team.key)}`,context)}" data-link>${escapeHtml(row.team.name)}</a>`:escapeHtml(row.team.name);
-  };
-  return pageHero('UFL · League','The numbers game','Goals, creators, ball winners and the season’s standout performers.')+`<section class="section league-explorer">${showNav?leagueViewNavigation('/stats',context):''}${leagueFeedNote(context,'stats')}<div class="league-directory-head"><div><span class="section-kicker">Award watch</span><h2>Who sets the standard?</h2></div><span class="season-chip">Official match statistics</span></div><div class="league-award-watch">${leagueStatCategories.filter(c=>['goals','assists','contributions','rating'].includes(c[0])).map(([id,title,metric,category])=>{const first=records(id)[0],visible=group==='All'||group===category;const href=(visible?'':leagueViewLink('/stats',context,'&category='+category))+'#stats-'+id;return `<a href="${href}" ${visible?'':'data-link'} class="league-award-card"><span>${title}</span><h3>${metric}</h3><strong>${escapeHtml(first?.stat??'—')}</strong><small>${escapeHtml(first?.data?.name||'Awaiting recorded results')}</small></a>`;}).join('')}</div><div class="league-directory-head"><div><span class="section-kicker">Leaderboards</span><h2>Every kind of impact.</h2></div></div><nav class="league-club-filters" aria-label="Statistics category">${[['All','All leaderboards'],['Attack','Attack'],['Playmaking','Playmaking & G+A'],['Defense','Defense & shutouts'],['MVP','MVP']].map(([value,label])=>`<a class="${group===value?'active':''}" href="${leagueViewLink('/stats',context,`&category=${value}`)}" data-link>${label}</a>`).join('')}</nav><div class="league-stats-grid">${leagueStatCategories.filter(c=>group==='All'||c[3]===group).map(([id,title,metric,,copy])=>`<article class="league-stat-board" id="stats-${id}"><header><span class="section-kicker">${title}</span><h2>${metric}</h2><p>${copy}</p><a href="${leagueOfficialSource(context,'stats')}/players/${leagueStatFeedKeys[id]}" target="_blank" rel="noopener noreferrer">Full official leaderboard ↗</a></header><div class="league-stat-columns"><span>Player / club</span><span>${metric}</span></div>${records(id).length?`<ol class="league-stat-records">${records(id).map(row=>`<li><div><strong>${player(row)}</strong><small>${club(row)}${row.played!=null?` · ${escapeHtml(row.played)} appearances`:''}</small></div><b>${escapeHtml(row.stat??'—')}</b></li>`).join('')}</ol>`:`<div class="league-stat-empty"><span aria-hidden="true">—</span><h3>Waiting for the first numbers.</h3><p>No recorded ${metric.toLowerCase()} yet for ${context.selected.label} ${context.division}. Results will appear here as Virtual Arena publishes them.</p></div>`}</article>`).join('')}</div></section>`;
+  const context=leagueViewContext(params);
+  return '<header class="section stats-page-heading"><p class="section-kicker">'+escapeHtml(context.selected.label)+' · '+context.division+'</p><h1 class="competition-page-title">Player stats</h1></header>'+
+    '<section class="section stats-page-content">'+(showNav?leagueViewNavigation('/stats',context):'')+
+    '<div data-legacy-league-stats>Loading stats…</div>'+leagueFeedNote(context,'stats')+'</section>';
+}
+function legacyLeagueRankings(params,renderLeaderboards) {
+  const context=leagueViewContext(params), source=context.season?.leaderboards?.players||{};
+  const boards=leagueStatCategories.filter(([, , ,group])=>!params.has('category')||params.get('category')==='All'||params.get('category')===group).map(([key,feed,label])=>({
+    key,label,sourceHref:leagueOfficialSource(context,'stats')+'/players/'+feed,
+    rows:(source[feed]?.records||[]).map((row,index)=>{
+      const name=row.data?.name||'Player';
+      const matches=context.players.filter(player=>player.name.toLowerCase()===name.toLowerCase());
+      const club=context.season?.teamDetails?.find(team=>team.name===row.team?.name);
+      return {name,rank:row.rank??index+1,team:row.team?.name,played:row.played,value:row.stat,
+        href:matches.length===1?leagueViewLink('/players/'+encodeURIComponent(matches[0].id),context):null,
+        teamHref:club?leagueViewLink('/clubs/'+encodeURIComponent(club.key),context):null};
+    })
+  }));
+  const selected=params.get('sort');
+  return renderLeaderboards(boards,{
+    selected, href:key=>leagueViewLink('/stats',context,'&sort='+key),
+    overviewHref:boards.some(board=>board.key===selected)?leagueViewLink('/stats',context):null,
+    title:'Player leaders', description:'Top 10 in each category from the saved season records.'
+  });
+}
+async function hydrateLegacyLeagueStats(root,params) {
+  try {
+    const {renderLeaderboards}=await import('/assets/league/leaderboards.js');
+    if(root.isConnected)root.innerHTML=legacyLeagueRankings(params,renderLeaderboards);
+  } catch {
+    if(root.isConnected)root.textContent='The season stats could not be loaded. Reload to try again.';
+  }
 }
 let leagueLiveRefreshTimer;
 async function refreshPublicScheduleSnapshot(path, overviewDivision) {
