@@ -1,6 +1,6 @@
-import {accessTeams,ensureTeamAccess,explicitRole,optionalRows,userAssignments,teamsConflict} from './team-access.js';
+import {accessTeams,ensureTeamAccess,roleFor,explicitRole,optionalRows,rosterAccounts,userAssignments,teamsConflict} from './team-access.js';
 import {enrollPlayer} from './enroll-player.js';
-import {rosterMoveError,seasonPlayerCount} from './season-roster-policy.js';
+import {rosterMoveError,rosterCapacity} from './season-roster-policy.js';
 
 export async function boardSeason(env,board){
  const rows=await optionalRows(env.DB,"SELECT id FROM suite_planning_leagues WHERE json_extract(payload,'$.settings.inviteBoardId')=?",[board]);
@@ -22,22 +22,24 @@ export async function approveBoardPlayer(env,season,input,actor){
  if(await db.prepare('SELECT 1 FROM team_access_audit WHERE id=?').bind(auditId).first())return;
  const existing=await explicitRole(db,userId,team.id);
  if(existing){
+  if(existing.active&&existing.role==='manager')return;
   if(!existing.active||existing.role!=='player')throw Error('An administrator must review this account’s current team assignment.');
   await db.prepare("INSERT OR IGNORE INTO team_access_audit(id,team_id,user_id,actor,action,details) SELECT ?,?,?,?,'confirm-board-signup','{}' WHERE EXISTS(SELECT 1 FROM team_access_memberships WHERE team_id=? AND user_id=? AND active=1 AND role='player')").bind(auditId,team.id,userId,actor,team.id,userId).run();
   if(!await db.prepare('SELECT 1 FROM team_access_audit WHERE id=?').bind(auditId).first())throw Error('Team assignment changed. Reload and try again.');
   return;
  }
+ if(await roleFor(db,userId,team)==='manager')return;
  const blocked=rosterMoveError(team,'signing');if(blocked)throw Error(blocked);
  const publicEnv={DB:db,LEAGUE_SUITE_DB:env.DB};
  const catalog=await accessTeams(publicEnv),assignments=await userAssignments(publicEnv,userId,catalog);
  if(assignments.some(a=>a.role==='player'&&teamsConflict(catalog.find(t=>t.id===a.teamId),team)))throw Error('This player already belongs to another team in this league.');
- const joined=await enrollPlayer(db,{team,userId,assignedBy:actor,actorId:actor,action:'approve-board-signup',details:{boardId},auditId,guard:'1',args:[],capacity:seasonPlayerCount,capacityArgs:[team.id],max:team.maxPlayers||100});
+ const joined=await enrollPlayer(db,{team,userId,assignedBy:actor,actorId:actor,action:'approve-board-signup',details:{boardId},auditId,guard:'1',args:[],...rosterCapacity(team.id),max:team.maxPlayers||100});
  if(!joined)throw Error('Check the roster limit and that this player has signed in to the UFL website.');
 }
 export async function boardRoster(env,season,boardId,players){
  const teams=await boardTeams(env,season),db=env.PUBLIC_DB;
  const ids=new Map(teams.map(t=>[t.id,t.remoteTeamId||(t.kind==='member'?t.key:null)]).filter(([,remote])=>remote));
- const roster=(await db.prepare("SELECT m.team_id,m.user_id,u.display_name FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id IN (SELECT value FROM json_each(?)) AND m.active=1 AND m.role='player' AND u.status='active'").bind(JSON.stringify([...ids.keys()])).all()).results.map(r=>({...r,team_id:ids.get(r.team_id)}));
+ const roster=(await rosterAccounts(db,[...ids.keys()])).map(row=>({team_id:ids.get(row.team_id),user_id:row.user_id,display_name:row.name||row.username}));
  const receipts=await optionalRows(db,'SELECT id FROM team_access_audit WHERE id IN (SELECT value FROM json_each(?))',[JSON.stringify(players.map(p=>receipt(boardId,p.team_id,p.user_id)))]);
  const recorded=new Set(receipts.map(r=>r.id));
  for(const p of players)p.needsRosterSync=p.status==='approved'&&!recorded.has(receipt(boardId,p.team_id,p.user_id))&&!roster.some(r=>r.user_id===p.user_id&&r.team_id===p.team_id);

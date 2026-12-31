@@ -1,7 +1,7 @@
 import {getSession,json,sameOrigin,randomToken} from '../_lib/auth.js';
-import {ensureTeamAccess,accessTeams,userAssignments,teamsConflict,playerCompetitions} from '../_lib/team-access.js';
+import {ensureTeamAccess,accessTeams,userAssignments,teamsConflict,playerCompetitions,rosterAccounts} from '../_lib/team-access.js';
 import {consumeRateLimit} from '../_lib/rate-limit.js';
-import {rosterMoveError,seasonPlayerCount,releaseFloor} from '../_lib/season-roster-policy.js';
+import {rosterMoveError,rosterCapacity,releaseFloor} from '../_lib/season-roster-policy.js';
 export async function onRequest({request,env}){
  const actor=await getSession(request,env);if(!actor||!['owner','admin'].includes(actor.role))return json({error:'Owner or administrator access required.'},403);
  if(!['GET','POST'].includes(request.method))return json({error:'Method not allowed.'},405);
@@ -12,10 +12,7 @@ export async function onRequest({request,env}){
    if(url.searchParams.has('league')){
     const scope='season:'+url.searchParams.get('league'),seasonTeams=teams.filter(t=>t.scope===scope||t.seasonLeagueIds?.includes(url.searchParams.get('league')));
     const users=(await env.DB.prepare("SELECT discord_id AS id,display_name AS name,username FROM users WHERE status='active' ORDER BY display_name COLLATE NOCASE").all()).results;
-    const members=(await env.DB.prepare("SELECT m.team_id,m.role,m.user_id,u.display_name AS name FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id IN (SELECT value FROM json_each(?)) AND m.active=1 AND u.status='active' ORDER BY u.display_name COLLATE NOCASE").bind(JSON.stringify(seasonTeams.map(t=>t.id))).all()).results;
-    const memberIds=seasonTeams.filter(t=>t.kind==='member').map(t=>t.key);
-    const inherited=memberIds.length?(await env.DB.prepare("SELECT 'member:'||t.id AS team_id,'manager' AS role,t.manager_id AS user_id,u.display_name AS name FROM member_teams t JOIN users u ON u.discord_id=t.manager_id WHERE t.id IN (SELECT value FROM json_each(?)) AND u.status='active' AND NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id='member:'||t.id AND m.user_id=t.manager_id)").bind(JSON.stringify(memberIds)).all()).results:[];
-    members.push(...inherited);
+    const members=await rosterAccounts(env.DB,seasonTeams.map(t=>t.id));
     return json({accountId:actor.discord_id,teams:seasonTeams,users,members});
    }
    const userId=url.searchParams.get('user');if(!userId)return json({accountId:actor.discord_id,teams:teams.map(({managerId,...team})=>team)});
@@ -34,12 +31,13 @@ export async function onRequest({request,env}){
   const existing=await userAssignments(env,user.discord_id,teams),write=randomToken(18),guard='EXISTS(SELECT 1 FROM team_access_versions WHERE user_id=? AND last_write=?)',args=[user.discord_id,write];
   const guards=[],guardArgs=[];
   for(const team of teams.filter(t=>t.rosterPolicies)){
-   const was=existing.some(a=>a.teamId===team.id&&a.role==='player');
-   const will=assignments.some(a=>a.teamId===team.id&&a.role==='player');
+   const was=existing.some(a=>a.teamId===team.id);
+   const will=assignments.some(a=>a.teamId===team.id);
    if(was===will)continue;
    const blocked=rosterMoveError(team,will?'signing':'managerRelease');
    if(blocked)return json({error:blocked},409);
-   guards.push(seasonPlayerCount+(will?' < ?':' > ?'));guardArgs.push(team.id,will?team.maxPlayers:releaseFloor(team));
+   const {capacity,capacityArgs}=rosterCapacity(team.id);
+   guards.push(capacity+(will?' < ?':' > ?'));guardArgs.push(...capacityArgs,will?team.maxPlayers:releaseFloor(team));
   }
   const rosterGuard=guards.length?' AND '+guards.join(' AND '):'';
   const statements=[env.DB.prepare('INSERT INTO team_access_versions(user_id,revision,last_write) SELECT ?,1,? WHERE (?=0 OR EXISTS(SELECT 1 FROM team_access_versions WHERE user_id=?))'+rosterGuard+' ON CONFLICT(user_id) DO UPDATE SET revision=team_access_versions.revision+1,last_write=excluded.last_write WHERE team_access_versions.revision=?').bind(user.discord_id,write,body.revision,user.discord_id,...guardArgs,body.revision)];

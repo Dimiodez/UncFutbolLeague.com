@@ -56,8 +56,10 @@ export async function teamReadinessApi(request,env){
    const fallback=team.key?legacyManagers.filter(row=>row.team_key===team.key):team.managerName?[{user_id:team.managerId,name:team.managerName}]:[];
    team.managers=[...rows.filter(row=>row.role==='manager'&&row.active),...fallback.filter(row=>!rows.some(m=>m.user_id===row.user_id))].map(row=>row.name).filter(Boolean);
    const players=team.players||[];
-   const extra=rows.filter(row=>row.name&&row.active&&row.role==='player'&&(!row.player_id||!players.includes(row.player_id)));
-   team.roster=players.length+extra.length;
+   const countsManagers=team.id.startsWith('member:')||team.id.startsWith('season:');
+   const extra=rows.filter(row=>row.name&&row.active&&(countsManagers||row.role==='player')&&(!row.player_id||!players.includes(row.player_id)));
+   const primary=countsManagers?fallback.filter(row=>!rows.some(m=>m.user_id===row.user_id)).length:0;
+   team.roster=players.length+extra.length+primary;
    delete team.players;
    const expiry=invites.find(row=>row.team_id===team.id)?.expiry;
    team.invite=!expiry?'none':expiry>now?'active':'expired';

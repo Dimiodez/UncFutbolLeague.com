@@ -9,10 +9,12 @@ export const TEAM_REGISTRATION_SCHEMA=[
  `CREATE UNIQUE INDEX IF NOT EXISTS member_team_club ON member_teams(ea_club_id) WHERE ea_club_id IS NOT NULL`,
  `CREATE TABLE IF NOT EXISTS member_team_leagues(id TEXT PRIMARY KEY,name TEXT NOT NULL,season TEXT NOT NULL,format TEXT NOT NULL,is_open INTEGER NOT NULL DEFAULT 0,registration_settings TEXT NOT NULL,updated_by TEXT NOT NULL)`,
  `CREATE TABLE IF NOT EXISTS member_team_applications(team_id TEXT NOT NULL REFERENCES member_teams(id),league_id TEXT NOT NULL REFERENCES member_team_leagues(id),ea_club_id TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected','withdrawn')),revision INTEGER NOT NULL DEFAULT 1,last_write TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(team_id,league_id))`,
- `CREATE UNIQUE INDEX IF NOT EXISTS member_application_club ON member_team_applications(league_id,ea_club_id) WHERE status IN ('pending','approved')`,
+ `CREATE UNIQUE INDEX IF NOT EXISTS member_application_linked_club ON member_team_applications(league_id,ea_club_id) WHERE ea_club_id<>'' AND status IN ('pending','approved')`,
  `CREATE TABLE IF NOT EXISTS member_team_hubs(team_id TEXT PRIMARY KEY REFERENCES member_teams(id),payload TEXT NOT NULL DEFAULT '{"version":1,"boards":[]}',revision INTEGER NOT NULL DEFAULT 0,created_by TEXT NOT NULL,updated_by TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
  `CREATE TABLE IF NOT EXISTS member_team_audit(id TEXT PRIMARY KEY,team_id TEXT,actor TEXT NOT NULL,action TEXT NOT NULL,before_json TEXT,after_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`
 ];
+const activeApplicationStatuses="('pending','approved')";
+const importedClub=(source,id)=>source?.settings.teams?.some(t=>t.seasonTeamKey&&String(t.eaClubId)===String(id));
 const staff=actor=>['owner','admin'].includes(actor?.role);
 const clean=value=>{if(typeof value!=='string'||!value.trim()||value.trim().length>80||/[\u0000-\u001f\u007f]/.test(value))throw Error('Enter a team name between 1 and 80 characters.');return value.trim();};
 const audit=(db,actor,action,teamId,before,after,where='1',args=[])=>db.prepare(`INSERT INTO member_team_audit(id,team_id,actor,action,before_json,after_json) SELECT ?,?,?,?,?,? WHERE ${where}`).bind(randomToken(18),teamId,actor.discord_id,action,before?JSON.stringify(before):null,JSON.stringify(after),...args);
@@ -72,20 +74,27 @@ export async function teamRegistrationApi(request,env,{session=getSession,search
     sql='manager_id=?';args=[manager.discord_id];after={managerId:manager.discord_id};
    }
    if(input.action==='link-club'){
-    const live=await db.prepare("SELECT 1 AS found FROM member_team_applications WHERE team_id=? AND status IN ('pending','approved')").bind(team.id).first();if(live)return json({error:'Withdraw pending applications or ask staff to review accepted entries before changing the EA club.'},409);
-    const club=await verify(input.club);sql='ea_club_id=?,ea_club_name=?,ea_verified_at=?';args=[club.id,club.name,club.verifiedAt];after={club};
+    const active=(await db.prepare('SELECT league_id FROM member_team_applications WHERE team_id=? AND status IN '+activeApplicationStatuses).bind(team.id).all()).results;
+    if(active.length&&team.ea_club_id)return json({error:'Withdraw pending applications or ask staff to review accepted entries before changing the EA club.'},409);
+    const club=await verify(input.club);
+    if(active.length&&(await registrationSources(env)).some(s=>active.some(a=>a.league_id===s.id)&&importedClub(s,club.id)))return json({error:'This EA club is already entered in this season. Ask league staff to review the existing team before linking.'},409);
+    sql='ea_club_id=?,ea_club_name=?,ea_verified_at=?';args=[club.id,club.name,club.verifiedAt];after={club};
    }
-   const extra=input.action==='link-club'?" AND NOT EXISTS(SELECT 1 FROM member_team_applications WHERE team_id=member_teams.id AND status IN ('pending','approved'))":'';
-   const write=randomToken(18),results=await db.batch([db.prepare(`UPDATE member_teams SET ${sql},revision=revision+1,last_write=? WHERE id=? AND revision=? AND (?=1 OR ${accessGuardSql('member_teams')})${extra}`).bind(...args,write,...guardArgs),audit(db,actor,input.action,team.id,team,after,'EXISTS(SELECT 1 FROM member_teams WHERE id=? AND last_write=?)',[team.id,write])]);
+   const linking=input.action==='link-club';
+   const extra=linking?` AND (member_teams.ea_club_id IS NULL OR NOT EXISTS(SELECT 1 FROM member_team_applications WHERE team_id=member_teams.id AND status IN ${activeApplicationStatuses}))`:'';
+   const write=randomToken(18);
+   const results=await db.batch([db.prepare(`UPDATE member_teams SET ${sql},revision=revision+1,last_write=? WHERE id=? AND revision=? AND (?=1 OR ${accessGuardSql('member_teams')})${extra}`).bind(...args,write,...guardArgs),
+    ...(linking?[db.prepare(`UPDATE member_team_applications SET ea_club_id=?,revision=revision+1 WHERE team_id=? AND status IN ${activeApplicationStatuses} AND ea_club_id='' AND EXISTS(SELECT 1 FROM member_teams WHERE id=? AND last_write=?)`).bind(after.club.id,team.id,team.id,write)]:[]),
+    audit(db,actor,input.action,team.id,team,after,'EXISTS(SELECT 1 FROM member_teams WHERE id=? AND last_write=?)',[team.id,write])]);
    if(!results[0].meta.changes)return json({error:'The team or its applications changed. Refresh before saving.'},409);return json({saved:true});
   }
   const league=await db.prepare('SELECT * FROM member_team_leagues WHERE id=?').bind(String(input.leagueId||'')).first();if(!league)throw Error('Choose an available league.');
   if(input.action==='apply'){
    const source=(await registrationSources(env)).find(s=>s.id===league.id);
-   if(!sourceOpen(league,source))return json({error:'This league is not accepting team applications.'},409);if(!team.ea_club_id)throw Error('Link the correct EA club before applying.');
-   if(source.settings.teams?.some(t=>t.seasonTeamKey&&String(t.eaClubId)===String(team.ea_club_id)))return json({error:'This EA club is already entered in this season. Open your assigned Team Hub or ask league staff to assign its manager.'},409);
+   if(!sourceOpen(league,source))return json({error:'This league is not accepting team applications.'},409);
+   if(team.ea_club_id&&importedClub(source,team.ea_club_id))return json({error:'This EA club is already entered in this season. Open your assigned Team Hub or ask league staff to assign its manager.'},409);
    const previous=await db.prepare('SELECT * FROM member_team_applications WHERE team_id=? AND league_id=?').bind(team.id,league.id).first();if(previous&&['pending','approved'].includes(previous.status))return json({error:'This team already has an application in this league.'},409);
-   const write=randomToken(18),results=await db.batch([db.prepare(`INSERT INTO member_team_applications(team_id,league_id,ea_club_id,last_write) SELECT ?,?,?,? WHERE ${teamGuard} AND EXISTS(SELECT 1 FROM member_team_leagues WHERE id=? AND is_open=1 AND registration_settings=?) ON CONFLICT(team_id,league_id) DO UPDATE SET status='pending',ea_club_id=excluded.ea_club_id,last_write=excluded.last_write,revision=member_team_applications.revision+1 WHERE member_team_applications.status IN ('rejected','withdrawn')`).bind(team.id,league.id,team.ea_club_id,write,...guardArgs,league.id,league.registration_settings),audit(db,actor,'apply',team.id,previous,{leagueId:league.id,status:'pending'},'EXISTS(SELECT 1 FROM member_team_applications WHERE team_id=? AND league_id=? AND last_write=?)',[team.id,league.id,write])]);
+   const write=randomToken(18),results=await db.batch([db.prepare(`INSERT INTO member_team_applications(team_id,league_id,ea_club_id,last_write) SELECT ?,?,?,? WHERE ${teamGuard} AND EXISTS(SELECT 1 FROM member_team_leagues WHERE id=? AND is_open=1 AND registration_settings=?) ON CONFLICT(team_id,league_id) DO UPDATE SET status='pending',ea_club_id=excluded.ea_club_id,last_write=excluded.last_write,revision=member_team_applications.revision+1 WHERE member_team_applications.status IN ('rejected','withdrawn')`).bind(team.id,league.id,team.ea_club_id||'',write,...guardArgs,league.id,league.registration_settings),audit(db,actor,'apply',team.id,previous,{leagueId:league.id,status:'pending'},'EXISTS(SELECT 1 FROM member_team_applications WHERE team_id=? AND league_id=? AND last_write=?)',[team.id,league.id,write])]);
    if(!results[0].meta.changes)return json({error:'The team or registration changed. Refresh before applying.'},409);return json({saved:true});
   }
   if(input.action==='review'||input.action==='withdraw'){

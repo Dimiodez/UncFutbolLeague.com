@@ -74,9 +74,21 @@ export async function userAssignments(env,userId,teams){
   return role?[{teamId:team.id,role,teamName:team.name,season:team.season,division:team.division}]:[];
  });
 }
-export async function accountRoster(db,teamId,roster=[],playersOnly=false){
- const rows=(await db.prepare(`SELECT m.user_id,m.role,u.display_name AS name,u.username FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.team_id=? AND m.active=1 AND u.status='active' AND (?=0 OR m.role='player') ORDER BY u.display_name`).bind(teamId,playersOnly||teamId.startsWith('season:')?1:0).all()).results;
- if(!playersOnly&&teamId.startsWith('member:'))rows.push(...await optionalRows(db,`SELECT t.manager_id AS user_id,'manager' AS role,u.display_name AS name,u.username FROM member_teams t JOIN users u ON u.discord_id=t.manager_id WHERE t.id=? AND u.status='active' AND NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=? AND m.user_id=t.manager_id)`,[teamId.slice(7),teamId]));
+export async function rosterAccounts(db,teamIds){
+ if(!teamIds.length)return [];
+ const keys=JSON.stringify(teamIds);
+ const rows=await optionalRows(db,`SELECT m.team_id,m.user_id,m.role,u.display_name AS name,u.username
+  FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id
+  WHERE m.team_id IN (SELECT value FROM json_each(?)) AND m.active=1 AND u.status='active'`,[keys]);
+ if(teamIds.some(id=>id.startsWith('member:')))rows.push(...await optionalRows(db,`SELECT 'member:'||t.id AS team_id,t.manager_id AS user_id,'manager' AS role,u.display_name AS name,u.username
+  FROM member_teams t JOIN users u ON u.discord_id=t.manager_id
+  WHERE 'member:'||t.id IN (SELECT value FROM json_each(?)) AND u.status='active'
+  AND NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id='member:'||t.id AND m.user_id=t.manager_id)`,[keys]));
+ return rows.sort((a,b)=>(a.name||a.username||'').localeCompare(b.name||b.username||''));
+}
+
+export async function accountRoster(db,teamId,roster=[]){
+ const rows=await rosterAccounts(db,[teamId]);
  const links=await optionalRows(db,'SELECT discord_id,player_id FROM team_hub_accounts');
  const result=[...roster];for(const row of rows){const linked=links.find(l=>l.discord_id===row.user_id);if(linked&&result.some(p=>p.id===linked.player_id))continue;result.push({id:'account:'+row.user_id,name:row.name||row.username,accountMember:true,membershipRole:row.role});}return result;
 }

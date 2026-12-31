@@ -42,12 +42,28 @@ test('league registration is staff controlled and off by default; application ap
  assert.equal((await s.call('alice',{action:'link-club',teamId:id,revision:1,club})).status,409);
  assert.equal((await s.call('owner',{action:'handoff',teamId:id,revision:1,managerId:'bob'})).status,200);assert.equal((await(await s.call('bob')).json()).applications[0].status,'approved');s.sql.close();
 });
-test('closed leagues, registration windows, missing EA links and repeat applications are enforced',async()=>{
+test('unlinked clubs can apply together, get a decision and link later while windows still apply',async()=>{
  const s=await setup(),id=await s.create(),apply={action:'apply',teamId:id,revision:1,leagueId:'future-league'};
  await s.call('admin',{action:'league',leagueId:'future-league',open:false});assert.equal((await s.call('alice',apply)).status,409);
- await s.call('admin',{action:'league',leagueId:'future-league',open:true});assert.equal((await s.call('alice',apply)).status,400);
- assert.equal((await s.call('alice',{action:'link-club',teamId:id,revision:1,club})).status,200);apply.revision=2;assert.equal((await s.call('alice',apply)).status,200);assert.equal((await s.call('alice',apply)).status,409);
- assert.equal((await s.call('alice',{action:'withdraw',teamId:id,revision:2,leagueId:'future-league',applicationRevision:1})).status,200);assert.equal((await s.call('alice',apply)).status,200);
+ await s.call('admin',{action:'league',leagueId:'future-league',open:true});
+ const bob=await s.create('bob',{name:'Other club'});
+ s.sql.exec("CREATE UNIQUE INDEX member_application_club ON member_team_applications(league_id,ea_club_id) WHERE status IN ('pending','approved')");
+ s.sql.exec(fs.readFileSync('migrations/202612_optional_member_ea_club.sql','utf8'));
+ s.sql.exec(fs.readFileSync('migrations/202612_optional_member_ea_club.sql','utf8'));
+ assert.equal((await s.call('alice',apply)).status,200);
+ assert.equal((await s.call('bob',{...apply,teamId:bob})).status,200);
+ assert.equal((await s.call('alice',apply)).status,409);
+ const review={action:'review',teamId:id,revision:1,leagueId:'future-league',applicationRevision:1,status:'approved'};
+ assert.equal((await s.call('admin',review)).status,200);
+ assert.equal((await s.call('admin',{...review,teamId:bob,status:'rejected'})).status,200);
+ assert.match((await(await s.call('alice')).json()).teams[0].hubUrl,/member%3A/);
+ assert.equal((await s.call('alice',{action:'link-club',teamId:id,revision:1,club})).status,200);
+ const saved=s.sql.prepare('SELECT ea_club_id,status,revision FROM member_team_applications WHERE team_id=?').get(id);
+ assert.deepEqual({...saved},{ea_club_id:club.id,status:'approved',revision:3});
+ assert.equal((await s.call('alice',{action:'link-club',teamId:id,revision:2,club})).status,409);
+ assert.equal((await s.call('bob',{...apply,teamId:bob})).status,200);
+ assert.equal((await s.call('bob',{action:'link-club',teamId:bob,revision:1,club})).status,409);
+ assert.equal(s.team(bob).ea_club_id,null);
  const settings={...s.saved.settings,windows:[{type:'registration',from:'2090-01-01',to:'2090-01-02'}]};s.sql.prepare('UPDATE preview_league_results SET draft_json=?').run(JSON.stringify({settings}));assert.equal((await(await s.call('alice')).json()).leagues[0].open,false);s.sql.close();
 });
 test('empty leagues can open member registration before fixtures exist and approved teams map back into the creation hub',async()=>{

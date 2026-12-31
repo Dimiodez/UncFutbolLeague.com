@@ -2,7 +2,7 @@ import {buildLeagueSchedule,leagueDivisions} from '../../league-suite-runtime/le
 import {leagueStandings,acceptedAppearances} from '../../league-suite-runtime/league-results.js';
 import {playerTotals,matchAwardWinner,numeric,DETAIL_FIELDS} from '../../league-suite-runtime/league-player-stats.js';
 
-import {optionalRows} from './team-access.js';
+import {rosterAccounts} from './team-access.js';
 import {seasonRosterKeys} from './season-roster-policy.js';
 
 export function nativeDivision(key){return /^s(?:3|league_[\w-]{1,80})-(6v6|10v10)$/.exec(key||'')?.[1]||null;}
@@ -31,8 +31,8 @@ async function publicRosters(db,id,teams){
  const linked=teams.filter(t=>t.seasonTeamKey||t.remoteTeamId);
  if(!db||!linked.length)return {};
  const keys=await seasonRosterKeys(db,id,linked);
- const rows=await optionalRows(db,`SELECT m.team_id,COALESCE(NULLIF(u.display_name,''),u.username) AS name FROM team_access_memberships m JOIN users u ON m.user_id=u.discord_id WHERE m.team_id IN (SELECT value FROM json_each(?)) AND m.active=1 AND m.role='player' AND u.status='active' ORDER BY name COLLATE NOCASE`,[JSON.stringify(keys)]);
- return Object.fromEntries(linked.map((team,i)=>[team.id,rows.filter(r=>r.team_id===keys[i]).map(r=>r.name)]));
+ const rows=await rosterAccounts(db,keys);
+ return Object.fromEntries(linked.map((team,i)=>[team.id,rows.filter(r=>r.team_id===keys[i]).map(r=>r.name||r.username)]));
 }
 async function publicPlayerKey(league,p){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([league,p.teamId,p.playerId])));
