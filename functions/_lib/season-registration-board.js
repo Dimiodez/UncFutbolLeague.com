@@ -15,7 +15,7 @@ export async function boardTeams(env,season){
 const receipt=(board,team,user)=>'board-signup:'+board+':'+team+':'+user;
 export async function approveBoardPlayer(env,season,input,actor){
  const db=env.PUBLIC_DB,teams=await boardTeams(env,season);
- const team=teams.find(t=>t.remoteTeamId===input.teamId||t.id==='member:'+input.teamId);
+ const team=teams.find(t=>t.remoteTeamId===input.teamId||(t.kind==='member'&&t.key===input.teamId));
  if(!team)throw Error('Add this approved team to the shared season and save it before approving players.');
  const {userId,boardId}=input,auditId=receipt(boardId,input.teamId,userId);
  // Persist the receipt in the same database as enrollment. A retry after a release cannot enroll the player again.

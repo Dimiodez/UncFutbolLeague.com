@@ -1,5 +1,5 @@
 import {getSession,json,randomToken,sameOrigin} from '../_lib/auth.js';
-import {accessTeams,ensureTeamAccess,managerGuard,optionalRows,roleFor,teamsConflict,userAssignments} from '../_lib/team-access.js';
+import {accessTeams,ensureTeamAccess,managerGuard,inheritedMemberManagers,roleFor,teamsConflict,userAssignments} from '../_lib/team-access.js';
 import {seriesRows} from '../_lib/competition-series.js';
 import {enrollPlayer,playerCapacity} from '../_lib/enroll-player.js';
 import {rosterMoveError} from '../_lib/season-roster-policy.js';
@@ -9,7 +9,7 @@ async function availableTeams(env,teams){
  const active=new Set(env.LEAGUE_SUITE_DB?(await seriesRows(env.LEAGUE_SUITE_DB)).map(row=>row.active_league):[]);
  const [explicit,owners]=await Promise.all([
   env.DB.prepare("SELECT DISTINCT m.team_id FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.role='manager' AND m.active=1 AND u.status='active'").all().then(r=>r.results),
-  optionalRows(env.DB,"SELECT 'member:'||t.id AS team_id FROM member_teams t JOIN users u ON u.discord_id=t.manager_id AND u.status='active' WHERE NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id='member:'||t.id AND m.user_id=t.manager_id)")
+  inheritedMemberManagers(env.DB,teams.map(team=>team.id))
  ]);
  const managers=new Set([...explicit,...owners].map(row=>row.team_id));
  return teams.filter(team=>{

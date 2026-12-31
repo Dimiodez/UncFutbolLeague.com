@@ -21,7 +21,7 @@ export async function registrationSources(env){
   const settings=live?{...draft.settings,...JSON.parse(live.settings)}:draft.settings;
   const id=applicationId(p.id,settings);
   if(id!==p.id)sources.delete(p.id);
-  sources.set(id,{id,settings,available:!live&&draft.registrationOpen&&(!settings.inviteBoardId||!!sources.get(id)?.available)});
+  sources.set(id,{id,settings,rosterByLeague:true,available:!live&&draft.registrationOpen&&(!settings.inviteBoardId||!!sources.get(id)?.available)});
  }
  return [...sources.values()].filter(s=>s.settings.competitionKind!=='international'&&!s.settings.internationalSchedule);
 }

@@ -1,4 +1,4 @@
-import {ensureTeamAccess,roleFor,accessGuardSql} from './team-access.js';
+import {ensureTeamAccess,roleFor,accessGuardSql,memberRosterId} from './team-access.js';
 import {getSession,json,sameOrigin,randomToken} from './auth.js';
 import {consumeRateLimit} from './rate-limit.js';
 import {searchEaClubs,verifyEaClub} from '../../league-suite-runtime/functions/_lib/ea-club-search.js';
@@ -35,12 +35,13 @@ export async function teamRegistrationApi(request,env,{session=getSession,search
   }
   if(request.method==='GET'){
    const teams=(await db.prepare(`SELECT t.*,u.display_name AS manager_name FROM member_teams t JOIN users u ON u.discord_id=t.manager_id WHERE ?=1 OR ${accessGuardSql('t')} ORDER BY t.created_at,t.id`).bind(isStaff?1:0,actor.discord_id,actor.discord_id,actor.discord_id).all()).results;
-   const applications=(await db.prepare(`SELECT a.*,l.name AS league_name,l.season,l.format FROM member_team_applications a JOIN member_teams t ON t.id=a.team_id JOIN member_team_leagues l ON l.id=a.league_id WHERE ?=1 OR ${accessGuardSql('t')}`).bind(isStaff?1:0,actor.discord_id,actor.discord_id,actor.discord_id).all()).results;
+   const applications=(await db.prepare(`SELECT a.*,l.name AS league_name,l.season,l.format,json_extract(l.registration_settings,'$.rosterByLeague') AS roster_by_league FROM member_team_applications a JOIN member_teams t ON t.id=a.team_id JOIN member_team_leagues l ON l.id=a.league_id WHERE ?=1 OR ${accessGuardSql('t')}`).bind(isStaff?1:0,actor.discord_id,actor.discord_id,actor.discord_id).all()).results;
    const configured=await registrationSources(env);
    const leagues=(await db.prepare('SELECT * FROM member_team_leagues WHERE is_open=1 OR ?=1').bind(isStaff?1:0).all()).results.map(l=>({id:l.id,name:l.name,season:l.season,format:l.format,open:sourceOpen(l,configured.find(s=>s.id===l.id)),enabled:!!l.is_open}));
    const users=isStaff?(await db.prepare("SELECT discord_id AS id,display_name AS name,username FROM users WHERE status='active' ORDER BY display_name COLLATE NOCASE").all()).results:[];
    const sources=isStaff?configured.map(r=>({id:r.id,name:r.settings.league,season:r.settings.season,format:r.settings.format})):[];
-   return json({accountId:actor.discord_id,staff:isStaff,teams:teams.map(t=>({...t,hubUrl:applications.some(a=>a.team_id===t.id&&a.status==='approved')?'/team-hub?team='+encodeURIComponent('member:'+t.id):null})),applications,leagues,users,sources});
+   for(const entry of applications)if(entry.status==='approved')entry.hubUrl='/team-hub?team='+encodeURIComponent(memberRosterId(entry.team_id,entry.roster_by_league?entry.league_id:null));
+   return json({accountId:actor.discord_id,staff:isStaff,teams:teams.map(t=>({...t,hubUrl:applications.find(a=>a.team_id===t.id&&a.hubUrl)?.hubUrl||null})),applications,leagues,users,sources});
   }
   const rate=await consumeRateLimit(env,{scope:'member-team-write',subject:actor.discord_id,limit:isStaff?60:20});if(!rate.success)return json({error:'Please wait before making more team changes.'},429);
   const raw=await request.text();if(raw.length>8192)return json({error:'Request too large.'},413);let input;try{input=JSON.parse(raw);}catch{return json({error:'Invalid request.'},400);}
@@ -51,7 +52,8 @@ export async function teamRegistrationApi(request,env,{session=getSession,search
    const source=(await registrationSources(env)).find(s=>s.id===input.leagueId);if(!source)throw Error('Connect registration from this league’s Teams section in League Suite first.');
    const settings=source.settings;
    const before=await db.prepare('SELECT * FROM member_team_leagues WHERE id=?').bind(input.leagueId).first(),after={id:input.leagueId,name:settings.league,season:settings.season,format:settings.format,open:input.open};
-   const registrationSettings=JSON.stringify({windows:settings.windows||[],startDate:settings.startDate,timeZone:settings.timeZone,maxTeamSize:settings.maxTeamSize||null});
+   const alreadyApproved=before&&!JSON.parse(before.registration_settings).rosterByLeague&&await db.prepare("SELECT 1 FROM member_team_applications WHERE league_id=? AND status='approved' LIMIT 1").bind(source.id).first();
+   const registrationSettings=JSON.stringify({windows:settings.windows||[],startDate:settings.startDate,timeZone:settings.timeZone,maxTeamSize:settings.maxTeamSize||null,...(source.rosterByLeague&&!alreadyApproved?{rosterByLeague:true}:{})});
    await db.batch([db.prepare('INSERT INTO member_team_leagues(id,name,season,format,is_open,registration_settings,updated_by) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,season=excluded.season,format=excluded.format,is_open=excluded.is_open,registration_settings=excluded.registration_settings,updated_by=excluded.updated_by').bind(input.leagueId,settings.league,settings.season,settings.format,input.open?1:0,registrationSettings,actor.discord_id),audit(db,actor,'league-registration',null,before,after)]);
    return json({saved:true});
   }

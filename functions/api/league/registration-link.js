@@ -21,7 +21,7 @@ export async function onRequest({request,env}){
  const scoped={DB:db,PUBLIC_DB:env.DB},season=await boardSeason(scoped,row.id);
  if(!season)return json({preview:true});
  if(!row.team)return json({applyUrl:applicationUrl('board:'+row.id)});
- const team=(await boardTeams(scoped,season)).find(t=>t.remoteTeamId===row.team||t.id==='member:'+row.team);
+ const team=(await boardTeams(scoped,season)).find(t=>t.remoteTeamId===row.team||(t.kind==='member'&&t.key===row.team));
  if(!team)return json({error:'Ask league staff to add this team to the shared season first.'},409);
  const actor=await getSession(request,env),user=actor?.discord_id;
  const alreadyJoined=!!user&&!!await roleFor(env.DB,user,team);

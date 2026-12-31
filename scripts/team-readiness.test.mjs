@@ -10,6 +10,8 @@ test('readiness scopes applications, honors overrides, and excludes invite secre
  try{
   sqlite.exec(`CREATE TABLE users(discord_id TEXT PRIMARY KEY,display_name TEXT,status TEXT);
    CREATE TABLE member_teams(id TEXT,name TEXT,manager_id TEXT,ea_club_id TEXT,ea_verified_at TEXT);
+   CREATE TABLE member_team_leagues(id TEXT PRIMARY KEY,registration_settings TEXT);
+   INSERT INTO member_team_leagues VALUES('ufl-6v6-20261015','{}'),('ufl-10v10-20261020','{}');
    CREATE TABLE member_team_applications(team_id TEXT,league_id TEXT,status TEXT);
    CREATE TABLE league_roster_memberships(season TEXT,division TEXT,team_key TEXT,player_id TEXT);
    CREATE TABLE league_player_aliases(alias_id TEXT);

@@ -2,7 +2,7 @@ import {json} from './auth.js';
 import {APPROVED_COMPETITIONS} from './approved-results.js';
 import {INTL_ID} from './internationals.js';
 import {ROSTER_CLUBS} from './roster-clubs.js';
-import {domesticAccessTeams,optionalRows,accessTeams} from './team-access.js';
+import {domesticAccessTeams,optionalRows,accessTeams,memberRosterId} from './team-access.js';
 
 const placeholders=count=>Array(count).fill('?').join(',');
 
@@ -16,8 +16,8 @@ export async function teamReadinessApi(request,env){
  const domestic=Boolean(scope&&ROSTER_CLUBS[scope.division]),international=scope?.division==='international';
  const scopes=[league,board&&'board:'+board].filter(Boolean);
  const [applications,preview,nations,domesticRosters,legacyManagers]=await Promise.all([
-  scopes.length?optionalRows(db,`SELECT a.team_id,a.league_id,a.status,t.name,t.manager_id,u.display_name AS manager_name,t.ea_club_id,t.ea_verified_at
-   FROM member_team_applications a JOIN member_teams t ON t.id=a.team_id LEFT JOIN users u ON u.discord_id=t.manager_id AND u.status='active'
+  scopes.length?optionalRows(db,`SELECT a.team_id,a.league_id,a.status,t.name,t.manager_id,u.display_name AS manager_name,t.ea_club_id,t.ea_verified_at,json_extract(l.registration_settings,'$.rosterByLeague') AS scoped
+   FROM member_team_applications a JOIN member_team_leagues l ON l.id=a.league_id JOIN member_teams t ON t.id=a.team_id LEFT JOIN users u ON u.discord_id=t.manager_id AND u.status='active'
    WHERE a.league_id IN (${placeholders(scopes.length)}) AND a.status IN ('approved','pending')`,scopes):[],
   board?optionalRows(env.LEAGUE_SUITE_DB,`SELECT t.id,t.name,t.manager_name,t.ea_id,t.status,b.expires,
    (SELECT COUNT(*) FROM preview_roster_members r WHERE r.board_id=b.id AND r.team_id=t.id) AS roster_count,
@@ -35,11 +35,11 @@ export async function teamReadinessApi(request,env){
  const official=domestic?domesticAccessTeams().filter(t=>t.division===scope.division).map(t=>({id:t.id,name:t.name,key:t.key,players:JSON.parse(domesticRosters.find(r=>r.team_key===t.key)?.players||'[]')})):
   nations.map(t=>({id:'international:'+t.id,name:t.name,eaClubId:t.ea_club_id,players:JSON.parse(t.players)}));
  const memberGroups=new Map();
- for(const row of applications){if(!memberGroups.has(row.team_id))memberGroups.set(row.team_id,[]);memberGroups.get(row.team_id).push(row);}
- const members=[...memberGroups.values()].map(rows=>{
+ for(const row of applications){const id=memberRosterId(row.team_id,row.scoped?row.league_id:null);if(!memberGroups.has(id))memberGroups.set(id,[]);memberGroups.get(id).push(row);}
+ const members=[...memberGroups.entries()].map(([id,rows])=>{
   const row=rows.find(t=>t.status==='approved')||rows[0];
   const pending=rows.filter(t=>t.status==='pending');
-  return {id:'member:'+row.team_id,remoteId:row.team_id,name:row.name,eaClubId:row.ea_club_id,verified:!!row.ea_verified_at,registration:row.status,
+  return {id,remoteId:row.team_id,name:row.name,eaClubId:row.ea_club_id,verified:!!row.ea_verified_at,registration:row.status,
    leagueId:pending[0]?.league_id||row.league_id,pending:pending.length,managerId:row.manager_id,managerName:row.manager_name};
  });
  const seasonTeams=league&&!scope?(await accessTeams(env)).filter(team=>team.kind==='season'&&team.scope==='season:'+league):[];
