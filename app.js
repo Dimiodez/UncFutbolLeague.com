@@ -1388,7 +1388,10 @@ function render(refreshCalendar=true,seasonResolved=false) {
     const division=(params.get('type')||params.get('division'))==='10v10'?'10v10':'6v6';
     const view=path==='/stats'?'stats':path==='/schedules'?'results':params.get('view')||'standings';
     const title=competition?({standings:'Standings',stats:'Player & team stats',results:'Schedule & results'})[view]:'Season 2 · '+division;
-    main.innerHTML=pageHero('UFL · Season archives',title,'Final league records from Virtual Arena.')+'<section class="section" data-season-archive></section>';
+    main.innerHTML=(view==='stats'
+      ?'<header class="section stats-page-heading"><p class="section-kicker">UFL Season 2 · '+division+'</p><h1 class="competition-page-title">Archived stats</h1></header>'
+      :pageHero('UFL · Season archives',title,'Final league records from Virtual Arena.'))+
+      '<section class="section'+(view==='stats'?' stats-page-content':'')+'" data-season-archive></section>';
     const root=main.querySelector('[data-season-archive]');
     import('/assets/archives/season-archive.js').then(module=>{if(root.isConnected)module.showArchive(root,division,view,params,!!competition)}).catch(()=>{if(root.isConnected)root.innerHTML='<p>Archive unavailable. <a href="">Reload archive</a></p>';});
   } else if(nativeSeasonToken(params.get('season'))&&(/^\/competitions\/(6v6|10v10)$/.test(path)||/^\/(clubs|players)(\/|$)/.test(path)||['/teams','/standings','/stats'].includes(path)||path==='/schedules'&&params.has('match'))){
@@ -1420,7 +1423,10 @@ function render(refreshCalendar=true,seasonResolved=false) {
   else if (path.startsWith('/clubs/')) main.innerHTML = leagueClubProfile(decodeURIComponent(path.slice(7)),params,showNav);
   else if (path === '/players') main.innerHTML = leaguePlayersPage(params,showNav);
   else if (path.startsWith('/players/')) main.innerHTML = leaguePlayerProfile(path.slice(9),params,showNav);
-  else if (path === '/stats') main.innerHTML = leagueStatsPage(params,showNav);
+  else if (path === '/stats') {
+    main.innerHTML=leagueStatsPage(params,showNav);
+    hydrateLegacyLeagueStats(main.querySelector('[data-legacy-league-stats]'),params);
+  }
   else if (path === '/schedules/community-events') main.innerHTML = communityEventsPage();
   else if (path === '/schedules/league-cup') main.innerHTML = leagueCupPage();
   else if (path === '/schedules/byot-tournaments') main.innerHTML = byotTournamentsPage();

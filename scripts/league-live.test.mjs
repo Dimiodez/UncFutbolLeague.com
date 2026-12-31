@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {renderLeaderboards} from '../assets/league/leaderboards.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -38,7 +39,7 @@ test('league feed rejects arbitrary origins and selectors without making an upst
   }
 });
 test('live numbers render correctly, preserve club links, escape names and never replace archive totals',()=>{
-  const context=vm.createContext({window:{},URLSearchParams,console});
+  const context=vm.createContext({window:{},URLSearchParams,console,renderLeaderboards});
   const app=read('app.js');
   vm.runInContext(read('pickems-app/season-data.js')+app.slice(0,app.indexOf('function homePage()'))+read('league-season2.js')+read('player-portraits.js')+read('league-pages.js'),context);
   const run=script=>vm.runInContext(script,context);
@@ -48,7 +49,7 @@ test('live numbers render correctly, preserve club links, escape names and never
   const table=run("leagueStandingsPage(new URLSearchParams('season=2&division=6v6'))");
   assert.match(table,/refreshes every 5 minutes/);
   assert.match(table,/>7<\/td>/);
-  const stats=run("leagueStatsPage(new URLSearchParams('season=2&division=6v6&category=Attack'))");
+  const stats=run("legacyLeagueRankings(new URLSearchParams('season=2&division=6v6&category=Attack'),renderLeaderboards)");
   assert.match(stats,/&lt;script&gt;/);
   assert.match(stats,/7<\/b>/);
   assert.match(stats,/\/clubs\/club-1790623010463\?season=2&amp;division=6v6|\/clubs\/club-1790623010463\?season=2&division=6v6/);

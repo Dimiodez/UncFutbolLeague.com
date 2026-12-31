@@ -1,9 +1,12 @@
-const metrics={goals:'Goals',assists:'Assists',rating:'Avg rating',apps:'Appearances',shots:'Shots',shotsOnTarget:'Shots on target',passes:'Pass attempts',passesCompleted:'Completed passes',passAccuracy:'Pass accuracy',tackles:'Tackles',tacklesWon:'Tackles won',interceptions:'Interceptions',saves:'Saves',yellowCards:'Yellow cards',redCards:'Red cards',manOfTheMatch:'MOTM awards'};
+import {numericRankings, renderLeaderboards} from './leaderboards.js';
+
+const metrics={goals:'Goals',assists:'Assists',rating:'Average match rating',apps:'Appearances',shots:'Shots',shotsOnTarget:'Shots on target',passes:'Pass attempts',passesCompleted:'Completed passes',passAccuracy:'Pass accuracy',tackles:'Tackles',tacklesWon:'Tackles won',tackleAccuracy:'Tackle success rate',interceptions:'Interceptions',saves:'Saves',yellowCards:'Yellow cards',redCards:'Red cards',manOfTheMatch:'MOTM awards'};
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const panel=(title,body)=>'<section class="competition-panel"><h2>'+esc(title)+'</h2>'+body+'</section>';
 // Cell content is composed of escaped text and links created below.
 function table(head,rows){return '<div class="table-wrap" tabindex="0"><table><thead><tr>'+head.map(v=>'<th scope="col">'+esc(v)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>i===0?'<th scope="row">'+v+'</th>':'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
-const value=(p,k)=>p[k]==null?'—':k==='rating'?p[k].toFixed(2):k==='passAccuracy'?(p[k]*100).toFixed(1)+'%':esc(p[k]);
+const formatStat=(number,key)=>key==='rating'?number.toFixed(2):key.endsWith('Accuracy')?number.toFixed(1)+'%':number;
+const value=(p,k)=>p[k]==null?'—':esc(formatStat(p[k],k));
 export function renderPublished(root,season,view,params,meta,nav){
  const division=season.division,base='?season='+(season.token||'3')+'&division='+division;
  const href=(path,extra='')=>path+base+extra;
@@ -42,9 +45,16 @@ export function renderPublished(root,season,view,params,meta,nav){
   }
  }else if(view==='standings')body=groups.length?groups.map(group=>panel(group.label,divisionTable(group))).join(''):panel('League table',standings(rows));
  else if(view==='stats'){
-  const k=Object.hasOwn(metrics,params.get('sort'))?params.get('sort'):'goals';
-  const list=leaders(people,k);
-  body=panel('Leaderboard','<label>Rank players by <select data-stat-sort>'+Object.entries(metrics).map(([id,label])=>'<option value="'+id+'" '+(k===id?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'+(list.length?table(['Player','Club',metrics[k],...(k==='apps'?[]:['Apps'])],list.map(p=>[player(p),club(p.teamId),value(p,k),...(k==='apps'?[]:[value(p,'apps')])])):'<p>No verified '+esc(metrics[k].toLowerCase())+' recorded yet.</p>'));
+  const boards=numericRankings(people,metrics,p=>({
+   name:p.name, href:href('/players/'+encodeURIComponent(p.profile)),
+   team:season.teams[p.teamId]?.[0], teamHref:season.teams[p.teamId]?href('/clubs/'+encodeURIComponent(p.teamId)):null,
+   played:p.apps
+  }),formatStat);
+  const selected=params.get('sort');
+  body=renderLeaderboards(boards,{
+   selected, href:key=>href('/stats','&sort='+key), overviewHref:boards.some(b=>b.key===selected)?href('/stats'):null,
+   title:'Player leaders', hideTitle:true, description:'Top 10 in each category from verified match appearances.'
+  });
  }else if(view==='clubs'){
   body=panel('Registered clubs',clubs.length?table(['Club','Played','Points'],clubs.map(([id])=>{const r=rows.find(r=>r[0]===id);return [club(id),esc(r?.[1]??0),esc(r?.[8]??0)];})):'<p>Teams will appear as they register.</p>');
  }else if(view==='players'){
@@ -62,6 +72,5 @@ export function renderPublished(root,season,view,params,meta,nav){
   const p=people.find(p=>p.profile===view.slice(8));title=p?.name||'Player unavailable';
   if(p)body=panel('Season statistics','<p>'+club(p.teamId)+(p.position?' · '+esc(p.position):'')+'</p>'+table(['Statistic','Total'],Object.entries(metrics).map(([k,label])=>[label,value(p,k)])));
  }
- root.innerHTML='<div class="published-competition"><p class="section-kicker">'+esc(season.seasonName)+' · '+division+'</p><h1 class="competition-page-title">'+esc(title)+'</h1>'+nav+(view==='overview'&&meta?.registration&&meta.applyUrl?'<p><a class="button button-primary" href="'+esc(meta.applyUrl)+'">Apply with my team</a></p>':'')+body+'</div>';
- const sort=root.querySelector('[data-stat-sort]');if(sort)sort.onchange=()=>location.assign(href('/stats','&sort='+sort.value));
+ root.innerHTML='<div class="published-competition">'+(view==='stats'&&!nav?'':'<p class="section-kicker">'+esc(season.seasonName)+' · '+division+'</p>')+'<h1 class="competition-page-title">'+esc(title)+'</h1>'+nav+(view==='overview'&&meta?.registration&&meta.applyUrl?'<p><a class="button button-primary" href="'+esc(meta.applyUrl)+'">Apply with my team</a></p>':'')+body+'</div>';
 }

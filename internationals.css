@@ -54,3 +54,73 @@
 .intl-round li b{text-align:center;color:#8ea9c6;font-size:.8rem}
 .intl-round li a{display:flex;align-items:center;justify-content:center;min-height:44px;color:#b7d8fa;font-size:.75rem}
 @media(max-width:650px){.intl-round{padding:0 1rem 1rem}.intl-round li{gap:.5rem}.intl-round li>div{font-size:.8rem;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr)}.intl-round h4{font-size:.8rem}}
+
+/* International competition summary */
+#international-section { scroll-margin-top: 92px; }
+.intl-overview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  margin-bottom: 1.7rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--red);
+  border-radius: 7px;
+  background: linear-gradient(115deg, #132c46, #0b1e32);
+  color: #f3f6fa;
+}
+.internationals-page .intl-overview-head h1 { font-size: clamp(2.5rem, 5vw, 4.4rem); margin: .4rem 0; }
+.intl-overview-head p { color: #b2c6df; margin: 0; }
+.intl-overview-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.intl-overview-actions a { border-radius: 5px; padding: .65rem .9rem; }
+.intl-overview-block { margin-block: 1.5rem 2.15rem; }
+.intl-overview-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem .9rem; margin-bottom: .9rem; }
+.internationals-page .intl-overview-title h2 { font-size: clamp(1.8rem, 3vw, 2.45rem); margin: 0; }
+.intl-overview-title > a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-size: .88rem; font-weight: 700; text-underline-offset: .18em; }
+.intl-snapshot-tables { grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0; gap: 1rem; }
+.intl-snapshot-tables .intl-division-heading { padding: .8rem 1rem; border-top-width: 1px; }
+.internationals-page .intl-snapshot-tables h3 { margin: 0; font-size: 1.35rem; }
+.intl-snapshot-tables .intl-table { min-width: 0; }
+.intl-snapshot-tables .intl-table th, .intl-snapshot-tables .intl-table td { padding: .65rem .55rem; }
+.intl-snapshot-tables .intl-table th:first-child { min-width: 0; padding-left: .85rem; white-space: normal; overflow-wrap: anywhere; }
+.intl-snapshot-tables .intl-table :is(th,td):last-child { padding-right: 1rem; }
+.intl-snapshot-tables .intl-table tr:first-child td:last-child { color: #ff7990; }
+.intl-recent-results { list-style: none; padding: 0; margin: 0; border: 1px solid #29415b; background: #10253c; border-radius: 7px; }
+.intl-recent-results li {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0,1fr) 4rem minmax(0,1fr);
+  align-items: center;
+  gap: .55rem;
+  min-height: 48px;
+  padding: .5rem .8rem;
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+.intl-recent-results li+li { border-top: 1px solid #29415b; }
+.intl-recent-results small { color: #b2c6df; }
+.intl-recent-results li span:nth-child(2) { text-align: right; }
+.intl-recent-results b { text-align: center; color: #ead396; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  .intl-snapshot-tables { grid-template-columns: 1fr; }
+  .intl-recent-results li { grid-template-columns: 3rem minmax(0,1fr) 3rem minmax(0,1fr); }
+}
+
+.internationals-page .intl-tabs { margin-bottom: 0; }
+.intl-overview-summary { min-width: 0; }
+@media (min-width: 1050px) {
+  .intl-overview-summary {
+    display: grid;
+    grid-template-columns: minmax(0,1.5fr) minmax(0,1fr);
+    grid-template-areas: "tables stats" "results stats";
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 1.25rem;
+  }
+  .intl-overview-summary .rankings { grid-area: stats; margin: 0; }
+  .intl-overview-summary .rankings-heading { min-height: 44px; gap: .35rem .6rem; }
+  .internationals-page .intl-overview-summary .rankings-heading h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); }
+  .intl-overview-standings { grid-area: tables; margin: 0; }
+  .intl-overview-results { grid-area: results; margin: 0; }
+}
