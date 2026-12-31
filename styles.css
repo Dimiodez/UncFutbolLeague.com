@@ -578,3 +578,15 @@ body:has(.competition-context) .page-hero>div{padding:0;min-height:0}
 .help-center details a,.team-requests a{color:#bcdfff}
 .team-requests ul{list-style:none;padding:0}.team-requests li{border-top:1px solid #536980;padding:.8rem 0}.team-requests li p{margin:.35rem 0}
 .team-requests button{margin:.25rem .5rem .25rem 0}
+
+.event-fixture-rounds { display: grid; gap: 8px; min-width: 0; }
+.event-fixture-round { border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.event-fixture-round > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; padding: 5px 10px; cursor: pointer; }
+.event-fixture-round > summary strong::before { content: "▸"; display: inline-block; margin-inline-end: 8px; }
+.event-fixture-round[open] > summary strong::before { transform: rotate(90deg); }
+.event-fixture-round[open] > summary { border-bottom: 1px solid var(--line); }
+.event-fixture-round > summary span, .event-round-byes { font-size: .72rem; color: var(--muted); }
+.event-fixture-round > :is(.event-league-fixtures, .event-group-matches) { padding: 6px 8px; }
+.event-fixture-round :is(.event-league-fixtures, .event-group-matches) > div { grid-template-columns: minmax(0, 1fr) 70px minmax(0, 1fr); }
+.event-fixture-round :is(.event-league-fixtures, .event-group-matches) > div > span { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.event-round-byes { margin: 0; padding: 0 8px 8px; overflow-wrap: anywhere; }

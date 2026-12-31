@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const scheduleSource = fs.readFileSync(new URL('../tournament-rounds.js', import.meta.url), 'utf8');
 
 function extractFunction(name) {
   const start = source.indexOf(`function ${name}(`);
@@ -21,7 +22,7 @@ const names = [
   'publicGroupTable', 'publicLeagueTable', 'publicGroupFixtures',
   'balancedLeagueFixtures', 'makeByotSnapshot', 'allCompetitionMatches',
   'assignCompetitionMatch', 'decideCompetitionMatch', 'recalculateCompetition',
-  'eventWinner', 'eventSchedulePath', 'eventSharePath', 'controlRoomBody',
+  'eventMatches', 'eventWinner', 'eventSchedulePath', 'eventSharePath', 'controlRoomBody',
   'adminControlRoom', 'normalizedScoreInput'
 ];
 const context = {
@@ -31,6 +32,7 @@ const context = {
   eventBoard: () => '<event-board></event-board>'
 };
 vm.createContext(context);
+vm.runInContext(scheduleSource,context);
 vm.runInContext(names.map(extractFunction).join('\n'), context);
 
 function mockForm(values) {
@@ -73,9 +75,10 @@ assert.notEqual(context.eventWinner(league), null);
 
 const renderContext = { escapeHtml: value => String(value) };
 vm.createContext(renderContext);
+vm.runInContext(scheduleSource,renderContext);
 vm.runInContext([
   'eventWinner', 'publicGroupTable', 'publicLeagueTable', 'publicGroupFixtures',
-  'editableScore', 'publicMatch', 'eventBoard'
+  'editableScore', 'publicMatch', 'eventFixtureRounds', 'eventBoard'
 ].map(extractFunction).join('\n'), renderContext);
 const leagueBoard = renderContext.eventBoard(league, true);
 assert.match(leagueBoard, /event-knockout-flow/);
@@ -86,11 +89,26 @@ const groupBoard = renderContext.eventBoard(groups, false);
 assert.match(groupBoard, /event-knockout-flow-wide/);
 assert.match(groupBoard, /event-bracket-slot/);
 
+
+const {fixtureRounds}=renderContext.UFLTournaments;
+const leagueRounds=fixtureRounds(league.leagueSnapshot.fixtures,league.names);
+assert.deepEqual(Array.from(leagueRounds, round=>round.matches.length),[6,6,6,6]);
+assert.equal(leagueRounds.every(round=>new Set(round.matches.flatMap(match=>[match.home,match.away])).size===12),true);
+assert.match(leagueBoard, /Round 1<\/strong><span>6 of 6 scored/);
+const originalIds=league.leagueSnapshot.fixtures.map(match=>match.id).join('|');
+const legacy={...league,leagueSnapshot:{...league.leagueSnapshot,fixtures:league.leagueSnapshot.fixtures.map(({round,...match})=>match)}};
+const legacyBoard=renderContext.eventBoard(legacy,true);
+assert.match(context.controlRoomBody({title:'Test round queue',snapshot:{...legacy,leagueSnapshot:{...legacy.leagueSnapshot,fixtures:legacy.leagueSnapshot.fixtures.map(match=>({...match,homeScore:'',awayScore:''}))}}}),/League · Round 1/);
+for(const match of legacy.leagueSnapshot.fixtures)assert.equal(legacyBoard.split('data-match-id="'+match.id+'"').length-1,2);
+assert.equal(legacy.leagueSnapshot.fixtures.map(match=>match.id).join('|'),originalIds);
+assert.ok(legacy.leagueSnapshot.fixtures.every(match=>match.round===undefined));
+assert.match(groupBoard,/Round 3/);
+
 const controlRoom = context.adminControlRoom([{
   id: 'league-12345', title: 'League Night', status: 'published',
   lifecycleStatus: 'live', destination: 'community-events', snapshot: league
 }], 'league-12345');
-assert.match(controlRoom, /Tournament Night Control Room/);
+assert.match(controlRoom, /Tournament Control Room/);
 assert.match(controlRoom, /Save live results/);
 assert.match(controlRoom, /Matches completed/);
 assert.equal(context.normalizedScoreInput('12'), 12);
