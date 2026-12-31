@@ -16,9 +16,11 @@ export async function memberTeamHub(request,env,actor,id,input){
  const key=id.slice('member:'.length),db=env.DB;
  const team=await db.prepare(`SELECT t.*,u.display_name AS manager_name FROM member_teams t JOIN users u ON u.discord_id=t.manager_id JOIN member_team_hubs h ON h.team_id=t.id WHERE t.id=? AND ${eligible}`).bind(key).first();
  if(!team)return json({error:'A team hub becomes available after owner/admin accepts the team into a league.'},404);
- const catalog=(await accessTeams(env)).find(t=>t.id===id),role=await roleFor(db,actor.discord_id,catalog),canEdit=role==='manager';
+ const catalog=(await accessTeams(env)).find(t=>t.id===id);
+ if(!catalog)return json({error:'Open My Teams and choose the roster for the correct league.'},404);
+ const role=await roleFor(db,actor.discord_id,catalog),canEdit=role==='manager';
  if(!staff(actor)&&!role)return json({error:'This team hub is private to its assigned managers, players and league staff.'},403);
- const leagues=(await db.prepare("SELECT l.id,l.name,l.season,l.format FROM member_team_applications a JOIN member_team_leagues l ON l.id=a.league_id WHERE a.team_id=? AND a.status='approved' ORDER BY l.season,l.name").bind(key).all()).results;
+ const leagues=(await db.prepare("SELECT l.id,l.name,l.season,l.format FROM member_team_applications a JOIN member_team_leagues l ON l.id=a.league_id WHERE a.team_id=? AND a.status='approved' AND COALESCE(json_extract(l.registration_settings,'$.rosterByLeague'),0)=0 ORDER BY l.season,l.name").bind(key).all()).results;
  const roster=await accountRoster(db,id);
  if(request.method==='GET'){
   const hub=await db.prepare('SELECT * FROM member_team_hubs WHERE team_id=?').bind(key).first();

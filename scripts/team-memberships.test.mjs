@@ -289,3 +289,92 @@ test('direct team requests require approval by an assigned manager and grant the
  assert.equal((await inbox()).requests.length,0);
  s.sql.close();
 });
+
+test('one club has separate approved 6v6 and 10v10 rosters, signup links and public squads',async()=>{
+ const s=await setup();
+ try{
+  const {workerSeason}=await import('../functions/_lib/worker-season.js');
+  const {teamReadinessApi}=await import('../functions/_lib/team-readiness.js');
+  const {onRequest:requests}=await import('../functions/api/team-requests.js');
+  s.env.LEAGUE_SUITE_DB=s.DB;
+  s.sql.exec(fs.readFileSync('migrations/202612_shared_season_planning.sql','utf8'));
+  s.sql.exec('CREATE TABLE preview_league_results(id TEXT PRIMARY KEY,draft_json TEXT,revision INTEGER,updated_at TEXT)');
+  const addUser=s.sql.prepare("INSERT INTO users(discord_id,username,display_name,role,status) VALUES(?,?,?,'member','active')");
+  const addSession=s.sql.prepare("INSERT INTO sessions(id_hash,discord_id,expires_at) VALUES(?,?,'2099-01-01')");
+  const sixPlayers=Array.from({length:6},(_,i)=>'six-'+i),tenPlayers=Array.from({length:11},(_,i)=>'ten-'+i);
+  for(const user of [...sixPlayers,...tenPlayers]){addUser.run(user,user,user);addSession.run(await sha256(user),user);}
+  const post=(body,user='admin')=>new Request(origin,{method:'POST',headers:{origin,cookie:'__Host-ufl_session='+user},body:JSON.stringify({accountId:user,...body})});
+  const plan=async body=>{const r=await seasonPlanningApi(post(body),{DB:s.DB,PUBLIC_DB:s.DB,SUITE_ACTOR:{role:'admin',discord_id:'admin'}});assert.equal(r.status,200,await r.clone().text());return r.json();};
+  const register=async(body,user='manager',status=200)=>{
+   const r=await teamRegistrationApi(body?post(body,user):new Request(origin,{headers:{cookie:'__Host-ufl_session='+user}}),s.env,{verify:async club=>club});
+   assert.equal(r.status,status,await r.clone().text());return r.json();
+  };
+  const entries=[
+   {id:'s3-six',format:'6v6',title:'Sixes',min:3,max:8,size:6},
+   {id:'s3-ten',format:'10v10',title:'Tens',min:6,max:14,size:10}
+  ];
+  const {teamId}=await register({action:'create',name:'Dual Rovers',club:{id:'123',name:'Dual Rovers',verifiedAt:'2027-01-01'}});
+  for(const row of entries){
+   const {id,format,title,min,max,size}=row;
+   row.draft=createLeagueDraft({league:title,season:'UFL Season 3',format,size,maxTeamSize:max,weekday:4,time:'21:00',spacingMinutes:30,timeZone:'America/New_York',startDate:'2027-02-04',teams:[],
+    competitionRules:{roster:{min,max,signing:'window',managerRelease:'always',selfRelease:'always'}}});
+   await plan({action:'league',id,seasonId:'season-3',revision:0,draft:row.draft});
+   await register({action:'league',leagueId:id,open:true},'admin');
+   await register({action:'apply',leagueId:id,teamId,revision:1});
+   await register({action:'review',leagueId:id,teamId,revision:1,applicationRevision:1,status:'approved'},'admin');
+   row.rosterId='member:'+teamId+':'+id;
+   row.url='/team-hub?team='+encodeURIComponent(row.rosterId);
+  }
+  const [six,ten]=entries,applicationData=await register(null);
+  assert.deepEqual(applicationData.applications.map(a=>a.hubUrl).sort(),entries.map(r=>r.url).sort());
+  const myHubs=await s.call(liveTeamHub,'manager');
+  assert.deepEqual(myHubs.teams.map(t=>t.id).sort(),entries.map(r=>r.rosterId).sort());
+  const hub=(user,{rosterId})=>s.call(liveTeamHub,user,null,'?team='+encodeURIComponent(rosterId));
+  for(const row of entries){
+   const view=await hub('manager',row);
+   assert.equal(view.team.canEdit,true);assert.equal(view.team.maxPlayers,row.max);
+   assert.deepEqual(view.roster.map(p=>p.membershipRole),['manager']);
+   row.link=await s.create('manager',row.rosterId);
+  }
+  assert.notEqual(six.link.token,ten.link.token);
+  const preview=row=>s.call(invites,null,null,'?invite='+row.link.token);
+  assert.equal((await preview(six)).team.division,'6v6');
+  assert.equal((await preview(ten)).team.division,'10v10');
+  const oldSix=six.link;six.link=await s.create('manager',six.rosterId);
+  assert.equal((await s.call(invites,null,null,'?invite='+oldSix.token)).status,404);
+  assert.equal((await preview(ten)).status,200);
+  assert.equal((await s.join('player',six.link)).hubUrl,six.url);
+  assert.equal((await hub('player',ten)).status,403);
+  const directory=await s.call(requests,'player');
+  assert.deepEqual(directory.teams.filter(t=>t.name==='Dual Rovers').map(t=>t.division).sort(),['10v10','6v6']);
+  assert.equal((await s.join('player',ten.link)).hubUrl,ten.url);
+  for(const user of sixPlayers)assert.equal((await s.join(user,six.link)).status,200);
+  assert.equal((await s.join('other',six.link)).status,409);
+  assert.equal((await s.call(requests,'other',{action:'request',teamId:ten.rosterId})).status,200);
+  const inbox=row=>s.call(requests,'manager',null,'?team='+encodeURIComponent(row.rosterId));
+  assert.deepEqual((await inbox(six)).requests,[]);
+  const [{id:requestId}]=(await inbox(ten)).requests;
+  assert.equal((await s.call(requests,'manager',{action:'approve',teamId:ten.rosterId,id:requestId})).status,200);
+  for(const user of tenPlayers)assert.equal((await s.join(user,ten.link)).status,200);
+  assert.equal((await s.join('third',ten.link)).status,409);
+  for(const row of entries){
+   const view=await hub('manager',row);
+   assert.equal(view.roster.length,row.max);
+   assert.equal(view.roster.filter(p=>p.membershipRole==='manager').length,1);
+   const team={id:'team-1',name:'Dual Rovers',remoteTeamId:teamId,eaClubId:'123'};
+   row.draft.settings.teams=[team];
+   await plan({action:'league',id:row.id,seasonId:'season-3',revision:1,draft:row.draft});
+   await plan({action:'series-activate',id:row.id,revision:0});
+   const published=await workerSeason(s.env,'s3-'+row.format);
+   assert.deepEqual(published.rosters['team-1'],view.roster.map(p=>p.name));
+   const ready=await (await teamReadinessApi(new Request(origin+'/?league='+row.id),s.env)).json();
+   assert.equal(ready.teams.find(t=>t.id===row.rosterId).roster,row.max);
+   const assigned=await s.call(assignments,'admin',null,'?league='+row.id);
+   assert.deepEqual(assigned.teams.map(t=>t.id),[row.rosterId]);
+   assert.equal(assigned.members.length,row.max);
+  }
+  assert.equal((await s.call(invites,'manager',{action:'release',teamId:six.rosterId,userId:'player'})).status,200);
+  assert.equal((await hub('player',six)).status,403);
+  assert.equal((await hub('player',ten)).status,200);
+ }finally{s.sql.close();}
+});

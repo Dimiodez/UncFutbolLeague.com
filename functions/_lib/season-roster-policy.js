@@ -1,8 +1,12 @@
-import {ensureTeamAccess,optionalRows,rosterAccounts} from './team-access.js';
+import {ensureTeamAccess,optionalRows,rosterAccounts,memberClubId,memberRosterId} from './team-access.js';
 
-export async function seasonRosterKeys(db,leagueId,teams){
- const memberIds=new Set((await optionalRows(db,'SELECT team_id FROM member_team_hubs WHERE team_id IN (SELECT value FROM json_each(?))',[JSON.stringify(teams.map(t=>t.remoteTeamId).filter(Boolean))])).map(r=>r.team_id));
- return teams.map(t=>!t.seasonTeamKey&&memberIds.has(t.remoteTeamId)?'member:'+t.remoteTeamId:'season:'+leagueId+':'+(t.seasonTeamKey||t.remoteTeamId));
+export async function seasonRosterKeys(db,leagueId,teams,registrationId=leagueId){
+ const remoteIds=teams.filter(t=>!t.seasonTeamKey&&t.remoteTeamId).map(t=>t.remoteTeamId);
+ const approvals=remoteIds.length?await optionalRows(db,`SELECT a.team_id,json_extract(l.registration_settings,'$.rosterByLeague') AS scoped
+  FROM member_team_applications a JOIN member_team_leagues l ON l.id=a.league_id JOIN member_team_hubs h ON h.team_id=a.team_id
+  WHERE a.league_id=? AND a.status='approved' AND a.team_id IN (SELECT value FROM json_each(?))`,[registrationId,JSON.stringify(remoteIds)]):[];
+ const rosterIds=new Map(approvals.map(a=>[a.team_id,memberRosterId(a.team_id,a.scoped?registrationId:null)]));
+ return teams.map(t=>t.seasonTeamKey?'season:'+leagueId+':'+t.seasonTeamKey:rosterIds.get(t.remoteTeamId)||'season:'+leagueId+':'+t.remoteTeamId);
 }
 
 export async function seasonRosterCountError(db,leagueId,settings,registrationOpen){
@@ -17,7 +21,7 @@ export async function seasonRosterCountError(db,leagueId,settings,registrationOp
  }
  if(!teams.length)return '';
  await ensureTeamAccess(db);
- const keys=await seasonRosterKeys(db,leagueId,teams);
+ const keys=await seasonRosterKeys(db,leagueId,teams,registration);
  const counts=new Map();
  for(const row of await rosterAccounts(db,keys))counts.set(row.team_id,(counts.get(row.team_id)||0)+1);
  for(const [i,key] of keys.entries()){
@@ -52,7 +56,7 @@ export function rosterCapacity(teamId){
  if(!teamId.startsWith('member:'))return {capacity:count,capacityArgs:[teamId]};
  // The primary manager occupies a seat unless an explicit row overrides their access.
  const inherited="(SELECT COUNT(*) FROM member_teams t JOIN users u ON u.discord_id=t.manager_id WHERE t.id=? AND u.status='active' AND NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=? AND m.user_id=t.manager_id))";
- return {capacity:'('+count+'+'+inherited+')',capacityArgs:[teamId,teamId.slice(7),teamId]};
+ return {capacity:'('+count+'+'+inherited+')',capacityArgs:[teamId,memberClubId(teamId),teamId]};
 }
 export function releaseFloor(team){
  return Math.max(0,...(team.rosterPolicies||[]).filter(p=>!initialRegistration(p,new Date())).map(p=>p.rule.min));

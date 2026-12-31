@@ -27,10 +27,10 @@ async function ballotId(league,fixture){
  return 2**50+bytes.slice(0,6).reduce((id,byte)=>id*256+byte,0);
 }
 
-async function publicRosters(db,id,teams){
- const linked=teams.filter(t=>t.seasonTeamKey||t.remoteTeamId);
+async function publicRosters(db,id,settings){
+ const linked=settings.teams.filter(t=>t.seasonTeamKey||t.remoteTeamId);
  if(!db||!linked.length)return {};
- const keys=await seasonRosterKeys(db,id,linked);
+ const keys=await seasonRosterKeys(db,id,linked,settings.inviteBoardId?'board:'+settings.inviteBoardId:id);
  const rows=await rosterAccounts(db,keys);
  return Object.fromEntries(linked.map((team,i)=>[team.id,rows.filter(r=>r.team_id===keys[i]).map(r=>r.name||r.username)]));
 }
@@ -53,7 +53,7 @@ export async function workerSeason(env,key,match=null){
  const standings=leagueStandings(draft).map(t=>[t.id,t.played,t.wins,t.draws||0,t.played-t.wins-(t.draws||0),t.goalsFor,t.goalsAgainst,t.goalsFor-t.goalsAgainst,t.points]);
  const totals=playerTotals(acceptedAppearances(draft).filter(p=>!p.statsUnderReview),settings.pageContent?.stats);
  const players=await Promise.all(totals.map(async p=>({profile:await publicPlayerKey(row.id,p),name:p.name,teamId:p.teamId,position:p.position,apps:p.apps,rating:p.averageRating,...Object.fromEntries(Object.keys(p.totals).map(k=>[k,p.known[k]?p.totals[k]:null])),passAccuracy:p.passAccuracy,tackleAccuracy:p.tackleAccuracy})));
- const rosters=await publicRosters(env.PUBLIC_DB||env.DB,row.id,settings.teams);
+ const rosters=await publicRosters(env.PUBLIC_DB||env.DB,row.id,settings);
  const ids=await Promise.all(fixtures.map(f=>ballotId(row.id,f)));
  if(new Set(ids).size!==ids.length)throw Error('Conflicting fixture identities.');
  let report=null;

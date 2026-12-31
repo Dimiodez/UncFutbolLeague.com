@@ -17,6 +17,11 @@ export const ACCESS_SCHEMA=[
 const initialized=new WeakMap();
 export async function ensureTeamAccess(db){if(!initialized.has(db)){const ready=db.batch(ACCESS_SCHEMA.map(sql=>db.prepare(sql)));initialized.set(db,ready);try{await ready;}catch(error){initialized.delete(db);throw error;}}else await initialized.get(db);}
 export async function optionalRows(db,sql,args=[]){try{return (await db.prepare(sql).bind(...args).all()).results;}catch(error){if(/no such table:/.test(String(error)))return [];throw error;}}
+export function memberRosterId(clubId,leagueId){
+ return 'member:'+clubId+(leagueId?':'+leagueId:'');
+}
+export const memberClubId=teamId=>teamId.slice('member:'.length).split(':',1)[0];
+
 export function domesticAccessTeams(){
  const teams=Object.entries(ROSTER_CLUBS).flatMap(([division,rows])=>rows.map(t=>({id:division+':'+t.key,key:t.key,name:t.name,division,season:'2',scope:'s2-'+division,kind:'league',maxPlayers:null,publicUrl:'/clubs/'+encodeURIComponent(t.key)+'?season=2&division='+division})));
  if(!teams.some(t=>t.id==='10v10:NSH'))teams.push({id:'10v10:NSH',key:'NSH',name:'UFL Night Shift',division:'10v10',season:'2',scope:'s2-10v10',kind:'league',maxPlayers:null,publicUrl:'/clubs/NSH?season=2&division=10v10'});
@@ -27,8 +32,14 @@ export async function accessTeams(env){
  for(const t of [{key:'fc-sandy-bums',name:'FC Sandy Bums'},{key:'fc-mountains',name:'FC Mountains'}])teams.push({...t,id:'house:'+t.key,division:'house',season:'FC27',scope:null,kind:'house',maxPlayers:null,publicUrl:'/clubs'});
  const nationals=await optionalRows(env.DB,'SELECT id,name FROM international_teams');
  teams.push(...nationals.map(t=>({id:'international:'+t.id,key:t.id,name:t.name,division:'international',season:'FC27',scope:'fc27-internationals',kind:'international',maxPlayers:null,publicUrl:'/internationals'})));
- const registered=await optionalRows(env.DB,`SELECT t.id,t.name,t.manager_id,l.id AS league_id,l.season,l.format,l.registration_settings FROM member_teams t JOIN member_team_hubs h ON h.team_id=t.id JOIN member_team_applications a ON a.team_id=t.id AND a.status='approved' JOIN member_team_leagues l ON l.id=a.league_id ORDER BY l.season,l.id`);
- for(const row of registered){const previous=teams.find(t=>t.id==='member:'+row.id),settings=JSON.parse(row.registration_settings||'{}');if(previous){previous.leagueIds.push(row.league_id);continue;}teams.push({id:'member:'+row.id,key:row.id,name:row.name,division:row.format,season:row.season,scope:null,kind:'member',managerId:row.manager_id,leagueIds:[row.league_id],maxPlayers:Number.isSafeInteger(settings.maxTeamSize)?settings.maxTeamSize:null,publicUrl:'/my-teams'});}
+ const registered=await optionalRows(env.DB,`SELECT t.id,t.name,t.manager_id,l.id AS league_id,l.season,l.name AS league_name,l.format,l.registration_settings FROM member_teams t JOIN member_team_hubs h ON h.team_id=t.id JOIN member_team_applications a ON a.team_id=t.id AND a.status='approved' JOIN member_team_leagues l ON l.id=a.league_id ORDER BY l.season,l.id`);
+ for(const row of registered){
+  const settings=JSON.parse(row.registration_settings||'{}');
+  const leagueId=settings.rosterByLeague?row.league_id:null;
+  const id=memberRosterId(row.id,leagueId),previous=teams.find(t=>t.id===id);
+  if(previous){previous.leagueIds.push(row.league_id);continue;}
+  teams.push({id,key:row.id,name:row.name,division:row.format,season:row.season,scope:leagueId?'registered:'+leagueId:null,leagueName:row.league_name,kind:'member',managerId:row.manager_id,leagueIds:[row.league_id],rosterLeagueId:leagueId,maxPlayers:Number.isSafeInteger(settings.maxTeamSize)?settings.maxTeamSize:null,publicUrl:'/my-teams?team='+encodeURIComponent(row.id)+'#team-applications'});
+ }
  if(env.LEAGUE_SUITE_DB){const saved=await optionalRows(env.LEAGUE_SUITE_DB,"SELECT json_extract(draft_json,'$.settings') AS settings FROM preview_league_results");for(const row of saved){const s=JSON.parse(row.settings||'{}');if(/Season 2/i.test(s.season||'')&&Number.isSafeInteger(s.maxTeamSize))for(const t of teams.filter(t=>t.kind==='league'&&t.division===s.format))t.maxPlayers=s.maxTeamSize;}}
  if(env.LEAGUE_SUITE_DB){
   const plans=await optionalRows(env.LEAGUE_SUITE_DB,`SELECT l.id,l.name,s.name AS season,coalesce(json_extract(r.draft_json,'$.settings'),json_extract(l.payload,'$.settings')) AS settings,
@@ -39,7 +50,7 @@ export async function accessTeams(env){
    const registration=settings.inviteBoardId?'board:'+settings.inviteBoardId:plan.id;
    const participating=new Set(teams.filter(t=>t.kind==='member'&&t.leagueIds.includes(registration)));
    for(const entry of settings.teams||[]){
-    const member=entry.remoteTeamId&&teams.find(t=>t.id==='member:'+entry.remoteTeamId);
+    const member=entry.remoteTeamId&&teams.find(t=>t.kind==='member'&&t.key===entry.remoteTeamId&&t.leagueIds.includes(registration));
     const key=entry.seasonTeamKey||(!member&&entry.remoteTeamId);
     if(key){
      const team={id:scope+':'+key,key,name:entry.name,leagueName:plan.name,season:plan.season,division:settings.format,scope,kind:'season',registrationOpen:!!plan.registrationOpen,maxPlayers:settings.maxTeamSize,remoteTeamId:entry.remoteTeamId};
@@ -74,17 +85,24 @@ export async function userAssignments(env,userId,teams){
   return role?[{teamId:team.id,role,teamName:team.name,season:team.season,division:team.division}]:[];
  });
 }
+export async function inheritedMemberManagers(db,teamIds){
+ const teams=teamIds.filter(id=>id.startsWith('member:')).map(id=>[id,memberClubId(id)]);
+ if(!teams.length)return [];
+ return optionalRows(db,`SELECT json_extract(ids.value,'$[0]') AS team_id,t.manager_id AS user_id,'manager' AS role,u.display_name AS name,u.username
+  FROM json_each(?) ids JOIN member_teams t ON t.id=json_extract(ids.value,'$[1]')
+  JOIN users u ON u.discord_id=t.manager_id AND u.status='active'
+  WHERE NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=json_extract(ids.value,'$[0]') AND m.user_id=t.manager_id)`,[JSON.stringify(teams)]);
+}
+
 export async function rosterAccounts(db,teamIds){
  if(!teamIds.length)return [];
- const keys=JSON.stringify(teamIds);
- const rows=await optionalRows(db,`SELECT m.team_id,m.user_id,m.role,u.display_name AS name,u.username
-  FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id
-  WHERE m.team_id IN (SELECT value FROM json_each(?)) AND m.active=1 AND u.status='active'`,[keys]);
- if(teamIds.some(id=>id.startsWith('member:')))rows.push(...await optionalRows(db,`SELECT 'member:'||t.id AS team_id,t.manager_id AS user_id,'manager' AS role,u.display_name AS name,u.username
-  FROM member_teams t JOIN users u ON u.discord_id=t.manager_id
-  WHERE 'member:'||t.id IN (SELECT value FROM json_each(?)) AND u.status='active'
-  AND NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id='member:'||t.id AND m.user_id=t.manager_id)`,[keys]));
- return rows.sort((a,b)=>(a.name||a.username||'').localeCompare(b.name||b.username||''));
+ const [rows,managers]=await Promise.all([
+  optionalRows(db,`SELECT m.team_id,m.user_id,m.role,u.display_name AS name,u.username
+   FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id
+   WHERE m.team_id IN (SELECT value FROM json_each(?)) AND m.active=1 AND u.status='active'`,[JSON.stringify(teamIds)]),
+  inheritedMemberManagers(db,teamIds)
+ ]);
+ return [...rows,...managers].sort((a,b)=>(a.name||a.username||'').localeCompare(b.name||b.username||''));
 }
 
 export async function accountRoster(db,teamId,roster=[]){
