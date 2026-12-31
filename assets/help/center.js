@@ -1,5 +1,6 @@
 import {sections} from './topics.js';
 import {workspaceExamples} from './workspace-examples.js';
+import {screenshots} from './screenshots.js';
 function element(tag,text){const el=document.createElement(tag);el.textContent=text;return el;}
 export function showHelp(root){
  root.classList.add('help-center');
@@ -19,19 +20,22 @@ export function showHelp(root){
     for(const step of example.steps)steps.append(element('li',step));
     details.append(heading,steps);
    }
-   if(picture||example)details.addEventListener('toggle',()=>{
+   const images=[];
+   if(picture)images.push([picture+'.png',picture==='find-results'?'Season archive match report':['team-draws','arcade'].includes(picture)?title:'Example screen for '+title.toLowerCase()]);
+   if(example)images.push([example.image+'.webp',example.caption]);
+   for(const [file,caption] of screenshots[id]||[]){
+    images.push([file.includes('.')?file:file+'.webp',caption]);
+   }
+   if(images.length)details.addEventListener('toggle',()=>{
     if(!details.open||details.querySelector('figure'))return;
-    const images=[];
-    if(picture)images.push([picture+'.png',picture==='find-results'?'Season archive match report':['team-draws','arcade'].includes(picture)?title:'Example screen for '+title.toLowerCase()]);
-    if(example)images.push([example.image+'.webp',example.caption]);
     for(const [file,caption] of images){
      const fig=document.createElement('figure'),img=document.createElement('img'),full=element('a','View full-size screenshot');
-     img.src='/assets/help/'+file;img.alt=caption;
-     full.href=img.src;full.target='_blank';full.rel='noopener';full.setAttribute('aria-label','View full-size screenshot for '+title+' (opens a new tab)');
+     img.src='/assets/help/'+file;img.alt=caption;img.decoding='async';
+     full.href=img.src;full.target='_blank';full.rel='noopener';full.setAttribute('aria-label','View full-size screenshot (opens a new tab). '+caption);
      fig.append(img,element('figcaption',caption),full);details.append(fig);
     }
    });
-   block.append(details);topics.push({group,block,details,text:[group,title,copy,example?.title,...(example?.steps||[])].join(' ').toLowerCase()});
+   block.append(details);topics.push({group,block,details,text:[group,title,copy,example?.title,...(example?.steps||[]),...images.map(([,caption])=>caption)].join(' ').toLowerCase()});
   }
  }
  function filter(){
