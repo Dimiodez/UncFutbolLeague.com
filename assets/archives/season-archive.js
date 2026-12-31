@@ -52,13 +52,12 @@ export async function showArchive(root,division,view,params,inCompetition=false)
  const defaultOrder=['goals','assists','average_match_rating'];
  const top=defaultOrder.flatMap(key=>boards.filter(board=>board.key===key));
  const ordered=[...top,...boards.filter(board=>!defaultOrder.includes(board.key))];
- const legacyStat=({ratings:'average_match_rating',rating:'average_match_rating'})[location.hash.replace('#stats-','')];
- const selected=params.get('stat')||legacyStat;
- const scopeLink=(value,label)=>'<a href="'+safe(filterUrl({kind:value==='players'?null:value,stat:null}))+'" data-link'+(value===kind?' aria-current="page"':'')+'>'+label+'</a>';
+ const selected=params.get('rankings')==='full'?params.get('stat'):null;
+ const scopeLink=(value,label)=>'<a href="'+safe(filterUrl({kind:value==='players'?null:value,stat:null,rankings:null}))+'" data-link'+(value===kind?' aria-current="page"':'')+'>'+label+'</a>';
  body.innerHTML='<nav class="rankings-scope" aria-label="Statistics scope">'+scopeLink('players','Player stats')+scopeLink('teams','Team stats')+'</nav>'+
   renderLeaderboards(ordered,{
-   selected, href:key=>filterUrl({kind:players?null:kind,stat:key}),
-   overviewHref:ordered.some(b=>b.key===selected)?filterUrl({kind:players?null:kind,stat:null}):null,
+   selected, href:key=>filterUrl({kind:players?null:kind,stat:key,rankings:'full'}),
+   overviewHref:ordered.some(b=>b.key===selected)?filterUrl({kind:players?null:kind,stat:null,rankings:null}):null,
    title:players?'Player leaders':'Team rankings', hideTitle:true,
    description:'Top 10 in each category from the final Season 2 records.'
   });
