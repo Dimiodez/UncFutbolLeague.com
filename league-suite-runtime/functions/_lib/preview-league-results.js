@@ -1,4 +1,5 @@
 import {seasonRosterCountError} from '../../../functions/_lib/season-roster-policy.js';
+import {domesticClubGuard,hasDomesticClubConflict,domesticClubConflictMessage} from '../../../functions/_lib/domestic-club-identity.js';
 import {validateCompetitionRules} from '../../competition-rules.js';
 import {getSession,json,sameOrigin} from './auth.js';
 import {buildLeagueSchedule} from '../../league-engine.js';
@@ -51,8 +52,12 @@ export async function previewLeagueResultsApi(request,env){
    if(rosterError)return json({error:rosterError},409);
    const snapshot=JSON.stringify({settings:draft.settings,acceptedResults:draft.acceptedResults});
    if(settings.sharedPlanRevision){
-    const added=await env.DB.prepare('INSERT OR IGNORE INTO preview_league_results(id,draft_json) SELECT id,? FROM suite_planning_leagues WHERE id=? AND revision=?').bind(snapshot,id,settings.sharedPlanRevision).run();
-    if(!added.meta.changes)return json({error:'The shared setup changed. Reload before enabling collection.'},409);
+    const clubGuard=domesticClubGuard(id,draft.settings);
+    const added=await env.DB.prepare('INSERT OR IGNORE INTO preview_league_results(id,draft_json) SELECT id,? FROM suite_planning_leagues WHERE id=? AND revision=?'+clubGuard.sql).bind(snapshot,id,settings.sharedPlanRevision,...clubGuard.args).run();
+    if(!added.meta.changes){
+     if(await hasDomesticClubConflict(env.DB,clubGuard))return json({error:domesticClubConflictMessage},409);
+     return json({error:'The shared setup changed. Reload before enabling collection.'},409);
+    }
    }else await env.DB.prepare('INSERT INTO preview_league_results(id,draft_json) VALUES(?,?)').bind(id,snapshot).run();
    return json({saved:true});
   }

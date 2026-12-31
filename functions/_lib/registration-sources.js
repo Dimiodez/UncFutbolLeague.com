@@ -9,7 +9,7 @@ export async function registrationSources(env){
  const db=env.LEAGUE_SUITE_DB;
  if(!db)return [];
  const [plans,tracked,boards]=await Promise.all([
-  optionalRows(db,'SELECT id,payload FROM suite_planning_leagues'),
+  optionalRows(db,'SELECT id,season_id,payload FROM suite_planning_leagues'),
   optionalRows(db,"SELECT id,json_extract(draft_json,'$.settings') AS settings, json_extract(draft_json,'$.archivedAt') AS archived_at FROM preview_league_results"),
   optionalRows(db,'SELECT id,settings,is_open,expires FROM preview_registration_boards')
  ]);
@@ -21,7 +21,7 @@ export async function registrationSources(env){
   const settings=live?{...draft.settings,...JSON.parse(live.settings)}:draft.settings;
   const id=applicationId(p.id,settings);
   if(id!==p.id)sources.delete(p.id);
-  sources.set(id,{id,settings,rosterByLeague:true,available:!live&&draft.registrationOpen&&(!settings.inviteBoardId||!!sources.get(id)?.available)});
+  sources.set(id,{id,settings,seasonId:p.season_id,rosterByLeague:true,available:!live&&draft.registrationOpen&&(!settings.inviteBoardId||!!sources.get(id)?.available)});
  }
  return [...sources.values()].filter(s=>s.settings.competitionKind!=='international'&&!s.settings.internationalSchedule);
 }

@@ -290,7 +290,7 @@ test('direct team requests require approval by an assigned manager and grant the
  s.sql.close();
 });
 
-test('one club has separate approved 6v6 and 10v10 rosters, signup links and public squads',async()=>{
+test('one manager can run distinct 6v6 and 10v10 clubs with independent signup and one player entry per league',async()=>{
  const s=await setup();
  try{
   const {workerSeason}=await import('../functions/_lib/worker-season.js');
@@ -310,16 +310,21 @@ test('one club has separate approved 6v6 and 10v10 rosters, signup links and pub
    assert.equal(r.status,status,await r.clone().text());return r.json();
   };
   const entries=[
-   {id:'s3-six',format:'6v6',title:'Sixes',min:3,max:8,size:6},
-   {id:'s3-ten',format:'10v10',title:'Tens',min:6,max:14,size:10}
+   {id:'s3-six',format:'6v6',title:'Sixes',name:'Sixes Rovers',clubId:'123',min:3,max:8,size:6},
+   {id:'s3-ten',format:'10v10',title:'Tens',name:'Tens Athletic',clubId:'456',min:6,max:14,size:10}
   ];
-  const {teamId}=await register({action:'create',name:'Dual Rovers',club:{id:'123',name:'Dual Rovers',verifiedAt:'2027-01-01'}});
   for(const row of entries){
-   const {id,format,title,min,max,size}=row;
+   const {id,format,title,min,max,size,name,clubId}=row;
+   const {teamId}=await register({action:'create',name,club:{id:clubId,name,verifiedAt:'2027-01-01'}});
+   row.teamId=teamId;
    row.draft=createLeagueDraft({league:title,season:'UFL Season 3',format,size,maxTeamSize:max,weekday:4,time:'21:00',spacingMinutes:30,timeZone:'America/New_York',startDate:'2027-02-04',teams:[],
     competitionRules:{roster:{min,max,signing:'window',managerRelease:'always',selfRelease:'always'}}});
    await plan({action:'league',id,seasonId:'season-3',revision:0,draft:row.draft});
    await register({action:'league',leagueId:id,open:true},'admin');
+   if(format==='10v10'){
+    const conflict=await register({action:'apply',leagueId:id,teamId:entries[0].teamId,revision:1},'manager',409);
+    assert.match(conflict.error,/separate club/);
+   }
    await register({action:'apply',leagueId:id,teamId,revision:1});
    await register({action:'review',leagueId:id,teamId,revision:1,applicationRevision:1,status:'approved'},'admin');
    row.rosterId='member:'+teamId+':'+id;
@@ -346,7 +351,13 @@ test('one club has separate approved 6v6 and 10v10 rosters, signup links and pub
   assert.equal((await s.join('player',six.link)).hubUrl,six.url);
   assert.equal((await hub('player',ten)).status,403);
   const directory=await s.call(requests,'player');
-  assert.deepEqual(directory.teams.filter(t=>t.name==='Dual Rovers').map(t=>t.division).sort(),['10v10','6v6']);
+  assert.deepEqual(directory.teams.filter(t=>entries.some(r=>r.name===t.name)).map(t=>t.division).sort(),['10v10','6v6']);
+  const rival=await register({action:'create',name:'Sixes Rival'},'second');
+  await register({action:'apply',teamId:rival.teamId,leagueId:six.id,revision:1},'second');
+  await register({action:'review',teamId:rival.teamId,leagueId:six.id,revision:1,applicationRevision:1,status:'approved'},'admin');
+  const rivalId='member:'+rival.teamId+':'+six.id,rivalLink=await s.create('second',rivalId);
+  assert.match((await s.join('player',rivalLink)).error,/another team in this competition/);
+  assert.equal((await s.call(requests,'player',{action:'request',teamId:rivalId})).status,409);
   assert.equal((await s.join('player',ten.link)).hubUrl,ten.url);
   for(const user of sixPlayers)assert.equal((await s.join(user,six.link)).status,200);
   assert.equal((await s.join('other',six.link)).status,409);
@@ -361,7 +372,7 @@ test('one club has separate approved 6v6 and 10v10 rosters, signup links and pub
    const view=await hub('manager',row);
    assert.equal(view.roster.length,row.max);
    assert.equal(view.roster.filter(p=>p.membershipRole==='manager').length,1);
-   const team={id:'team-1',name:'Dual Rovers',remoteTeamId:teamId,eaClubId:'123'};
+   const team={id:'team-1',name:row.name,remoteTeamId:row.teamId,eaClubId:row.clubId};
    row.draft.settings.teams=[team];
    await plan({action:'league',id:row.id,seasonId:'season-3',revision:1,draft:row.draft});
    await plan({action:'series-activate',id:row.id,revision:0});
@@ -370,8 +381,8 @@ test('one club has separate approved 6v6 and 10v10 rosters, signup links and pub
    const ready=await (await teamReadinessApi(new Request(origin+'/?league='+row.id),s.env)).json();
    assert.equal(ready.teams.find(t=>t.id===row.rosterId).roster,row.max);
    const assigned=await s.call(assignments,'admin',null,'?league='+row.id);
-   assert.deepEqual(assigned.teams.map(t=>t.id),[row.rosterId]);
-   assert.equal(assigned.members.length,row.max);
+   assert.equal(assigned.teams.find(t=>t.id===row.rosterId)?.managerId,'manager');
+   assert.equal(assigned.members.filter(member=>member.team_id===row.rosterId).length,row.max);
   }
   assert.equal((await s.call(invites,'manager',{action:'release',teamId:six.rosterId,userId:'player'})).status,200);
   assert.equal((await hub('player',six)).status,403);
