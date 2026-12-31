@@ -1393,7 +1393,7 @@ function render(refreshCalendar=true,seasonResolved=false) {
       :pageHero('UFL · Season archives',title,'Final league records from Virtual Arena.'))+
       '<section class="section'+(view==='stats'?' stats-page-content':'')+'" data-season-archive></section>';
     const root=main.querySelector('[data-season-archive]');
-    import('/assets/archives/season-archive.js?v=archive-top-10').then(module=>{if(root.isConnected)module.showArchive(root,division,view,params,!!competition)}).catch(()=>{if(root.isConnected)root.innerHTML='<p>Archive unavailable. <a href="">Reload archive</a></p>';});
+    import('/assets/archives/season-archive.js?v=stats-category-tabs').then(module=>{if(root.isConnected)module.showArchive(root,division,view,params,!!competition)}).catch(()=>{if(root.isConnected)root.innerHTML='<p>Archive unavailable. <a href="">Reload archive</a></p>';});
   } else if(nativeSeasonToken(params.get('season'))&&(/^\/competitions\/(6v6|10v10)$/.test(path)||/^\/(clubs|players)(\/|$)/.test(path)||['/teams','/standings','/stats'].includes(path)||path==='/schedules'&&params.has('match'))){
     const division=competition?.division||(params.get('division')==='10v10'?'10v10':'6v6');
     const view=path.startsWith('/competitions/')?'overview':path==='/teams'?'clubs':path==='/schedules'?'match':path.slice(1);

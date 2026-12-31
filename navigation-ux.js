@@ -85,7 +85,7 @@
   if(intent.newPage){scrollTo({left:0,top:0,behavior:'instant'});const h=main.querySelector('h1')||main;h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}
  }
  function scrollCompetitionTabs(main){
-  for(const nav of main.querySelectorAll?.('.competition-context-tabs')||[]){const active=nav.querySelector('[aria-current="page"]');if(active&&nav.scrollWidth>nav.clientWidth)nav.scrollLeft+=active.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-active.offsetWidth)/2;}
+  for(const nav of main.querySelectorAll?.('.competition-context-tabs, .rankings-categories')||[]){const active=nav.querySelector('[aria-current="page"]');if(active&&nav.scrollWidth>nav.clientWidth)nav.scrollLeft+=active.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-active.offsetWidth)/2;}
  }
  function describeOverflowingTabs(main){
   for(const nav of main.querySelectorAll('.competition-context-tabs')){

@@ -1,4 +1,4 @@
-import {renderLeaderboards} from '../league/leaderboards.js';
+import {renderLeaderboards} from '../league/leaderboards.js?v=stats-category-tabs';
 
 const base='/assets/archives/season-2/';
 const cache=new Map();
@@ -57,10 +57,11 @@ export async function showArchive(root,division,view,params,inCompetition=false)
  body.innerHTML='<nav class="rankings-scope" aria-label="Statistics scope">'+scopeLink('players','Player stats')+scopeLink('teams','Team stats')+'</nav>'+
   renderLeaderboards(ordered,{
    selected, href:key=>filterUrl({kind:players?null:kind,stat:key,rankings:'full'}),
-   overviewHref:ordered.some(b=>b.key===selected)?filterUrl({kind:players?null:kind,stat:null,rankings:null}):null,
+   overviewHref:filterUrl({kind:players?null:kind,stat:null,rankings:null}),
    title:players?'Player leaders':'Team rankings', hideTitle:true,
    description:'Top 10 in each category from the final Season 2 records.'
   });
+ globalThis.UFLUX?.scrollCompetitionTabs(root);
  return;
  }
  const season=await data(division);if(!root.isConnected)return;

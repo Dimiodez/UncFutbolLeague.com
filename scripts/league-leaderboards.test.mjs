@@ -9,13 +9,18 @@ const players=Array.from({length:12},(_,i)=>({
 
 test('leaderboard snapshots stop at ten and full rankings keep all recorded entries',()=>{
  const boards=numericRankings(players,{goals:'Goals',assists:'Assists'},p=>({name:p.name,played:p.apps}),n=>n);
- const options={href:key=>'/stats?sort='+key};
+ const options={href:key=>'/stats?sort='+key,overviewHref:'/stats'};
  const summary=renderLeaderboards(boards,options);
  assert.equal((summary.match(/<li>/g)||[]).length,20);
  assert.match(summary,/View all 12 rankings for Goals/);
+ assert.match(summary,/aria-label="Stats categories"/);
+ assert.match(summary,/href="\/stats" data-link aria-current="page">Stats overview/);
+ assert.match(summary,/href="\/stats\?sort=assists" data-link>Assists/);
  assert.match(summary,/href="\/stats\?sort=assists"/);
  const full=renderLeaderboards(boards,{...options,selected:'goals',overviewHref:'/stats'});
  assert.equal((full.match(/<li>/g)||[]).length,12);
+ assert.match(full,/href="\/stats\?sort=goals" data-link aria-current="page">Goals/);
+ assert.match(full,/href="\/stats\?sort=assists" data-link>Assists/);
  assert.match(full,/<strong>Player 12<\/strong>/);
  assert.doesNotMatch(full,/<h3>Assists<\/h3>/);
  assert.equal(boards[1].rows.length,11);
@@ -72,7 +77,8 @@ test('archived stats links show snapshots unless the reader opens a full ranking
   const full=await render('/archives?division=10v10&view=stats&stat=goals&rankings=full');
   assert.match(full,/class="rankings rankings-detail"/);
   assert.equal((full.match(/<li>/g)||[]).length,12);
-  assert.match(full,/href="\/archives\?division=10v10&amp;view=stats" data-link>← Stats overview/);
+ assert.match(full,/href="\/archives\?division=10v10&amp;view=stats" data-link>Stats overview/);
+ assert.match(full,/rankings=full" data-link aria-current="page">Goals/);
  }finally{
   if(original===undefined)delete globalThis.location;
   else globalThis.location=original;

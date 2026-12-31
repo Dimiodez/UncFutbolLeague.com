@@ -199,7 +199,7 @@ async function showPublishedCompetition(root,division,view,params,meta,showNav=t
  try{
   const token=meta?.token||nativeSeasonToken(params.get('season'))||'3';
   const [ui,response,directory]=await Promise.all([
-   import('/assets/league/published-competition.js'),
+   import('/assets/league/published-competition.js?v=stats-category-tabs'),
    fetch('/api/league/approved?competition=s'+token+'-'+division+(view==='match'?'&match='+encodeURIComponent(params.get('match')):''),{cache:'no-store'}),
    view==='overview'&&!meta?activeUflSeasons():Promise.resolve([])
   ]);

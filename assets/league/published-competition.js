@@ -1,4 +1,4 @@
-import {numericRankings, renderLeaderboards} from './leaderboards.js';
+import {numericRankings, renderLeaderboards} from './leaderboards.js?v=stats-category-tabs';
 
 const metrics={goals:'Goals',assists:'Assists',rating:'Average match rating',apps:'Appearances',shots:'Shots',shotsOnTarget:'Shots on target',passes:'Pass attempts',passesCompleted:'Completed passes',passAccuracy:'Pass accuracy',tackles:'Tackles',tacklesWon:'Tackles won',tackleAccuracy:'Tackle success rate',interceptions:'Interceptions',saves:'Saves',yellowCards:'Yellow cards',redCards:'Red cards',manOfTheMatch:'MOTM awards'};
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -52,7 +52,7 @@ export function renderPublished(root,season,view,params,meta,nav){
   }),formatStat);
   const selected=params.get('sort');
   body=renderLeaderboards(boards,{
-   selected, href:key=>href('/stats','&sort='+key), overviewHref:boards.some(b=>b.key===selected)?href('/stats'):null,
+   selected, href:key=>href('/stats','&sort='+key), overviewHref:href('/stats'),
    title:'Player leaders', hideTitle:true, description:'Top 10 in each category from verified match appearances.'
   });
  }else if(view==='clubs'){
@@ -73,4 +73,5 @@ export function renderPublished(root,season,view,params,meta,nav){
   if(p)body=panel('Season statistics','<p>'+club(p.teamId)+(p.position?' · '+esc(p.position):'')+'</p>'+table(['Statistic','Total'],Object.entries(metrics).map(([k,label])=>[label,value(p,k)])));
  }
  root.innerHTML='<div class="published-competition">'+(view==='stats'&&!nav?'':'<p class="section-kicker">'+esc(season.seasonName)+' · '+division+'</p>')+'<h1 class="competition-page-title">'+esc(title)+'</h1>'+nav+(view==='overview'&&meta?.registration&&meta.applyUrl?'<p><a class="button button-primary" href="'+esc(meta.applyUrl)+'">Apply with my team</a></p>':'')+body+'</div>';
+ if(view==='stats')globalThis.UFLUX?.scrollCompetitionTabs(root);
 }

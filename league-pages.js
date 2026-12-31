@@ -399,14 +399,16 @@ function legacyLeagueRankings(params,renderLeaderboards) {
   const selected=params.get('sort');
   return renderLeaderboards(boards,{
     selected, href:key=>leagueViewLink('/stats',context,'&sort='+key),
-    overviewHref:boards.some(board=>board.key===selected)?leagueViewLink('/stats',context):null,
+    overviewHref:leagueViewLink('/stats',context),
     title:'Player leaders', description:'Top 10 in each category from the saved season records.'
   });
 }
 async function hydrateLegacyLeagueStats(root,params) {
   try {
-    const {renderLeaderboards}=await import('/assets/league/leaderboards.js');
-    if(root.isConnected)root.innerHTML=legacyLeagueRankings(params,renderLeaderboards);
+    const {renderLeaderboards}=await import('/assets/league/leaderboards.js?v=stats-category-tabs');
+    if(!root.isConnected)return;
+    root.innerHTML=legacyLeagueRankings(params,renderLeaderboards);
+    globalThis.UFLUX?.scrollCompetitionTabs(root);
   } catch {
     if(root.isConnected)root.textContent='The season stats could not be loaded. Reload to try again.';
   }
