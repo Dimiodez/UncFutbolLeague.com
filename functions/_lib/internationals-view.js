@@ -25,7 +25,7 @@ export function internationalSection(data,section,country,manage,people,params=n
   const selected=params.get('stat');
   body=renderLeaderboards(boards,{
    selected, navAttrs:' data-international-link', href:key=>path('stats')+'?stat='+key,
-   overviewHref:boards.some(board=>board.key===selected)?path('stats'):null,
+   overviewHref:path('stats'),
    title:'Player leaders', hideTitle:true, description:'Top 10 in each category from confirmed international matches.'
   });
  }
@@ -59,7 +59,7 @@ function competitionOverview(data){
   (groups.length?'<div class="intl-division-grid intl-snapshot-tables">'+groups.map(group=>standingsGroup(data,group,true)).join('')+'</div>':'<p class="intl-note">Standings will appear once nations are registered.</p>')+'</section>';
  const rankings=renderLeaderboards(boards,{
   title:'Stat leaders',limit:3, overviewLabel:'All player stats',overviewHref:path('stats'),
-  href:key=>path('stats')+'?stat='+key, navAttrs:' data-international-link',showJumpLinks:false
+  href:key=>path('stats')+'?stat='+key, navAttrs:' data-international-link',showCategoryNav:false
  });
  const results=recent.length?'<section class="intl-overview-block intl-overview-results" aria-labelledby="intl-overview-results"><header class="intl-overview-title"><h2 id="intl-overview-results">Recent results</h2><a href="'+path('results')+'" data-international-link>All results →</a></header><ul class="intl-recent-results">'+recent.map(f=>
   '<li><small>'+e(resultDate(f).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/Chicago'}))+'</small><span>'+e(fixtureName(f.home,data))+'</span><b>'+e(f.homeScore)+' – '+e(f.awayScore)+'</b><span>'+e(fixtureName(f.away,data))+'</span></li>'

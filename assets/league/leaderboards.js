@@ -36,23 +36,26 @@ function boardMarkup(board, {limit, href, navAttrs, detail, subject}) {
 
 export function renderLeaderboards(boards, {
   selected, href, overviewHref, limit = 10, title = 'Leaderboards',
-  description = '', hideTitle = false, overviewLabel = 'Stats overview', navAttrs = ' data-link', subject = 'stats', showJumpLinks = true
+  description = '', hideTitle = false, overviewLabel = 'Stats overview', navAttrs = ' data-link', subject = 'stats', showCategoryNav = true
 } = {}) {
   const current = boards.find(board => board.key === selected);
   const populated = boards.filter(board => board.rows.length);
+  const categories = showCategoryNav && href && overviewHref
+    ? '<nav class="rankings-categories" aria-label="Stats categories">' +
+      textLink(overviewLabel, overviewHref, navAttrs + (!current ? ' aria-current="page"' : '')) +
+      boards.map(board => textLink(board.label, href(board.key), navAttrs + (current === board ? ' aria-current="page"' : ''))).join('') +
+      '</nav>' : '';
   const header = '<header class="rankings-heading"><div><h2' + (hideTitle ? ' class="rankings-hidden-title"' : '') + '>' + escape(title) + '</h2>' +
     (description && !current ? '<p>' + escape(description) + '</p>' : '') + '</div>' +
-    (overviewHref ? textLink(current ? '← ' + overviewLabel : overviewLabel + ' →', overviewHref, navAttrs) : '') + '</header>';
+    (overviewHref && !categories ? textLink(current ? '← ' + overviewLabel : overviewLabel + ' →', overviewHref, navAttrs) : '') + '</header>';
   if (current) {
-    return '<section class="rankings rankings-detail">' + header +
+    return '<section class="rankings rankings-detail">' + header + categories +
       boardMarkup(current, {detail:true, navAttrs, subject}) + '</section>';
   }
   if (!populated.length) {
-    return '<section class="rankings">' + header + '<p class="rankings-empty">Rankings will appear when ' +
+    return '<section class="rankings">' + header + categories + '<p class="rankings-empty">Rankings will appear when ' +
       escape(subject) + ' are available.</p></section>';
   }
-  const jump = showJumpLinks && populated.length > 3 ? '<nav class="rankings-jump" aria-label="Jump to a leaderboard">' +
-    populated.map(board => textLink(board.label, '#stats-' + board.key)).join('') + '</nav>' : '';
-  return '<section class="rankings">' + header + jump + '<div class="rankings-grid">' +
+  return '<section class="rankings">' + header + categories + '<div class="rankings-grid">' +
     populated.map(board => boardMarkup(board, {limit, href:href?.(board.key), navAttrs, subject})).join('') + '</div></section>';
 }

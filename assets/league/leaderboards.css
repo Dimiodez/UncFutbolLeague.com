@@ -32,7 +32,7 @@ html[data-theme="dark"] .rankings { --rank-accent: #ff7990; }
   font-weight: 700;
   text-underline-offset: .18em;
 }
-.rankings-jump, .rankings-scope {
+.rankings-categories, .rankings-scope {
   display: flex;
   gap: .4rem;
   overflow-x: auto;
@@ -40,7 +40,7 @@ html[data-theme="dark"] .rankings { --rank-accent: #ff7990; }
   margin-block: 0 .75rem;
   scrollbar-width: thin;
 }
-.rankings-jump a, .rankings-scope a {
+.rankings-categories a, .rankings-scope a {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -52,8 +52,8 @@ html[data-theme="dark"] .rankings { --rank-accent: #ff7990; }
   font-weight: 600;
   text-decoration: none;
 }
-.rankings-scope a[aria-current] { border-bottom: 3px solid var(--red); }
-.rankings-jump a:hover, .rankings-scope a:hover { border-color: currentColor; }
+.rankings-categories a[aria-current], .rankings-scope a[aria-current] { border-bottom: 3px solid var(--red); font-weight: 800; }
+.rankings-categories a:hover, .rankings-scope a:hover { border-color: currentColor; }
 .rankings a:focus-visible, .rankings-scope a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .rankings-grid {
   display: grid;
