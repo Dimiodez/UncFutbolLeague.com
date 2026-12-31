@@ -500,11 +500,23 @@ function renderAggregateByotBoard() {
 }
 
 function eventMatches(snapshot) {
-  if (snapshot?.kind === 'draw') return (snapshot.session?.teams || []).map(team => ({ home: team.name, away: (team.playerIds || []).map(id => snapshot.session.players.find(player => player.id === id)?.name).filter(Boolean).join(', '), label: 'Roster' }));
-  const group = snapshot?.groupStage?.fixtures || [];
-  const league = snapshot?.leagueSnapshot?.fixtures || [];
-  const bracket = (snapshot?.rounds || []).flatMap((round, roundIndex) => round.map(match => ({ ...match, label: roundIndex === snapshot.rounds.length - 1 ? 'Final' : `Round ${roundIndex + 1}` })));
-  return [...group.map(match => ({ ...match, label: `Group ${String.fromCharCode(65 + match.groupIndex)}` })), ...league.map(match => ({ ...match, label: 'League phase' })), ...bracket].filter(match => match.home || match.away);
+  if (snapshot?.kind === 'draw') return [];
+  const groupFixtures = snapshot?.groupStage?.fixtures || [];
+  const groupRounds = [...new Set(groupFixtures.map(match => match.groupIndex))].flatMap(index =>
+    UFLTournaments.fixtureRounds(groupFixtures.filter(match => match.groupIndex === index), snapshot.groupStage.groups?.[index])
+      .map(round=>({ ...round, label:'Group '+String.fromCharCode(65+index)+' · Round '+round.number }))
+  ).sort((a,b)=>a.number-b.number);
+  const leagueRounds = UFLTournaments.fixtureRounds(snapshot?.leagueSnapshot?.fixtures || [],snapshot?.names)
+    .map(round=>({ ...round, label:'League · Round '+round.number }));
+  const playIns = [...(snapshot?.leagueSnapshot?.playoffs||[]),...(snapshot?.qualifyingPlayoffs||[])];
+  const bracket = (snapshot?.rounds || []).flatMap((round, index, rounds) => round.map(match => ({
+    ...match, label: index === rounds.length - 1 ? 'Final' : 'Knockout · Round '+(index+1)
+  })));
+  return [
+    ...[...groupRounds,...leagueRounds].flatMap(round=>round.matches.map(match=>({...match,label:round.label}))),
+    ...playIns.map(match=>({...match,label:'Qualification playoff'})),
+    ...bracket,
+  ];
 }
 
 function eventWinner(snapshot) {
@@ -569,10 +581,10 @@ function publicLeagueTable(names, fixtures) {
 }
 
 function publicGroupFixtures(group,index,doubleRound=false) {
-  return group.flatMap((home,homeIndex)=>group.slice(homeIndex+1).flatMap((away,awayIndex)=>{
+  return UFLTournaments.attachRounds(group.flatMap((home,homeIndex)=>group.slice(homeIndex+1).flatMap((away,awayIndex)=>{
     const first={id:`public-g${index}-${homeIndex}-${awayIndex}-1`,groupIndex:index,home,away,homeScore:'',awayScore:''};
     return doubleRound?[first,{...first,id:`${first.id}-2`,home:away,away:home}]:[first];
-  }));
+  })),group);
 }
 
 function editableScore(match, editable, compact=false) {
@@ -595,6 +607,12 @@ function publicMatch(match, label, editable=false, bracketSlot=false) {
   return bracketSlot?`<div class="event-bracket-slot">${content}</div>`:content;
 }
 
+function eventFixtureRounds(matches, names, editable, rowClass) {
+  const rounds = UFLTournaments.fixtureRounds(matches, names);
+  const next = rounds.find(round => round.scored < round.matches.length)?.number ?? rounds[0]?.number;
+  return '<div class="event-fixture-rounds">'+rounds.map(round => `<details class="event-fixture-round" ${editable || round.number === next ? 'open' : ''}><summary><strong>Round ${round.number}</strong><span>${round.scored} of ${round.matches.length} scored</span></summary><div class="${rowClass}">${round.matches.map(match=>`<div><span title="${escapeHtml(match.home)}">${escapeHtml(match.home)}</span>${editableScore(match,editable,true)}<span title="${escapeHtml(match.away)}">${escapeHtml(match.away)}</span></div>`).join('')}</div>${round.byes.length ? `<p class="event-round-byes">Bye: ${escapeHtml(round.byes.join(', '))}</p>` : ''}</details>`).join('')+'</div>';
+}
+
 function eventBoard(snapshot, editable=false) {
   if (snapshot?.kind === 'draw') {
     return `<div class="event-roster-grid">${(snapshot.session?.teams || []).map(team => `<article><h3>${escapeHtml(team.name)}</h3><p>${(team.playerIds || []).map(id => snapshot.session.players.find(player => player.id === id)?.name).filter(Boolean).map(escapeHtml).join(' · ') || 'Roster pending'}</p></article>`).join('')}</div>`;
@@ -612,12 +630,12 @@ function eventBoard(snapshot, editable=false) {
     const savedFixtures = (snapshot.groupStage?.fixtures || []).filter(match => match.groupIndex === index);
     const fixtures = savedFixtures.length ? savedFixtures : publicGroupFixtures(group,index,Boolean(snapshot.doubleElimination));
     const table = publicGroupTable(group, fixtures);
-    columns.push(`<section class="event-stage-column group-column"><h3>Group ${String.fromCharCode(65+index)}</h3><div class="event-group-table"><div class="event-table-head"><b>#</b><strong>Team</strong><span>P</span><span>GD</span><span>Pts</span></div>${table.map((row, place) => `<div><b>${place+1}</b><strong>${escapeHtml(row.name)}</strong><span>${row.played}</span><span>${row.difference > 0 ? '+' : ''}${row.difference}</span><span>${row.points}</span></div>`).join('')}</div><h4>Matches</h4><div class="event-group-matches">${fixtures.map(match => `<div><span>${escapeHtml(match.home)}</span>${editableScore(match,editable,true)}<span>${escapeHtml(match.away)}</span></div>`).join('')}</div></section>`);
+    columns.push(`<section class="event-stage-column group-column"><h3>Group ${String.fromCharCode(65+index)}</h3><div class="event-group-table"><div class="event-table-head"><b>#</b><strong>Team</strong><span>P</span><span>GD</span><span>Pts</span></div>${table.map((row, place) => `<div><b>${place+1}</b><strong>${escapeHtml(row.name)}</strong><span>${row.played}</span><span>${row.difference > 0 ? '+' : ''}${row.difference}</span><span>${row.points}</span></div>`).join('')}</div><h4>Matches</h4>${eventFixtureRounds(fixtures,group,editable,'event-group-matches')}</section>`);
   });
   if(snapshot?.qualifyingPlayoffs?.length) qualificationColumn=`<section class="event-stage-column knockout-column qualification-column"><h3>Final qualifiers</h3><div class="event-stage-matches">${snapshot.qualifyingPlayoffs.map(match=>publicMatch(match,'Play-in',editable)).join('')}</div><div class="event-stage-placeholder compact-placeholder"><p>Lowest qualifying seeds play for the remaining bracket places.</p></div></section>`;
   if(snapshot?.format==='league' && snapshot?.leagueSnapshot) {
     const league=snapshot.leagueSnapshot,table=publicLeagueTable(snapshot.names,league.fixtures);
-    leagueColumn=`<section class="event-stage-column event-league-column"><h3>League standings</h3><div class="event-league-table"><div class="event-table-head"><b>#</b><strong>Team</strong><span>P</span><span>W</span><span>D</span><span>L</span><span>GD</span><span>Pts</span></div>${table.map((row,index)=>`<div class="${index<league.directPlaces?'direct':index<league.directPlaces+league.playoffPlaces?'playoff':''}"><b>${index+1}</b><strong title="${escapeHtml(row.name)}">${escapeHtml(row.name)}</strong><span>${row.played}</span><span>${row.won}</span><span>${row.drawn}</span><span>${row.lost}</span><span>${row.difference>0?'+':''}${row.difference}</span><b>${row.points}</b></div>`).join('')}</div><div class="qualification-key"><span>Top ${league.directPlaces} direct</span><span>Next ${league.playoffPlaces} to playoff</span></div><h4>League matches</h4><div class="event-league-fixtures">${(league.fixtures||[]).map(match=>`<div><span title="${escapeHtml(match.home)}">${escapeHtml(match.home)}</span>${editableScore(match,editable,true)}<span title="${escapeHtml(match.away)}">${escapeHtml(match.away)}</span></div>`).join('')}</div></section>`;
+    leagueColumn=`<section class="event-stage-column event-league-column"><h3>League standings</h3><div class="event-league-table"><div class="event-table-head"><b>#</b><strong>Team</strong><span>P</span><span>W</span><span>D</span><span>L</span><span>GD</span><span>Pts</span></div>${table.map((row,index)=>`<div class="${index<league.directPlaces?'direct':index<league.directPlaces+league.playoffPlaces?'playoff':''}"><b>${index+1}</b><strong title="${escapeHtml(row.name)}">${escapeHtml(row.name)}</strong><span>${row.played}</span><span>${row.won}</span><span>${row.drawn}</span><span>${row.lost}</span><span>${row.difference>0?'+':''}${row.difference}</span><b>${row.points}</b></div>`).join('')}</div><div class="qualification-key"><span>Top ${league.directPlaces} direct</span><span>Next ${league.playoffPlaces} to playoff</span></div><h4>League matches</h4>${eventFixtureRounds(league.fixtures||[],snapshot.names,editable,'event-league-fixtures')}</section>`;
     qualificationColumn=`<section class="event-stage-column knockout-column qualification-column"><h3>Qualification playoffs</h3>${league.playoffs?.length?`<div class="event-stage-matches">${league.playoffs.map(match=>publicMatch(match,'Playoff',editable)).join('')}</div>`:`<div class="event-stage-placeholder"><strong>${league.playoffPlaces||0} playoff places</strong><p>Matchups appear when the league phase is complete.</p></div>`}</section>`;
   }
   (snapshot?.rounds || []).forEach((round, index, rounds) => {
@@ -722,13 +740,9 @@ async function hydratePublishedEvents() {
 }
 
 function balancedLeagueFixtures(names,gamesPerTeam) {
-  const fixtures=[],seen=new Set(),count=names.length;
-  for(let offset=1;offset<=Math.floor(gamesPerTeam/2);offset++) for(let homeIndex=0;homeIndex<count;homeIndex++) {
-    const awayIndex=(homeIndex+offset)%count,key=[homeIndex,awayIndex].sort((a,b)=>a-b).join('-');
-    if(!seen.has(key)){seen.add(key);fixtures.push({id:`byot-league-${homeIndex}-${awayIndex}`,home:names[homeIndex],away:names[awayIndex],homeScore:'',awayScore:''});}
-  }
-  if(gamesPerTeam%2===1) for(let homeIndex=0;homeIndex<count/2;homeIndex++){const awayIndex=homeIndex+count/2;fixtures.push({id:`byot-league-opposite-${homeIndex}`,home:names[homeIndex],away:names[awayIndex],homeScore:'',awayScore:''});}
-  return fixtures;
+  return UFLTournaments.leagueFixtures(names,gamesPerTeam,(home,away)=>({
+    id:`byot-league-${Math.min(home,away)}-${Math.max(home,away)}`,home:names[home],away:names[away],homeScore:'',awayScore:''
+  }));
 }
 
 function makeByotSnapshot(form) {
@@ -1095,7 +1109,7 @@ function localDateTimeValue(value) {
 
 function controlRoomBody(event) {
   if(!event) return '<div class="admin-empty control-room-empty"><h3>No published tournament selected</h3><p>Publish a competition first, then it will appear here for live-night operation.</p></div>';
-  const matches=allCompetitionMatches(event.snapshot),complete=matches.filter(match=>match.homeScore!==''&&match.awayScore!==''&&match.homeScore!=null&&match.awayScore!=null),ready=matches.filter(match=>!complete.includes(match)&&match.home&&match.away&&match.home!=='TBD'&&match.away!=='TBD'),winner=eventWinner(event.snapshot);
+  const matches=eventMatches(event.snapshot),complete=matches.filter(match=>match.homeScore!==''&&match.awayScore!==''&&match.homeScore!=null&&match.awayScore!=null),ready=matches.filter(match=>!complete.includes(match)&&match.home&&match.away&&match.home!=='TBD'&&match.away!=='TBD'),winner=eventWinner(event.snapshot);
   return `<div data-control-room-body><div class="control-room-heading"><div><span class="section-kicker">Tournament Control Room</span><h2>${escapeHtml(event.title)}</h2><p>Enter results once, recalculate the competition, and publish the same board spectators see.</p></div>${eventShareTools(event)}</div><div class="control-room-metrics"><article><small>Event status</small><strong>${escapeHtml(event.lifecycleStatus||'upcoming')}</strong></article><article><small>Matches completed</small><strong>${complete.length} / ${matches.length}</strong></article><article><small>Ready to play</small><strong>${ready.length}</strong></article><article><small>Winner</small><strong>${escapeHtml(winner||'To be decided')}</strong></article></div><div class="control-room-queue"><div><span class="section-kicker">Now / next</span><h3>Playable match queue</h3></div>${ready.length?`<div>${ready.slice(0,4).map(match=>`<article><small>${escapeHtml(match.label||'Tournament match')}</small><strong title="${escapeHtml(match.home)}">${escapeHtml(match.home)}</strong><span>vs</span><strong title="${escapeHtml(match.away)}">${escapeHtml(match.away)}</strong></article>`).join('')}</div>`:'<p>Enter or complete earlier results to unlock the next matches.</p>'}</div>${eventBoard(event.snapshot,true)}<div class="control-room-actions"><button class="button button-primary" type="button" data-control-save="${escapeHtml(event.id)}">Save live results</button><label>Public status<select data-control-lifecycle>${['upcoming','live','completed','archived'].map(status=>`<option value="${status}" ${status===(event.lifecycleStatus||'upcoming')?'selected':''}>${status[0].toUpperCase()+status.slice(1)}</option>`).join('')}</select></label><button class="button button-secondary" type="button" data-control-status="${escapeHtml(event.id)}">Update status</button><span data-control-message aria-live="polite">Changes remain private until you save.</span></div></div>`;
 }
 
