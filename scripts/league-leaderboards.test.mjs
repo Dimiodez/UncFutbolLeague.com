@@ -44,3 +44,37 @@ test('international overview shows regional standings and stat leaders, with ros
  const detailed=internationalSection(data,'stats',null,false,[],new URLSearchParams('stat=goals'));
  assert.match(detailed,/<strong>Player 12<\/strong>/);
 });
+
+test('archived stats links show snapshots unless the reader opens a full ranking',async t=>{
+ const records=players.map((p,i)=>[i+1,p.name,'England',p.apps,p.goals]);
+ const {showArchive}=await import('../assets/archives/season-archive.js');
+ t.mock.method(globalThis,'fetch',async()=>Response.json({
+  players:{goals:{label:'Goals',rows:records},average_match_rating:{label:'Average match rating',rows:records}}
+ }));
+ const original=globalThis.location;
+ try{
+  const render=async path=>{
+   globalThis.location=new URL(path,'https://ufl.test');
+   const body={innerHTML:'',isConnected:true};
+   await showArchive({isConnected:true,querySelector:()=>body},'10v10','stats',location.searchParams,location.pathname==='/stats');
+   return body.innerHTML;
+  };
+  for(const path of [
+   '/stats?season=2&division=10v10&stat=goals',
+   '/stats?season=2&division=10v10#stats-rating',
+   '/archives?division=10v10&view=stats'
+  ]){
+   const snapshot=await render(path);
+   assert.match(snapshot,/class="rankings-grid"/);
+   assert.equal((snapshot.match(/<li>/g)||[]).length,20);
+   assert.match(snapshot,/stat=goals&amp;rankings=full/);
+  }
+  const full=await render('/archives?division=10v10&view=stats&stat=goals&rankings=full');
+  assert.match(full,/class="rankings rankings-detail"/);
+  assert.equal((full.match(/<li>/g)||[]).length,12);
+  assert.match(full,/href="\/archives\?division=10v10&amp;view=stats" data-link>← Stats overview/);
+ }finally{
+  if(original===undefined)delete globalThis.location;
+  else globalThis.location=original;
+ }
+});
