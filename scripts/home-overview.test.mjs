@@ -63,7 +63,7 @@ test('international outages retain the last approved worker table',async()=>{
 
 test('arrow, Home and End keys select tabs and preserve the selection on a time-zone rerender',()=>{
   const buttons=['standings','schedule','goals','assists','ratings'].map(id=>({id:'home-tab-'+id,dataset:{homeTab:id},attributes:{},handlers:{},setAttribute(k,v){this.attributes[k]=v;},addEventListener(k,v){this.handlers[k]=v;},focus(){this.focused=true;}}));
-  const panel={setAttribute(k,v){this[k]=v;}},grid={innerHTML:''};
+  const panel={setAttribute(k,v){this[k]=v;}},grid={innerHTML:'',dataset:{}};
   const root={isConnected:true,dataset:{},querySelector:s=>s==='[role="tabpanel"]'?panel:grid,querySelectorAll:()=>buttons};
   const {run}=setup({document:{visibilityState:'visible',querySelector:s=>s==='[data-home-overview]'?root:null},fetch:()=>new Promise(()=>{}),setTimeout:()=>1,clearTimeout:()=>{}});
   run('hydrateHomeOverview()');assert.equal(root.dataset.activeTab,'standings');
@@ -73,6 +73,27 @@ test('arrow, Home and End keys select tabs and preserve the selection on a time-
   buttons[4].handlers.keydown({key:'Home',preventDefault(){}});assert.equal(root.dataset.activeTab,'standings');
   buttons[0].handlers.keydown({key:'ArrowLeft',preventDefault(){}});assert.equal(root.dataset.activeTab,'ratings');
   buttons[4].handlers.keydown({key:'ArrowRight',preventDefault(){}});assert.equal(root.dataset.activeTab,'standings');
+});
+
+test('open registrations appear before results and replace archived domestic cards on the homepage',()=>{
+  const {context,run}=setup();
+  const registration={dataset:{}},title={},banner={},grid={};
+  const elements={'[data-home-registration]':registration,'#home-overview-title':title,'.league-champion-announcement':banner,'[data-home-overview-grid]':grid};
+  context.root={isConnected:true,dataset:{activeTab:'standings'},querySelector:selector=>elements[selector]};
+  run("homeOverviewCache.set('s2-6v6',{active:{season:'UFL Season 3',name:'UFL 6v6 Season 3',series:'6v6',registration:true,applyUrl:'/my-teams?apply=six#team-applications'}});paintHomeOverview(root);");
+  assert.equal(title.textContent,'UFL Season 3');
+  assert.equal(registration.hidden,false);
+  assert.equal(banner.hidden,true);
+  assert.ok(registration.innerHTML.includes('href="/my-teams?apply=six#team-applications">Apply with my team'));
+  assert.ok(registration.innerHTML.includes('href="/season?series=6v6"'));
+  assert.doesNotMatch(grid.innerHTML,/home-league-10v10|season=2/);
+  assert.match(grid.innerHTML,/home-league-international/);
+  assert.ok(run('homeOverviewPage()').includes('href="/archives"'));
+  run("homeOverviewCache.get('s2-6v6').active.registration=false;paintHomeOverview(root);");
+  assert.equal(registration.hidden,true);
+  assert.equal(registration.innerHTML,'');
+  assert.match(grid.innerHTML,/home-league-6v6/);
+  assert.doesNotMatch(grid.innerHTML,/home-league-10v10/);
 });
 
 test('Timbers title appears above the homepage and 10v10 standings, scoped to Season 2',()=>{

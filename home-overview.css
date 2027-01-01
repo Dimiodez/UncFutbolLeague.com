@@ -11,6 +11,12 @@
 .home-overview-heading>.page-context{width:auto;margin:0;padding:0;gap:.5rem}
 .home-overview-heading>.page-context select{min-height:44px;font-size:1rem}
 .home-overview-heading h2{font:800 clamp(2.25rem,5vw,3.5rem)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:.4rem 0 0}
+.home-registration-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr));gap:1rem;margin-bottom:1.5rem}
+.home-registration-list[hidden]{display:none}
+.home-registration-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.85rem 1.5rem;min-width:0;padding:clamp(1rem,3vw,1.5rem);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:.75rem;background:color-mix(in srgb,var(--paper) 91%,var(--blue))}
+.home-registration-card h3{margin:.6rem 0 0;font:800 clamp(1.55rem,4vw,2.2rem)/1.05 "Barlow Condensed",sans-serif;overflow-wrap:anywhere}
+.home-registration-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1rem}
+.home-registration-actions>a{min-height:44px;align-content:center;font-weight:700}
 .home-my-team{padding:.75rem 1rem;border:1px solid var(--line);border-radius:.5rem;font-weight:700;text-decoration:none}
 .home-overview-tabs{display:flex;gap:.35rem;border-bottom:1px solid var(--line);padding-bottom:.6rem;margin-bottom:1.25rem}
 .home-overview-tabs button{min-height:46px;padding:.7rem 1.35rem;border:1px solid transparent;background:transparent;border-radius:.5rem;font:700 1rem Inter,sans-serif;color:var(--muted);cursor:pointer}

@@ -14,11 +14,12 @@ function homeOverviewPage() {
   const champion=leagueClubVisual(timbers.key,leagueSeasons['s2-10v10']);
   return `<section class="section home-overview" aria-labelledby="home-overview-title" data-home-overview>
     <header class="home-overview-heading"><div><span class="section-kicker">Your league, at a glance</span><h2 id="home-overview-title">UFL Season 2</h2></div><a class="home-my-team" href="/team-hub" data-home-team-hub hidden>My Team Hub</a></header>
+    <div class="home-registration-list" data-home-registration hidden></div>
     ${leagueChampionBanner({...champion,logo:timbers.crest},{title:'UFL Season 2 · 10v10 champions',heading:'h3',
       url:'/standings?season=2&division=10v10',linkLabel:'View the final standings'})}
     <div class="home-overview-tabs" role="tablist" aria-label="Season overview">${homeOverviewTabs.map(([id,label])=>`<button type="button" role="tab" id="home-tab-${id}" data-home-tab="${id}" aria-controls="home-overview-panel" aria-selected="${id===homeOverviewActiveTab}" tabindex="${id===homeOverviewActiveTab?'0':'-1'}">${label}</button>`).join('')}</div>
     <div id="home-overview-panel" role="tabpanel" aria-labelledby="home-tab-${homeOverviewActiveTab}" tabindex="0"><div class="home-overview-grid" data-home-overview-grid></div></div>
-    <p class="home-overview-note">Club competitions and Internationals keep their own standings and statistics. <a href="/archives" data-link>Browse season archives →</a></p>
+    <p class="home-overview-note"><a href="/archives" data-link>Browse season archives →</a></p>
   </section><section class="section home-community-dates" data-home-community-dates hidden aria-label="Community dates"></section>`;
 }
 
@@ -88,14 +89,37 @@ function homeOverviewCard(config,tab) {
   const archiveStats=!config.worker&&config.id!=='international'&&Object.hasOwn(homeOverviewStatKey,tab);
   return `<article class="home-league-panel" aria-labelledby="home-league-${config.id}"><header><div><p class="section-kicker">${config.id==='international'?'Intercontinental Cup':cached.active?escapeHtml(cached.active.season):'Season 2'}</p><h3 id="home-league-${config.id}"><a href="${config.overview}"${config.id==='international'?'':' data-link'}>${config.name}</a></h3></div>${statusLabel?`<span class="home-league-status" data-state="${status}">${escapeHtml(statusLabel)}</span>`:''}</header>${content}<footer><a href="${homeOverviewLink(config,tab)}"${config.id==='international'?'':' data-link'}>${archiveStats?'Stats overview':tab==='schedule'?'Full schedule':tab==='standings'?'Full standings':'Full player stats'}</a>${validStamp?`<small>${cached.error?'Last saved update':'Published'} <time datetime="${escapeHtml(stamp)}">${escapeHtml(new Date(stamp).toLocaleDateString('en-US',{month:'short',day:'numeric'}))}</time></small>`:''}${cached.error?'<small class="home-overview-warning">Latest update unavailable. Check the full competition page.</small>':''}${homeOverviewStatKey[tab]&&cached.statsError?'<small class="home-overview-warning">Latest statistics unavailable. Showing the last published statistics.</small>':''}</footer></article>`;
 }
+function homeRegistrationCard(season){
+  const detail='/season?series='+encodeURIComponent(season.series);
+  return `<article class="home-registration-card">
+    <div><span class="home-league-status" data-state="registration">Registration open</span><h3>${escapeHtml(season.name)}</h3></div>
+    <div class="home-registration-actions">${seasonApplicationLink(season)}<a href="${detail}" data-link>View season</a></div>
+  </article>`;
+}
+
 function paintHomeOverview(root) {
   if(!root.isConnected)return;
   const tab=root.dataset.activeTab||'standings';
-  const active=homeOverviewCompetitions.filter(c=>homeOverviewCache.get(c.key)?.active);
-  root.querySelector('#home-overview-title').textContent=active.length===2&&homeOverviewCache.get(active[0].key).active.season===homeOverviewCache.get(active[1].key).active.season?homeOverviewCache.get(active[0].key).active.season:active.length?'UFL competitions':'UFL Season 2';
-  const banner=root.querySelector('.league-champion-announcement');if(banner)banner.hidden=active.some(c=>c.id==='10v10');
-  root.querySelector('[data-home-overview-grid]').innerHTML=homeOverviewCompetitions.map(config=>homeOverviewCard(config,tab)).join('');
+  const active=homeOverviewCompetitions.map(config=>homeOverviewCache.get(config.key)?.active).filter(Boolean);
+  const open=active.filter(season=>season.registration&&season.applyUrl);
+  const registration=root.querySelector('[data-home-registration]');
+  const markup=open.map(homeRegistrationCard).join('');
+  if(registration.dataset.entries!==markup){
+    registration.innerHTML=markup;
+    registration.dataset.entries=markup;
+  }
+  registration.hidden=!open.length;
+  const seasons=new Set(active.map(entry=>entry.season));
+  root.querySelector('#home-overview-title').textContent=seasons.size===1?active[0].season:active.length?'UFL competitions':'UFL Season 2';
+  const banner=root.querySelector('.league-champion-announcement');if(banner)banner.hidden=!!active.length;
+  const cards=active.length?homeOverviewCompetitions.filter(config=>{
+    if(config.id==='international')return true;
+    const entry=homeOverviewCache.get(config.key);
+    return entry?.active&&(!open.includes(entry.active)||entry.worker?.weeks?.length);
+  }):homeOverviewCompetitions;
+  root.querySelector('[data-home-overview-grid]').innerHTML=cards.map(config=>homeOverviewCard(config,tab)).join('');
 }
+
 function validHomeOverviewSeason(data,config) {
   return data?.key===config.key&&data.competitionId===config.competitionId&&data.seasonId===config.seasonId&&data.teams&&!Array.isArray(data.teams)&&Array.isArray(data.standings)&&Array.isArray(data.weeks);
 }
