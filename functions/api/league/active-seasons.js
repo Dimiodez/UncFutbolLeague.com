@@ -4,6 +4,20 @@ import {seriesRows} from '../../_lib/competition-series.js';
 import {registrationSources,sourceOpen,applicationId,applicationUrl} from '../../_lib/registration-sources.js';
 import {optionalRows} from '../../_lib/team-access.js';
 import {buildLeagueSchedule} from '../../../league-suite-runtime/league-engine.js';
+async function registeredClubs(db,registrationId,teams){
+ const clubs=teams.map(team=>({teamId:team.id,name:team.name}));
+ if(!db)return clubs;
+ const attached=new Set(teams.map(team=>team.remoteTeamId).filter(Boolean));
+ const clubIds=new Set(teams.map(team=>String(team.eaClubId||'')).filter(Boolean));
+ const approved=await optionalRows(db,`SELECT t.id,t.name,t.ea_club_id
+  FROM member_team_applications a JOIN member_teams t ON t.id=a.team_id
+  WHERE a.league_id=? AND a.status='approved' ORDER BY t.name COLLATE NOCASE`,[registrationId]);
+ for(const team of approved){
+  if(!attached.has(team.id)&&!clubIds.has(String(team.ea_club_id||'')))clubs.push({name:team.name});
+ }
+ return clubs;
+}
+
 export async function onRequestGet({request,env}){
  const db=env.LEAGUE_SUITE_DB;
  if(!db)return json({seasons:[]});
@@ -18,9 +32,13 @@ export async function onRequestGet({request,env}){
   const id=applicationId(row.active_league,s);
   const registration=sourceOpen(enabled.find(l=>l.id===id),sources.find(l=>l.id===id));
   const out={series:row.series,season:s.season,name:s.league,registration,teams:s.teams.length,...(registration?{applyUrl:applicationUrl(id)}:{})};
-  if(data.season_id&&['6v6','10v10'].includes(row.series)&&!s.vaSchedule&&!s.trialSchedule&&!s.internationalSchedule){out.matchday=true;out.leagueId=row.active_league;out.token=seasonToken(data.season_id,row.active_league);}
+  if(data.season_id&&['6v6','10v10'].includes(row.series)&&!s.vaSchedule&&!s.trialSchedule&&!s.internationalSchedule){
+   out.matchday=true;out.leagueId=row.active_league;out.token=seasonToken(data.season_id,row.active_league);
+   out.registeredClubs=await registeredClubs(env.DB,id,s.teams);
+   out.teams=out.registeredClubs.length;
+  }
   if(requested){
-   out.clubs=s.teams.map(t=>t.name);
+   out.clubs=(out.registeredClubs||s.teams).map(t=>t.name);
    out.fixtures=data.tracked||draft.scheduleGenerated?buildLeagueSchedule(s).fixtures.sort((a,b)=>a.startsAt-b.startsAt).map(f=>({home:f.home.name,away:f.away.name,date:f.date,startsAt:f.startsAt})):[];out.timeZone=s.timeZone;
   }
   return out;

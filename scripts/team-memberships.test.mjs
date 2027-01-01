@@ -294,6 +294,8 @@ test('one manager can run distinct 6v6 and 10v10 clubs with independent signup a
  const s=await setup();
  try{
   const {workerSeason}=await import('../functions/_lib/worker-season.js');
+  const {onRequestGet:activeSeason}=await import('../functions/api/league/active-seasons.js');
+  const publicEntries=async format=>(await (await activeSeason({env:s.env,request:new Request(origin+'/?series='+format)})).json()).seasons[0];
   const {teamReadinessApi}=await import('../functions/_lib/team-readiness.js');
   const {onRequest:requests}=await import('../functions/api/team-requests.js');
   s.env.LEAGUE_SUITE_DB=s.DB;
@@ -327,6 +329,8 @@ test('one manager can run distinct 6v6 and 10v10 clubs with independent signup a
    }
    await register({action:'apply',leagueId:id,teamId,revision:1});
    await register({action:'review',leagueId:id,teamId,revision:1,applicationRevision:1,status:'approved'},'admin');
+   await plan({action:'series-activate',id,revision:0});
+   assert.deepEqual((await publicEntries(format)).registeredClubs,[{name}]);
    row.rosterId='member:'+teamId+':'+id;
    row.url='/team-hub?team='+encodeURIComponent(row.rosterId);
   }
@@ -354,6 +358,7 @@ test('one manager can run distinct 6v6 and 10v10 clubs with independent signup a
   assert.deepEqual(directory.teams.filter(t=>entries.some(r=>r.name===t.name)).map(t=>t.division).sort(),['10v10','6v6']);
   const rival=await register({action:'create',name:'Sixes Rival'},'second');
   await register({action:'apply',teamId:rival.teamId,leagueId:six.id,revision:1},'second');
+  assert.deepEqual((await publicEntries('6v6')).clubs,[six.name]);
   await register({action:'review',teamId:rival.teamId,leagueId:six.id,revision:1,applicationRevision:1,status:'approved'},'admin');
   const rivalId='member:'+rival.teamId+':'+six.id,rivalLink=await s.create('second',rivalId);
   assert.match((await s.join('player',rivalLink)).error,/another team in this competition/);
@@ -375,7 +380,9 @@ test('one manager can run distinct 6v6 and 10v10 clubs with independent signup a
    const team={id:'team-1',name:row.name,remoteTeamId:row.teamId,eaClubId:row.clubId};
    row.draft.settings.teams=[team];
    await plan({action:'league',id:row.id,seasonId:'season-3',revision:1,draft:row.draft});
-   await plan({action:'series-activate',id:row.id,revision:0});
+   const registered=(await publicEntries(row.format)).registeredClubs;
+   const expected=[{name:row.name,teamId:'team-1'},...(row===six?[{name:'Sixes Rival'}]:[])];
+   assert.deepEqual(registered,expected);
    const published=await workerSeason(s.env,'s3-'+row.format);
    assert.deepEqual(published.rosters['team-1'],view.roster.map(p=>p.name));
    const ready=await (await teamReadinessApi(new Request(origin+'/?league='+row.id),s.env)).json();

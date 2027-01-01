@@ -80,7 +80,7 @@ test('open registrations appear before results and replace archived domestic car
   const registration={dataset:{}},title={},banner={},grid={};
   const elements={'[data-home-registration]':registration,'#home-overview-title':title,'.league-champion-announcement':banner,'[data-home-overview-grid]':grid};
   context.root={isConnected:true,dataset:{activeTab:'standings'},querySelector:selector=>elements[selector]};
-  run("homeOverviewCache.set('s2-6v6',{active:{season:'UFL Season 3',name:'UFL 6v6 Season 3',series:'6v6',registration:true,applyUrl:'/my-teams?apply=six#team-applications'}});paintHomeOverview(root);");
+  run("homeOverviewCache.set('s2-6v6',{active:{season:'UFL Season 3',name:'UFL 6v6 Season 3',series:'6v6',registeredClubs:[{name:'Confirmed Sixes'},{name:'Second Sixes'}],registration:true,applyUrl:'/my-teams?apply=six#team-applications'}});paintHomeOverview(root);");
   assert.equal(title.textContent,'UFL Season 3');
   assert.equal(registration.hidden,false);
   assert.equal(banner.hidden,true);
@@ -88,12 +88,31 @@ test('open registrations appear before results and replace archived domestic car
   assert.ok(registration.innerHTML.includes('href="/season?series=6v6"'));
   assert.doesNotMatch(grid.innerHTML,/home-league-10v10|season=2/);
   assert.match(grid.innerHTML,/home-league-international/);
+  assert.match(grid.innerHTML,/2 registered clubs/);
+  assert.match(grid.innerHTML,/Confirmed Sixes/);
+  assert.match(grid.innerHTML,/Second Sixes/);
   assert.ok(run('homeOverviewPage()').includes('href="/archives"'));
   run("homeOverviewCache.get('s2-6v6').active.registration=false;paintHomeOverview(root);");
   assert.equal(registration.hidden,true);
   assert.equal(registration.innerHTML,'');
   assert.match(grid.innerHTML,/home-league-6v6/);
   assert.doesNotMatch(grid.innerHTML,/home-league-10v10/);
+});
+
+test('both new leagues show all confirmed entries and preserve collected standings when available',()=>{
+  const {context,run}=setup();
+  context.six=Array.from({length:15},(_,i)=>({name:'Sixes club '+(i+1)}));
+  context.ten=Array.from({length:11},(_,i)=>({name:'Tens club '+(i+1)}));
+  run("homeOverviewCache.set('s2-6v6',{active:{series:'6v6',season:'UFL Season 3',registeredClubs:six}});homeOverviewCache.set('s2-10v10',{active:{series:'10v10',season:'UFL Season 3',registeredClubs:ten}});");
+  const home=id=>run("homeOverviewCard(homeOverviewCompetitions.find(c=>c.id==='"+id+"'),'standings')");
+  assert.equal((home('6v6').match(/scope="row"/g)||[]).length,15);
+  assert.equal((home('10v10').match(/scope="row"/g)||[]).length,11);
+  assert.doesNotMatch(home('6v6'),/Tens club/);
+  run("six[0].teamId='team-1';const entry=homeOverviewCache.get('s2-6v6');entry.worker={standings:[['team-1',1,1,0,0,3,0,3,3]],teams:{'team-1':['Sixes club 1']},weeks:[{week:1}]};");
+  const html=home('6v6');
+  assert.equal((html.match(/scope="row"/g)||[]).length,15);
+  assert.match(html,/<tr><td>1<[/]td>.*Sixes club 1<[/]a>.*<strong>3<[/]strong>/);
+  assert.match(html,/<tr><td>—<[/]td><th scope="row">Sixes club 15<[/]th>/);
 });
 
 test('Timbers title appears above the homepage and 10v10 standings, scoped to Season 2',()=>{
