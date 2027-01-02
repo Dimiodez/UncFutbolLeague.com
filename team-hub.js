@@ -4,7 +4,7 @@ import {PHASES,newTactic,assignPlayer,changeFormation} from './team-tactics-mode
 import {installBoardComparison} from './team-hub-comparison.js?v=20261013-recovery2';
 import {installTeamHubUX} from './team-hub-ux.js?v=20261013-recovery2';
 import {installClubHub} from './team-hub-overview.js?v=20261129-teams';
-import {installTeamSignup} from './team-signup.js?v=20261228-registration';
+import {installTeamSignup} from './team-signup.js?v=20270102-player-requests';
 import {teamDissolveSettings} from './assets/league/team-dissolve.js?v=20270101-dissolve-team';
 installWorkshopBrand();
 // Styles are loaded by the HTML shell, even if a module cannot start.
