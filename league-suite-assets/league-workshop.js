@@ -1,5 +1,5 @@
 import {creationTransferWindow} from './league-window-controls.js';
-import {setSeries,installDefaultsPicker,seriesControls} from './competition-series.js';
+import {setSeries,installDefaultsPicker,seriesControls} from './competition-series.js?v=opening-checklist';
 import {leagueDivisions,createLeagueDraft,registerLeagueTeam,buildLeagueSchedule,fixtureCandidates,zonedTimestamp,validateScheduleSettings,validateTeamRules,registrationAllowed,upgradeDraftByePolicy} from './league-engine.js?v=season3-divisions';
 import {mergeSharedTestDraft} from './league-va-schedule.js';
 import {reconcileSharedLeagues} from './league-shared-workspace.js';
@@ -11,7 +11,7 @@ import {bindTeamRuleControls,readTeamRuleControls} from './team-rule-controls.js
 import {bindMatchnightControls} from './league-matchnight-controls.js';
 import {renderAdministration} from './league-administration.js?v=shared-seasons1';
 import {competitionEditor,installCompetitionFields,readCompetitionRules} from './competition-rule-editor.js';
-import {renderLeaguePage} from './league-page.js?v=league-background-checks';
+import {renderLeaguePage} from './league-page.js?v=opening-checklist';
 import {linkDraftTeamClub} from './league-team-linking.js';
 import {eaClubRequest,mountTeamClubSearch} from './league-team-search.js?v=20261112-link1';
 import {renderTeamImport} from './league-team-import.js?v=season3-divisions';
@@ -362,7 +362,7 @@ form.addEventListener('submit',async event=>{event.preventDefault();const submit
  const draft=createLeagueDraft(settings);
  settings.sharedPlanRevision=draft.settings.sharedPlanRevision=await savePlan(draft,season);
  drafts.push(draft);activeLeague=drafts.length-1;activeTab='overview';renderDrafts();persistDrafts();
- pageReport('League created for all League Suite admins. Add teams in Teams or import them from a previous season.');
+ pageReport('League saved for all admins. Use the opening checklist to publish the season and check team applications. Add or import clubs in Teams.');
  }catch(error){
   const notice=form.parentElement.querySelector('[data-setup-error]');
   if(notice&&!form.parentElement.hidden){notice.textContent=error.message;notice.tabIndex=-1;notice.focus();}

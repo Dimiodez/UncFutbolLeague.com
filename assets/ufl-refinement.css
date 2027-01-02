@@ -419,3 +419,23 @@ html[data-theme="dark"] :is(#team-hub-root .hub-hero, .unc-workspace .creation-c
   [data-ufl-surface] .button { transition: none; }
   [data-ufl-surface] .button:hover { transform: none; }
 }
+
+.competition-registration-actions { display:flex; flex-wrap:wrap; gap: .8rem 1.5rem; margin:1rem 0 1.5rem; }
+.competition-registration-actions > div { display:grid; gap:.3rem; justify-items:start; }
+.competition-registration-actions span, .season-opening-status dt { color:var(--muted,#b4c8df); font-size:.875rem; }
+.season-opening-status { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap:.5rem; margin:.75rem 0; }
+.season-opening-status > div { background:var(--panel,#10233a); border:1px solid var(--line,#334b66); border-radius:.625rem; padding:.55rem .75rem; }
+.season-opening-status dd { margin:.2rem 0 0; font-weight:700; }
+.season-opening .workshop-toolbar { gap:.5rem .9rem; flex-wrap:wrap; }
+.season-opening [data-opening-feedback]:empty, .season-opening [data-current]:empty { display:none; }
+.mobile-matchday-links { display:none; }
+@media (max-width:1240px) {
+  .site-header .mobile-matchday-links { display:flex; flex-wrap:wrap; gap:.35rem; margin:0 0 .5rem; }
+  .site-header .mobile-matchday-links > a { display:flex; align-items:center; min-height:44px; padding:.38rem .65rem; border:1px solid var(--line,#334b66); border-radius:.5rem; }
+}
+@media (max-width:600px) {
+  .creation-card .creation-review dl { grid-template-columns:1fr; gap:0; }
+  .creation-card .creation-review dl > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); align-items:baseline; gap:.5rem; padding:.55rem 0; }
+  .creation-card .creation-review dd { margin:0; text-align:right; line-height:1.35; }
+  .creation-card .creation-review section { padding:.55rem 0; }
+}

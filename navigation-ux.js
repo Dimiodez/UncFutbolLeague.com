@@ -211,6 +211,22 @@
   if(main)describeOverflowingTabs(main);
  });
  document.addEventListener('click',event=>{if(!event.target.closest('.site-header'))closeMenus();});
+ function installMobileMatchdayLinks(){
+  const group=document.querySelector('[data-nav-hub="league"] .nav-menu');
+  if(!group||group.querySelector('.mobile-matchday-links'))return;
+  const shortcuts=document.createElement('div');
+  shortcuts.className='mobile-matchday-links';
+  shortcuts.setAttribute('role','group');
+  shortcuts.setAttribute('aria-label','Matchday shortcuts');
+  for(const [division,label] of [['6v6','6v6'],['10v10','10v10'],['international','Internationals']]){
+   const source=group.querySelector('[data-league-nav="'+division+'"] a[href^="'+(division==='international'?'/internationals/schedules':'/schedules?')+'"]');
+   if(!source)continue;
+   const link=source.cloneNode(false);
+   link.textContent=label+' schedule';
+   shortcuts.append(link);
+  }
+  if(shortcuts.childElementCount)group.prepend(shortcuts);
+ }
  function init(){
   for(const menu of document.querySelectorAll('[data-league-nav="6v6"],[data-league-nav="10v10"]')){
    for(const link of menu.querySelectorAll('a[href]')){
@@ -219,6 +235,7 @@
     link.href=url.pathname+url.search+url.hash;
    }
   }
+  installMobileMatchdayLinks();
   document.addEventListener('change',event=>{if(event.target.matches('[data-competition-season]')){const url=new URL(event.target.value,location.origin);if(url.origin!==location.origin)return;
    if (typeof render==='function'&&event.target.closest('[data-competition-shell]')) {
     saveScroll();history.pushState({},'',url.pathname+url.search+url.hash);render();
