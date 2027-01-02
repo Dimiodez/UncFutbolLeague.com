@@ -1,4 +1,4 @@
-import {teamDissolveSettings} from '/assets/league/team-dissolve.js';
+import {teamDissolveSettings} from './assets/league/team-dissolve.js?v=20270101-dissolve-team';
 const root=document.querySelector('#teams-root'),status=document.querySelector('#teams-status');
 const e=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 let current,hubTeams=[],hubError='';

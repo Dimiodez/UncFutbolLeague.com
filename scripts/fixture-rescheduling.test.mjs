@@ -10,7 +10,7 @@ import {buildLeagueSchedule} from '../league-suite-runtime/league-engine.js';
 
 function sample(format,tracked){
  const sql=new DatabaseSync(':memory:');
- const db={prepare(q){return {args:[],bind(...args){this.args=args;return this;},first(){return sql.prepare(q).get(...this.args);},run(){return {meta:sql.prepare(q).run(...this.args)};}};},batch(statements){return statements.map(s=>s.run());}};
+ const db={prepare(q){return {args:[],bind(...args){this.args=args;return this;},first(){return sql.prepare(q).get(...this.args);},all(){return {results:sql.prepare(q).all(...this.args)};},run(){return {meta:sql.prepare(q).run(...this.args)};}};},batch(statements){return statements.map(s=>s.run());}};
  sql.exec("CREATE TABLE suite_competition_series(series,active_league);CREATE TABLE suite_planning_leagues(id,season_id,payload,revision,updated_by,updated_at);CREATE TABLE preview_league_results(id,draft_json,revision,updated_at)");
  for(const m of ['0001_auth','0002_pickems','0007_pickem_competitions'])sql.exec(readFileSync('migrations/'+m+'.sql','utf8'));
  const settings={league:'Spring',season:'Season 3',format,weekday:4,time:'21:00',startDate:'2027-03-11',timeZone:'America/New_York',spacingMinutes:30,teams:['North','South','East','West'].map((name,i)=>({name,id:'team-'+i,eaClubId:String(100+i)}))};
