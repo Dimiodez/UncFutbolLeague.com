@@ -362,6 +362,8 @@ form.addEventListener('submit',async event=>{event.preventDefault();const submit
  const draft=createLeagueDraft(settings);
  settings.sharedPlanRevision=draft.settings.sharedPlanRevision=await savePlan(draft,season);
  drafts.push(draft);activeLeague=drafts.length-1;activeTab='overview';renderDrafts();persistDrafts();
+ const next=pageHost.querySelector('.season-opening > h3')||pageHost.querySelector('.league-page-hero h1');
+ if(next){next.tabIndex=-1;next.focus({preventScroll:true});next.scrollIntoView({block:'center'});}
  pageReport('League saved for all admins. Use the opening checklist to publish the season and check team applications. Add or import clubs in Teams.');
  }catch(error){
   const notice=form.parentElement.querySelector('[data-setup-error]');
