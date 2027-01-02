@@ -12,6 +12,8 @@ import {defaultAwardBoard,awardSlots} from '../league-suite-runtime/league-award
 import {validatePublication} from '../league-suite-runtime/league-awards-publication.js';
 import {syncPickemMatchesFromAsset} from '../functions/_lib/pickems.js';
 import {checkOpeningFeeds} from '../league-suite-runtime/functions/_lib/opening-check.js';
+import {previewLeagueResultsApi} from '../league-suite-runtime/functions/_lib/preview-league-results.js';
+import {runBackgroundChecks,listBackgroundChecks} from '../league-suite-runtime/functions/_lib/league-background-checks.js';
 
 function database(){
  const sql=new DatabaseSync(':memory:');
@@ -104,5 +106,49 @@ test('opening checks distinguish working empty feeds, reported games, unavailabl
   assert.deepEqual(await checkOpeningFeeds(db,draft,{openingCheck:checked},now+600000,pull),checked);
   const retry=await checkOpeningFeeds(db,draft,{openingRequestedAt:new Date(now+900000).toISOString(),openingCheck:checked},now+900000,pull);
   assert.ok(retry.clubs['1'].requestedAt);assert.equal(retry.clubs['1'].checkedAt,undefined);
+ }finally{sql.close();}
+});
+
+test('draft background checks prove both scheduled workers without fixtures, rosters or match tracking',async()=>{
+ const {sql,db}=database();
+ try{
+  sql.exec('CREATE TABLE suite_planning_leagues(id TEXT PRIMARY KEY,payload TEXT,revision INTEGER); CREATE TABLE preview_league_results(id TEXT PRIMARY KEY,draft_json TEXT); CREATE TABLE preview_ea_feed_requests(club_id TEXT PRIMARY KEY,requested_until TEXT)');
+  const plans=[['six','6v6'],['ten','10v10']].map(([id,format])=>({id,draft:{settings:{format,teams:[]},registrationOpen:true,scheduleGenerated:false}}));
+  for(const {id,draft} of plans)sql.prepare('INSERT INTO suite_planning_leagues VALUES(?,?,1)').run(id,JSON.stringify(draft));
+  const url='https://ufl.test/api/league-results';
+  const api=(id,operation,enabled,role='admin',origin='https://ufl.test')=>previewLeagueResultsApi(new Request(url,{method:'POST',headers:{origin},body:JSON.stringify({id,operation,enabled})}),{DB:db,SUITE_ACTOR:{role,discord_id:'staff'}});
+  assert.equal((await api('six','background-checks',true,'member')).status,403);
+  assert.equal((await api('six','background-checks',true,'admin','https://other.test')).status,403);
+  assert.equal((await api('missing','background-checks',true)).status,409);
+  for(const {id} of plans)assert.equal((await api(id,'background-checks',true)).status,200);
+  const now=Date.now(),calls=[];
+  const pull=async(...args)=>{calls.push(args);return {available:true,matches:[{matchId:'unrelated'}],source:'EA'};};
+  const run=(format,time)=>runBackgroundChecks({DB:db,LEAGUE_FORMAT:format},time,pull);
+  const status=async id=>(await listBackgroundChecks(db)).find(row=>row.league_id===id);
+  await run('6v6',now);
+  assert.equal((await status('six')).checked_at,new Date(now).toISOString());
+  assert.equal((await status('ten')).checked_at,null);
+  await run('10v10',now);
+  assert.equal((await status('ten')).checked_at,new Date(now).toISOString());
+  assert.deepEqual(calls,[]);
+  const eleven=plans[1].draft;
+  eleven.settings.teams=[{id:'team-1',name:'Missing ID'},{id:'team-2',name:'Linked',eaClubId:'456'}];
+  const edited=JSON.stringify(eleven);
+  sql.prepare("UPDATE suite_planning_leagues SET payload=?,revision=2 WHERE id='ten'").run(edited);
+  await run('10v10',now+300000);
+  assert.ok((await status('ten')).health.openingCheck.clubs['456'].requestedAt);
+  assert.equal((await status('ten')).health.openingCheck.kickoff,null);
+  await run('10v10',now+600000);
+  assert.deepEqual(calls,[['456','friendly','friendlyMatch']]);
+  assert.equal((await status('ten')).health.openingCheck.clubs['456'].available,true);
+  assert.equal(sql.prepare("SELECT payload FROM suite_planning_leagues WHERE id='ten'").get().payload,edited);
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM preview_league_results').get().n,0);
+  assert.equal((await api('six','background-checks',false)).status,200);
+  await run('6v6',now+900000);
+  assert.equal((await status('six')).checked_at,new Date(now).toISOString());
+  sql.exec("INSERT INTO preview_league_results VALUES('ten','{}')");
+  assert.equal((await api('ten','background-checks',true)).status,409);
+  await run('10v10',now+900000);
+  assert.equal(calls.length,1);
  }finally{sql.close();}
 });

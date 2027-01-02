@@ -8,6 +8,7 @@ import {correctFixture} from '../../league-result-corrections.js';
 import {acceptPendingResult} from '../../league-pending-results.js';
 import {acceptLeagueNightCandidate,readLeagueNightGames} from './league-night-ea-review.js';
 import {consumeRateLimit} from './rate-limit.js';
+import {listBackgroundChecks,saveBackgroundCheck} from './league-background-checks.js';
 const publicDraft=draft=>({...(draft.internationalBaseline?{internationalBaseline:Object.fromEntries(['id','source','importedAt','fixtureIds','playerLinks'].map(key=>[key,draft.internationalBaseline[key]]))}:{}),pendingResults:draft.pendingResults||[],acceptedResults:draft.acceptedResults||[],settings:Object.fromEntries(['trialSchedule','serverLeagueId','season','league','format','size','maxTeamSize','keepersEnabled','startDate','weekday','secondWeekday','time','timeZone','spacingMinutes','repeatWeeks','matchnightCount','byePolicy','byePolicyRevision','collectionEnabled','fixtureSchedule','breaks','windows','competitionRules','scoringMode','vaSchedule','internationalSchedule','competitionKind'].filter(k=>draft.settings[k]!==undefined).map(k=>[k,draft.settings[k]]).concat([['teams',draft.settings.teams.map(t=>({id:t.id,name:t.name,eaClubId:t.eaClubId,...(t.eaClubLink?{eaClubLink:t.eaClubLink}:{}),...(t.eaClubReplacement?{eaClubReplacement:t.eaClubReplacement}:{})}))]]))});
 export async function previewLeagueResultsApi(request,env){
  try{
@@ -31,7 +32,8 @@ export async function previewLeagueResultsApi(request,env){
   }
   if(request.method==='GET'){
    const rows=await env.DB.prepare('SELECT id,draft_json,revision,enabled,checked_at,succeeded_at,health FROM preview_league_results ORDER BY id').all();
-   return json({leagues:rows.results.map(({draft_json,health,...row})=>{
+   const backgroundChecks=await listBackgroundChecks(env.DB);
+   return json({backgroundChecks,leagues:rows.results.map(({draft_json,health,...row})=>{
     const draft=JSON.parse(draft_json);
     return {...row,draft:publicDraft(draft),archivedAt:draft.archivedAt||null,health:health?JSON.parse(health):null};
    })});
@@ -40,6 +42,7 @@ export async function previewLeagueResultsApi(request,env){
   if(!sameOrigin(request))return json({error:'Same-origin request required.'},403);
   const actor=await getSession(request,env);if(!actor||!['owner','admin'].includes(actor.role))return json({error:'Sign in as a preview owner/admin to change shared results. Local draft editing remains available.'},403);
   const text=await request.text();if(text.length>1000000)return json({error:'Result payload too large.'},413);const payload=JSON.parse(text),id=String(payload.id||'');if(!/^[a-zA-Z0-9_-]{1,100}$/.test(id))throw Error('Invalid league ID.');
+  if(['background-checks','background-check-now'].includes(payload.operation))return await saveBackgroundCheck(env.DB,id,payload);
   const row=await env.DB.prepare('SELECT * FROM preview_league_results WHERE id=?').bind(id).first();
   if(payload.operation==='register'){
    if(row)return json({error:'This league already exists online. Open its shared results rather than replace them.'},409);

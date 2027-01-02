@@ -11,7 +11,7 @@ import {bindTeamRuleControls,readTeamRuleControls} from './team-rule-controls.js
 import {bindMatchnightControls} from './league-matchnight-controls.js';
 import {renderAdministration} from './league-administration.js?v=shared-seasons1';
 import {competitionEditor,installCompetitionFields,readCompetitionRules} from './competition-rule-editor.js';
-import {renderLeaguePage} from './league-page.js?v=registration2';
+import {renderLeaguePage} from './league-page.js?v=league-background-checks';
 import {linkDraftTeamClub} from './league-team-linking.js';
 import {eaClubRequest,mountTeamClubSearch} from './league-team-search.js?v=20261112-link1';
 import {renderTeamImport} from './league-team-import.js?v=season3-divisions';
@@ -40,7 +40,7 @@ import {planningSeasons,findPlanningSeason,saveSeason,savePlan,loadPlanning,reme
 let planningStatus='',planningReady=false;
 const deletedDraftIds=new Set();
 const directory=document.createElement('div');directory.className='shared-season-directory';
-const sharedLeagues=new Map(),archivedBrowserDrafts=new Map();let syncingShared=false;
+const sharedLeagues=new Map(),backgroundChecks=new Map(),archivedBrowserDrafts=new Map();let syncingShared=false;
 const retiredIds=new Set([EA_TRIAL_ID,EA_TEN_TRIAL_ID]);
 installInternationalTeamSetup(document.querySelector('#league-drafts').parentElement);
 let draftStorageReadable=true;
@@ -206,7 +206,7 @@ function renderDrafts({sectionOnly=false}={}){
    const msg=id||current.settings.sharedPlanRevision?'Competition settings saved for all admins.':'Competition settings saved on this device.';
    pageReport(msg);return msg;
   });
-  if(['overview','rules'].includes(activeTab))seriesControls(pageHost.querySelector('[data-page-body]'),current,()=>sharedLeagues.get(current.settings.serverLeagueId||current.settings.trialSchedule||current.settings.workspaceId));
+  if(['overview','rules'].includes(activeTab))seriesControls(pageHost.querySelector('[data-page-body]'),current,()=>sharedLeagues.get(current.settings.serverLeagueId||current.settings.trialSchedule||current.settings.workspaceId),()=>backgroundChecks.get(current.settings.workspaceId));
   if(activeTab==='overview'&&planningReady&&!competitions.some(c=>c.league===current.settings.league&&c.season===current.settings.season)){
    addDeleteDraft(pageHost.querySelector('[data-page-body]'),current,()=>{
     const id=current.settings.workspaceId;deletedDraftIds.add(id);
@@ -485,12 +485,13 @@ async function syncSharedResults(force=false){
   });
   const updated=reconcileSharedLeagues(local,activeRows),changed=JSON.stringify(updated)!==JSON.stringify(drafts);
   sharedLeagues.clear();for(const row of data.leagues)sharedLeagues.set(row.id,row);
+  backgroundChecks.clear();for(const row of data.backgroundChecks||[])backgroundChecks.set(row.league_id,row);
   if(changed){drafts=updated;restoreWorkspace();renderDrafts();if(draftStorageReadable){try{persistDrafts();}catch{message.textContent='Shared leagues loaded. Browser backup could not be saved; server records are safe.';}}}
   refreshOpeningCards();showCollectorHealth();
  }catch(error){message.textContent=`Shared leagues could not be loaded: ${error.message}. Existing browser drafts and server records have not been cleared. Reload to retry.`;const status=document.querySelector('[data-collector-health]');if(status)status.textContent=message.textContent;}finally{syncingShared=false;}
 }
 function openingStatus(draft,row){
- if(!row)return 'Collection not enabled';
+ if(!row){const check=backgroundChecks.get(draft.settings.workspaceId);return check?.enabled?backgroundStatus(check):'Match tracking off';}
  if(!row.enabled)return 'Collector paused';
  const teams=draft.settings.teams,ids=teams.map(t=>t.eaClubId).filter(Boolean);
  const checked=row.health?.openingCheck?.clubs||{},ok=ids.filter(id=>checked[id]?.available).length,failed=ids.filter(id=>checked[id]?.checkedAt&&!checked[id]?.available).length;
@@ -507,8 +508,51 @@ function refreshOpeningCards(){
   info.dataset.openingStatus='';info.textContent=openingStatus(draft,sharedLeagues.get(s.serverLeagueId||s.workspaceId));summary.append(info);
  });
 }
+function backgroundStatus(check){
+ if(!check?.enabled)return 'Background checks off';
+ const last=Date.parse(check.checked_at||'');
+ if(!Number.isFinite(last))return 'Background checks on · Awaiting first worker heartbeat';
+ if(Date.now()-last>20*60000)return 'Background checks on · Worker heartbeat overdue';
+ return check.health?.error?'Worker ran · Feed check error':'Worker running · Last check '+new Date(last).toLocaleString();
+}
+async function saveBackgroundState(body){
+ const response=await fetch('/api/league-suite/league-results',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ const data=await response.json();if(!response.ok)throw Error(data.error);
+ await syncSharedResults(true);
+}
+function showBackgroundChecks(draft){
+ const host=pageHost.querySelector('[data-background-checks]'),s=draft?.settings;
+ if(!host||!s)return;
+ const id=s.workspaceId,eligible=s.sharedPlanRevision&&['6v6','10v10'].includes(s.format)&&!s.collectionEnabled&&!s.trialSchedule&&!s.vaSchedule&&!s.internationalSchedule;
+ host.hidden=!eligible;
+ if(!eligible)return;
+ const check=backgroundChecks.get(id);
+ const status=document.createElement('p');status.setAttribute('role','status');status.textContent=backgroundStatus(check);
+ const help=document.createElement('p');help.textContent='Background checks verify the worker heartbeat and saved EA club feeds during setup. You can turn them on before entering clubs or creating fixtures.';
+ const records=check?.health?.openingCheck?.clubs||{};
+ const teams=document.createElement('ul');
+ for(const team of s.teams){
+  const row=document.createElement('li'),feed=records[team.eaClubId];
+  row.textContent=team.name+' · '+(!team.eaClubId?'EA club ID needed':feed?.available?'EA feed verified':feed?.checkedAt?'EA feed unavailable':feed?.requestedAt?'Check queued':'Awaiting check');
+  teams.append(row);
+ }
+ const button=(label,body)=>{
+  const control=document.createElement('button');control.type='button';control.textContent=label;
+  control.onclick=async()=>{
+   control.disabled=true;status.textContent='Saving…';
+   try{await saveBackgroundState({id,...body});}catch(error){status.textContent=error.message;control.disabled=false;}
+  };
+  return control;
+ };
+ host.replaceChildren(help,status,button(check?.enabled?'Turn off background checks':'Enable background checks for this league',{operation:'background-checks',enabled:!check?.enabled}));
+ if(check?.enabled){
+  host.append(button('Check EA feeds now',{operation:'background-check-now'}));
+  if(teams.childElementCount)host.append(teams);
+ }
+}
 function showCollectorHealth(){
  const draft=activeLeague===null?null:drafts[activeLeague],id=draft?.settings.serverLeagueId||draft?.settings.trialSchedule,row=sharedLeagues.get(id);
+ showBackgroundChecks(draft);
  document.querySelector('[data-collector-health]')?.remove();if(!row||pageHost.hidden)return;
  pageHost.querySelectorAll('.league-tracking-summary').forEach(el=>el.remove());
  const status=document.createElement('section');status.dataset.collectorHealth='';status.className='league-tracking-summary';status.setAttribute('role','status');
