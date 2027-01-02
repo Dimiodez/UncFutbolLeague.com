@@ -4,6 +4,7 @@ import {seriesRows} from '../_lib/competition-series.js';
 import {enrollPlayer,playerCapacity} from '../_lib/enroll-player.js';
 import {rosterMoveError} from '../_lib/season-roster-policy.js';
 import {consumeRateLimit} from '../_lib/rate-limit.js';
+import {activeTeamSql,dissolutionKey} from '../_lib/team-lifecycle.js';
 
 async function availableTeams(env,teams){
  const active=new Set(env.LEAGUE_SUITE_DB?(await seriesRows(env.LEAGUE_SUITE_DB)).map(row=>row.active_league):[]);
@@ -53,7 +54,8 @@ export async function onRequest({request,env}){
    if(await roleFor(db,actorId,team)||await db.prepare('SELECT 1 FROM team_access_memberships WHERE user_id=? AND team_id=?').bind(actorId,team.id).first())return json({error:'You already have a team assignment or need staff to restore access.'},409);
    const reason=rosterMoveError(team,'signing');
    if(reason||conflict(await userAssignments(env,actorId,teams),team))return json({error:reason||'You already play for a team in this competition.'},409);
-   await db.prepare("INSERT INTO team_access_requests(id,team_id,user_id,status) VALUES(?,?,?,'pending') ON CONFLICT(team_id,user_id) DO UPDATE SET id=excluded.id,status='pending',updated_at=CURRENT_TIMESTAMP WHERE status<>'pending'").bind(randomToken(18),team.id,actorId).run();
+   const added=await db.prepare("INSERT INTO team_access_requests(id,team_id,user_id,status) SELECT ?,?,?,'pending' WHERE "+activeTeamSql+" ON CONFLICT(team_id,user_id) DO UPDATE SET id=excluded.id,status='pending',updated_at=CURRENT_TIMESTAMP WHERE status<>'pending'").bind(randomToken(18),team.id,actorId,dissolutionKey(team.id)).run();
+   if(!added.meta.changes&&!(await db.prepare("SELECT 1 FROM team_access_requests WHERE team_id=? AND user_id=? AND status='pending'").bind(team.id,actorId).first()))return json({error:'This team is no longer accepting requests.'},409);
    return json({ok:true});
   }
   if(await roleFor(db,actorId,team)!=='manager')return json({error:'Only an assigned team manager can review requests.'},403);

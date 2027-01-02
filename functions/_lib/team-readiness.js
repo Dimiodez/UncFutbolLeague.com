@@ -3,6 +3,7 @@ import {APPROVED_COMPETITIONS} from './approved-results.js';
 import {INTL_ID} from './internationals.js';
 import {ROSTER_CLUBS} from './roster-clubs.js';
 import {domesticAccessTeams,optionalRows,accessTeams,memberRosterId} from './team-access.js';
+import {readDissolutions} from './team-lifecycle.js';
 
 const placeholders=count=>Array(count).fill('?').join(',');
 
@@ -34,8 +35,9 @@ export async function teamReadinessApi(request,env){
 
  const official=domestic?domesticAccessTeams().filter(t=>t.division===scope.division).map(t=>({id:t.id,name:t.name,key:t.key,players:JSON.parse(domesticRosters.find(r=>r.team_key===t.key)?.players||'[]')})):
   nations.map(t=>({id:'international:'+t.id,name:t.name,eaClubId:t.ea_club_id,players:JSON.parse(t.players)}));
+ const dissolved=await readDissolutions(db);
  const memberGroups=new Map();
- for(const row of applications){const id=memberRosterId(row.team_id,row.scoped?row.league_id:null);if(!memberGroups.has(id))memberGroups.set(id,[]);memberGroups.get(id).push(row);}
+ for(const row of applications){if(dissolved.has(memberRosterId(row.team_id)))continue;const id=memberRosterId(row.team_id,row.scoped?row.league_id:null);if(!memberGroups.has(id))memberGroups.set(id,[]);memberGroups.get(id).push(row);}
  const members=[...memberGroups.entries()].map(([id,rows])=>{
   const row=rows.find(t=>t.status==='approved')||rows[0];
   const pending=rows.filter(t=>t.status==='pending');

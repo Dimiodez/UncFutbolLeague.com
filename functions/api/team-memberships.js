@@ -2,6 +2,7 @@ import {getSession,json,sameOrigin,randomToken} from '../_lib/auth.js';
 import {ensureTeamAccess,accessTeams,userAssignments,teamsConflict,playerCompetitions,rosterAccounts} from '../_lib/team-access.js';
 import {consumeRateLimit} from '../_lib/rate-limit.js';
 import {rosterMoveError,rosterCapacity,releaseFloor} from '../_lib/season-roster-policy.js';
+import {dissolutionKey,activeTeamSql} from '../_lib/team-lifecycle.js';
 export async function onRequest({request,env}){
  const actor=await getSession(request,env);if(!actor||!['owner','admin'].includes(actor.role))return json({error:'Owner or administrator access required.'},403);
  if(!['GET','POST'].includes(request.method))return json({error:'Method not allowed.'},405);
@@ -29,7 +30,7 @@ export async function onRequest({request,env}){
   const limit=await consumeRateLimit(env,{scope:'team-assignments',subject:actor.discord_id,limit:30});if(!limit.success)return json({error:'Please wait before saving again.'},429);
   const playerTeams=assignments.filter(a=>a.role==='player').map(a=>a.team);if(playerTeams.some(a=>playerTeams.some(b=>teamsConflict(a,b))))return json({error:'A player can belong to only one team per competition.'},409);
   const existing=await userAssignments(env,user.discord_id,teams),write=randomToken(18),guard='EXISTS(SELECT 1 FROM team_access_versions WHERE user_id=? AND last_write=?)',args=[user.discord_id,write];
-  const guards=[],guardArgs=[];
+  const guards=assignments.map(()=>activeTeamSql),guardArgs=assignments.map(item=>dissolutionKey(item.teamId));
   for(const team of teams.filter(t=>t.rosterPolicies)){
    const was=existing.some(a=>a.teamId===team.id);
    const will=assignments.some(a=>a.teamId===team.id);

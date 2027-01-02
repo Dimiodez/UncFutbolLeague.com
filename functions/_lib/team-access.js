@@ -1,6 +1,8 @@
 import {ROSTER_CLUBS} from './roster-clubs.js';
+import {dissolutionSchema,readDissolutions,isDissolved,dissolutionKey,activeTeamSql} from './team-lifecycle.js';
 
 export const ACCESS_SCHEMA=[
+ dissolutionSchema,
  `CREATE TABLE IF NOT EXISTS team_access_requests(id TEXT NOT NULL UNIQUE,team_id TEXT NOT NULL,user_id TEXT NOT NULL REFERENCES users(discord_id),status TEXT NOT NULL CHECK(status IN ('pending','approved','declined','withdrawn')),updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(team_id,user_id))`,
  `CREATE INDEX IF NOT EXISTS team_access_requests_inbox ON team_access_requests(team_id,status)`,
  `CREATE TABLE IF NOT EXISTS team_hub_managers(season TEXT NOT NULL,division TEXT NOT NULL,team_key TEXT NOT NULL,discord_id TEXT NOT NULL REFERENCES users(discord_id),assigned_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(season,division,team_key,discord_id))`,
@@ -66,7 +68,8 @@ export async function accessTeams(env){
    }
   }
  }
- return teams;
+ const dissolved=await readDissolutions(env.DB);
+ return teams.filter(team=>!isDissolved(dissolved,team));
 }
 export async function explicitRole(db,userId,teamId){return db.prepare('SELECT role,active FROM team_access_memberships WHERE team_id=? AND user_id=?').bind(teamId,userId).first();}
 export async function roleFor(db,userId,team){
@@ -91,7 +94,8 @@ export async function inheritedMemberManagers(db,teamIds){
  return optionalRows(db,`SELECT json_extract(ids.value,'$[0]') AS team_id,t.manager_id AS user_id,'manager' AS role,u.display_name AS name,u.username
   FROM json_each(?) ids JOIN member_teams t ON t.id=json_extract(ids.value,'$[1]')
   JOIN users u ON u.discord_id=t.manager_id AND u.status='active'
-  WHERE NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=json_extract(ids.value,'$[0]') AND m.user_id=t.manager_id)`,[JSON.stringify(teams)]);
+  WHERE NOT EXISTS(SELECT 1 FROM team_dissolutions d WHERE d.team_id='member:'||t.id)
+   AND NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=json_extract(ids.value,'$[0]') AND m.user_id=t.manager_id)`,[JSON.stringify(teams)]);
 }
 
 export async function rosterAccounts(db,teamIds){
@@ -114,6 +118,10 @@ export function accessGuardSql(teamAlias='t'){
  return `((NOT EXISTS(SELECT 1 FROM team_access_memberships x WHERE x.team_id='member:'||${teamAlias}.id AND x.user_id=?) AND ${teamAlias}.manager_id=?) OR EXISTS(SELECT 1 FROM team_access_memberships x WHERE x.team_id='member:'||${teamAlias}.id AND x.user_id=? AND x.active=1 AND x.role='manager'))`;
 }
 export function managerGuard(team){
+ const check=managerAssignmentGuard(team);
+ return {sql:'('+check.sql+' AND '+activeTeamSql+')',args:user=>[...check.args(user),dissolutionKey(team.id)]};
+}
+function managerAssignmentGuard(team){
  const explicit="EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=? AND m.user_id=? AND m.active=1 AND m.role='manager')";
  const noOverride='NOT EXISTS(SELECT 1 FROM team_access_memberships m WHERE m.team_id=? AND m.user_id=?)';
  if(team.kind==='league')return {sql:`(${explicit} OR (${noOverride} AND EXISTS(SELECT 1 FROM team_hub_managers WHERE season=? AND division=? AND team_key=? AND discord_id=?)))`,args:user=>[team.id,user,team.id,user,team.season,team.division,team.key,user]};

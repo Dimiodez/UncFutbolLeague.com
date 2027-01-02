@@ -11,7 +11,8 @@ export function renderPublished(root,season,view,params,meta,nav){
  const division=season.division,base='?season='+(season.token||'3')+'&division='+division;
  const href=(path,extra='')=>path+base+extra;
  const link=(path,label,extra='')=>'<a href="'+esc(href(path,extra))+'" data-link>'+esc(label)+'</a>';
- const clubs=Object.entries(season.teams),people=season.players,rosters=season.rosters||{};
+ const inactive=new Set(season.inactiveClubs||[]);
+ const clubs=Object.entries(season.teams).filter(([id])=>!inactive.has(id)),people=season.players,rosters=season.rosters||{};
  const club=id=>link('/clubs/'+encodeURIComponent(id),season.teams[id]?.[0]||'Club');
  const player=p=>link('/players/'+encodeURIComponent(p.profile),p.name);
  const rows=season.standings,all=season.weeks.flatMap(w=>w.matches.map(m=>({m,week:w.week})));
@@ -66,7 +67,7 @@ export function renderPublished(root,season,view,params,meta,nav){
   title=team?.[0]||'Club unavailable';
   if(team){const games=all.filter(({m})=>m[1]===id||m[2]===id);
    body=panel('Season record',record?table(['P','W','D','L','GF','GA','GD','Pts'],[record.slice(1).map(esc)]):'')+
-    panel('Squad',(roster.length?'<ul>'+roster.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'<p>No registered players listed yet.</p>')+'<a href="/my-teams?find='+encodeURIComponent(title)+'#find-team">Request to join</a>')+
+    (inactive.has(id)?'<p class="section-kicker">Dissolved club · Historical records</p>':panel('Squad',(roster.length?'<ul>'+roster.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'<p>No registered players listed yet.</p>')+'<a href="/my-teams?find='+encodeURIComponent(title)+'#find-team">Request to join</a>'))+
     panel('Player stats',squad.length?table(['Player','Club','Apps','Goals','Assists','Avg rating'],squad.map(line)):'<p>No verified appearances yet.</p>')+panel('Fixtures & results',matches(games,'Fixtures will appear after scheduling.'));}
  }else if(playerPath){
   const p=people.find(p=>p.profile===view.slice(8));title=p?.name||'Player unavailable';

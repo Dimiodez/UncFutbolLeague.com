@@ -38,7 +38,8 @@ function homeOverviewTeam(config,season,key) {
   return `<a class="home-overview-team" href="${escapeHtml(href)}"${config.id==='international'?'':' data-link'}><img src="${escapeHtml(image)}" alt="" width="24" height="24" loading="lazy"><span>${escapeHtml(name)}</span></a>`;
 }
 function homeOverviewTable(config,season,registeredClubs=[]){
-  const standings=season.standings||[],listed=new Set(standings.map(row=>row[0]));
+  const inactive=new Set(season.inactiveClubs||[]);
+  const standings=(season.standings||[]).filter(row=>!inactive.has(row[0])),listed=new Set(standings.map(row=>row[0]));
   const awaitingSchedule=registeredClubs.filter(club=>!listed.has(club.teamId)).map(club=>[club.teamId,0,0,0,0,0,0,0,0,club.name]);
   if(season.divisionGroups?.length){
     const divisions=season.divisionGroups.map(group=>{

@@ -22,9 +22,13 @@ function setup(){
  return {env,input,suite:suite.sql,members:members.sql,del:(change={})=>deleteLeagueDraft(env,{...input,...change})};
 }
 test('admin can delete a named unused shared draft once, retaining a staff recovery copy',async()=>{
- const {suite,del,env}=setup();assert.equal((await del({revision:1})).status,409);assert.equal((await del({name:'typo'})).status,409);
+ const {suite,del,env,input}=setup();
+ const attempt=(data={},from='https://ufl.test')=>seasonPlanningApi(new Request('https://ufl.test/api/league-suite/season-planning',{method:'POST',headers:{origin:from},body:JSON.stringify({action:'delete-unused-draft',...input,...data})}),env);
+ assert.equal((await attempt({revision:1})).status,409);
+ assert.equal((await attempt({name:'typo'})).status,409);
+ assert.equal((await attempt({},'https://elsewhere.test')).status,403);
  for(const role of ['manager','player'])assert.equal((await seasonPlanningApi(new Request('https://ufl.test'),{...env,SUITE_ACTOR:{role}})).status,403);
- assert.equal((await del()).status,200);assert.equal(suite.prepare('SELECT count(*) n FROM suite_planning_leagues').get().n,0);
+ assert.equal((await attempt()).status,200);assert.equal(suite.prepare('SELECT count(*) n FROM suite_planning_leagues').get().n,0);
  assert.equal(suite.prepare('SELECT deleted_by FROM suite_deleted_league_drafts').get().deleted_by,'admin');assert.equal((await del()).status,404);
 });
 for(const [which,sql] of [

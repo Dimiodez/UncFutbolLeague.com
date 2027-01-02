@@ -1,3 +1,4 @@
+import {teamDissolveSettings} from './assets/league/team-dissolve.js?v=20270101-dissolve-team';
 const root=document.querySelector('#teams-root'),status=document.querySelector('#teams-status');
 const e=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 let current,hubTeams=[],hubError='';
@@ -62,6 +63,9 @@ function render(){
   const open=current.leagues.filter(l=>l.open&&(!requestedLeague||requestedLeague===l.id));
   const available=open.filter(l=>!needsOtherClub(l)&&!active.some(a=>a.league_id===l.id));
   card.innerHTML=`<h3>${e(team.name)}</h3><p>Manager: ${e(team.manager_name)}</p><p>${team.ea_club_id?e(team.ea_club_name)+' · EA '+e(team.ea_club_id):'EA club not linked yet'}</p><details><summary>Edit team name</summary><form data-name><label>Team name<input name="name" maxlength="80" required value="${e(team.name)}"></label><button type="submit" class="button button-secondary">Save team name</button></form></details>${!team.ea_club_id||!applications.some(a=>['pending','approved'].includes(a.status))?'<details><summary>Link or change EA club</summary><p>Link the correct in-game club before the season starts so the match tracker can find your games.</p><div data-club-search></div></details>':'<p class="team-note">EA club locked while this team has a pending or accepted league entry.</p>'}${current.staff?`<details><summary>Assign or replace manager</summary><p>The selected member takes over this team. The team and its league entries stay together; the previous manager loses access.</p><form data-manager><label>New manager<select name="managerId" required>${managerOptions(team.manager_id)}</select></label><button class="button button-secondary" type="submit">Assign manager</button></form></details>`:''}<h4>League applications</h4><div data-applications></div>${available.length?`<form data-apply><label>Choose a league<select name="leagueId" required><option value="">Select an open league</option>${available.map(l=>`<option value="${e(l.id)}">${e(l.name)} · ${e(l.season)} · ${e(l.format)}</option>`).join('')}</select></label><button class="button button-primary" type="submit">Apply to league</button></form>`:open.some(needsOtherClub)?'<p>Use a separate club to apply in the other format. You can create and manage it from this account.</p>':'<p>No additional leagues are currently accepting team applications. Your team is saved for when registration opens.</p>'}`;
+  card.append(teamDissolveSettings({teamId:'member:'+team.id,name:team.name,accountId:current.accountId,onDissolved:async()=>{
+   if(await load())status.textContent='Team dissolved. Historical records are preserved.';
+  }}));
   teams.append(card);
   if(targetTeam===team.id)requestAnimationFrame(()=>card.scrollIntoView({block:'start'}));
   const approved=applications.filter(a=>a.hubUrl);
@@ -103,7 +107,11 @@ async function loadTeams(){
    hubError='';
   }catch{hubError='Team Hubs could not be refreshed. Try loading teams again.';}
   render();
-  status.textContent='Saved online · '+hubTeams.filter(t=>t.membershipRole!=='inspection').length+' assigned teams · '+current.teams.length+' registered teams.';
+  const dissolved=new URLSearchParams(location.search).get('teamDissolved')==='1';
+  if(dissolved){
+   const url=new URL(location.href);url.searchParams.delete('teamDissolved');history.replaceState(null,'',url);
+  }
+  status.textContent=dissolved?'Team dissolved. Historical records are preserved.':'Saved online · '+hubTeams.filter(t=>t.membershipRole!=='inspection').length+' assigned teams · '+current.teams.length+' registered teams.';
   if(hubError)addLoadRetry();
   return !hubError;
  }catch(error){
