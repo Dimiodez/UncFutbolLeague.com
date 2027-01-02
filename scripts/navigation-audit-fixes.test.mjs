@@ -72,3 +72,18 @@ test('series detail fetches its own payload after the homepage requested the sum
  assert.equal(a,b);
  assert.deepEqual(requests,['/api/league/active-seasons','/api/league/active-seasons?series=6v6']);
 });
+
+test('a fresh current-season snapshot survives brief throttling and expires on a sustained outage',async()=>{
+ let now=1000000,limited=false;
+ const context=vm.createContext({AbortSignal,Date:{now:()=>now},fetch:async()=>limited?
+  new Response('',{status:429}):Response.json({seasons:[{series:'10v10',leagueId:'s3-10v10'}]})});
+ vm.runInContext(read('season-competitions.js'),context);
+ const lookup=(series='')=>vm.runInContext('activeUflSeasons('+JSON.stringify(series)+')',context);
+ const original=await lookup();
+ limited=true;
+ now+=31000;
+ assert.equal(await lookup(),original);
+ await assert.rejects(lookup('10v10'),/Active seasons unavailable/);
+ now+=300000;
+ await assert.rejects(lookup(),/Active seasons unavailable/);
+});

@@ -57,12 +57,33 @@ export function seriesControls(host,draft,getCollector,getBackground=()=>null){
  if(!id||!(s.sharedPlanRevision||s.collectionEnabled||s.trialSchedule))return;
  const key=s.internationalSchedule||s.competitionKind==='international'?'international':s.format;
  if(!['6v6','10v10','international'].includes(key))return;
- const panel=document.createElement('details');panel.className='rule-card';
- panel.innerHTML='<summary>Publish season &amp; opening checklist</summary><div data-readiness-checklist><h3>Opening readiness</h3><p>You can publish for registration while matchnight checks are still pending.</p><ul></ul><button type="button" data-check-teams>Refresh team readiness</button></div><h3>Competition defaults</h3><p>Save the shared playing, roster and matchnight settings for future seasons. New teams start with empty rosters.</p><button type="button" data-defaults>Save as competition defaults</button><p data-current></p><button type="button" data-active></button><p role="status"></p>';
- const defaults=panel.querySelector('[data-defaults]'),active=panel.querySelector('[data-active]'),status=panel.querySelector('[role=status]');
+ const panel=document.createElement('section');panel.className='rule-card season-opening';
+ panel.setAttribute('aria-label','Publish season and opening checklist');
+ panel.innerHTML='<h3>Publish season &amp; opening checklist</h3><dl class="season-opening-status"><div><dt>Shared save</dt><dd data-shared-state></dd></div><div><dt>Public visibility</dt><dd data-public-state></dd></div><div><dt>Team applications</dt><dd data-applications-state role="status">Checking…</dd></div></dl><p data-opening-next></p><div class="workshop-toolbar"><button type="button" data-active></button><a data-registration-settings>Manage team applications →</a><button type="button" data-refresh-applications>Refresh application status</button></div><p data-current></p><p data-opening-feedback role="status"></p><details data-opening-checks><summary>Matchnight readiness &amp; competition defaults</summary><div data-readiness-checklist><h3>Opening readiness</h3><p>You can publish for registration while matchnight checks are still pending.</p><ul></ul><button type="button" data-check-teams>Refresh team readiness</button></div><h3>Competition defaults</h3><p>Save the shared playing, roster and matchnight settings for future seasons. New teams start with empty rosters.</p><button type="button" data-defaults>Save as competition defaults</button></details>';
+ const defaults=panel.querySelector('[data-defaults]'),active=panel.querySelector('[data-active]'),status=panel.querySelector('[data-opening-feedback]');
  const current=()=>records.get(key)||{revision:0};
  const list=panel.querySelector('[data-readiness-checklist] ul'),refresh=panel.querySelector('[data-check-teams]');
- let teamRows;
+ const checks=panel.querySelector('[data-opening-checks]');
+ const applicationState=panel.querySelector('[data-applications-state]');
+ const applicationLink=panel.querySelector('[data-registration-settings]');
+ const refreshApplications=panel.querySelector('[data-refresh-applications]');
+ const applicationId=s.inviteBoardId?'board:'+s.inviteBoardId:id;
+ const readinessUrl='/api/league-suite/team-readiness?league='+encodeURIComponent(id)+(s.inviteBoardId?'&board='+encodeURIComponent(s.inviteBoardId):'');
+ applicationLink.href='/my-teams?league='+encodeURIComponent(applicationId)+'#team-applications';
+ applicationLink.hidden=key==='international';
+ refreshApplications.hidden=key==='international';
+ let teamRows,applications;
+ async function checkApplications(){
+  if(refreshApplications.disabled||key==='international')return;
+  refreshApplications.disabled=true;
+  applicationState.textContent='Checking…';
+  try{
+   const response=await fetch(readinessUrl+'&status=registration',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+   if(!response.ok)throw Error();
+   applications=(await response.json()).applications;
+  }catch{applications='unknown';}
+  finally{refreshApplications.disabled=false;render();}
+ }
  function renderChecklist(){
   list.replaceChildren(...readinessItems(draft,getCollector(),teamRows,getBackground()).map(([done,label,detail])=>{
    const item=document.createElement('li'),title=document.createElement('strong');
@@ -75,19 +96,26 @@ export function seriesControls(host,draft,getCollector,getBackground=()=>null){
   if(refresh.disabled)return;
   refresh.disabled=true;
   try{
-   const url='/api/league-suite/team-readiness?league='+encodeURIComponent(id)+(s.inviteBoardId?'&board='+encodeURIComponent(s.inviteBoardId):'');
-   const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+   const response=await fetch(readinessUrl,{cache:'no-store',signal:AbortSignal.timeout(15000)});
    if(!response.ok)throw Error();
    teamRows=(await response.json()).teams;
   }catch{teamRows=false;}
   finally{refresh.disabled=false;renderChecklist();}
  }
- panel.ontoggle=()=>{if(panel.open){renderChecklist();if(teamRows===undefined)checkTeams();}};
+ checks.ontoggle=()=>{if(checks.open){renderChecklist();if(teamRows===undefined)checkTeams();}};
+ refreshApplications.onclick=checkApplications;
  refresh.onclick=checkTeams;
  renderChecklist();
  function render(){
   const selected=current().active_league===id;
-  panel.querySelector('[data-current]').textContent=selected?'This is the published season for this competition.':'Publish this season as the current '+key+' competition on the player site.';
+  panel.querySelector('[data-shared-state]').textContent=s.sharedPlanDirty?'Unsaved changes':'Saved for staff';
+  panel.querySelector('[data-public-state]').textContent=selected?'Active on the player site':'Private season setup';
+  const applicationLabels={open:'Open',closed:'Closed','not configured':'Not configured',unavailable:'Unavailable'};
+  applicationState.textContent=key==='international'?'Managed separately':applications===undefined?'Checking…':(applicationLabels[applications]||'Status unavailable');
+  panel.querySelector('[data-opening-next]').textContent=s.sharedPlanDirty?'Save changes for all admins before publishing.':
+   !selected?'Publish as the active season when you are ready for players to see it.':
+   applications==='closed'||applications==='not configured'?'Open team applications when managers are ready to register.':'Check matchnight readiness before the first kickoff.';
+  panel.querySelector('[data-current]').textContent=selected?'This is the current '+key+' competition.':'';
   panel.querySelector('[data-public-season]')?.remove();
   if(selected){
    const publicLink=document.createElement('a');
@@ -112,9 +140,9 @@ export function seriesControls(host,draft,getCollector,getBackground=()=>null){
  defaults.onclick=()=>save('series-defaults');
  active.onclick=()=>{
   const selected=current().active_league===id;
-  const missing=readinessItems(draft,getCollector(),teamRows).filter(([done])=>!done).map(([,label])=>label);
+  const missing=readinessItems(draft,getCollector(),teamRows,getBackground()).filter(([done])=>!done).map(([,label])=>label);
   const message=(selected?'Deactivate ':'Publish as the current competition for players: ')+s.league+' · '+s.season+'?';
   if(confirm(message+(!selected&&missing.length?'\n\nChecks still pending: '+missing.join(', ')+'.':'')))save(selected?'series-clear':'series-activate');
  };
- render();host.append(panel);
+ render();host.prepend(panel);checkApplications();
 }

@@ -1,4 +1,5 @@
 import {json} from './auth.js';
+import {registrationSources,sourceOpen} from './registration-sources.js';
 import {APPROVED_COMPETITIONS} from './approved-results.js';
 import {INTL_ID} from './internationals.js';
 import {ROSTER_CLUBS} from './roster-clubs.js';
@@ -12,6 +13,15 @@ export async function teamReadinessApi(request,env){
  const params=new URL(request.url).searchParams,league=params.get('league')||'',board=params.get('board')||'';
  if([league,board].some(id=>id.length>160))return json({error:'Invalid league or registration board.'},400);
  if(!env.DB||board&&!env.LEAGUE_SUITE_DB)return json({error:'Team readiness storage unavailable.'},503);
+
+ if(params.get('status')==='registration'){
+  const id=board?'board:'+board:league;
+  const [sources,registrations]=await Promise.all([
+   registrationSources(env),optionalRows(env.DB,'SELECT id,is_open FROM member_team_leagues WHERE id=?',[id])
+  ]);
+  const source=sources.find(row=>row.id===id),registration=registrations[0];
+  return json({applications:!source&&!registration?'unavailable':!registration?'not configured':sourceOpen(registration,source)?'open':'closed'});
+ }
 
  const db=env.DB,scope=Object.values(APPROVED_COMPETITIONS).find(competition=>competition.leagueId===league);
  const domestic=Boolean(scope&&ROSTER_CLUBS[scope.division]),international=scope?.division==='international';

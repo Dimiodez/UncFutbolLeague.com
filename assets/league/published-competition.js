@@ -66,13 +66,18 @@ export function renderPublished(root,season,view,params,meta,nav){
   const id=view.slice(6),team=season.teams[id],roster=rosters[id]||[],squad=people.filter(p=>p.teamId===id),record=rows.find(r=>r[0]===id);
   title=team?.[0]||'Club unavailable';
   if(team){const games=all.filter(({m})=>m[1]===id||m[2]===id);
+   const join=meta?.registeredClubs?.find(row=>row.teamId===id)?.joinUrl;
    body=panel('Season record',record?table(['P','W','D','L','GF','GA','GD','Pts'],[record.slice(1).map(esc)]):'')+
-    (inactive.has(id)?'<p class="section-kicker">Dissolved club · Historical records</p>':panel('Squad',(roster.length?'<ul>'+roster.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'<p>No registered players listed yet.</p>')+'<a href="/my-teams?find='+encodeURIComponent(title)+'#find-team">Request to join</a>'))+
+    (inactive.has(id)?'<p class="section-kicker">Dissolved club · Historical records</p>':panel('Squad',(roster.length?'<ul>'+roster.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'<p>No registered players listed yet.</p>')+(join?'<p>'+esc(division)+' · '+esc(season.seasonName)+'</p><a class="button button-secondary" href="'+esc(join)+'">Request to join</a>':'')))+
     panel('Player stats',squad.length?table(['Player','Club','Apps','Goals','Assists','Avg rating'],squad.map(line)):'<p>No verified appearances yet.</p>')+panel('Fixtures & results',matches(games,'Fixtures will appear after scheduling.'));}
  }else if(playerPath){
   const p=people.find(p=>p.profile===view.slice(8));title=p?.name||'Player unavailable';
   if(p)body=panel('Season statistics','<p>'+club(p.teamId)+(p.position?' · '+esc(p.position):'')+'</p>'+table(['Statistic','Total'],Object.entries(metrics).map(([k,label])=>[label,value(p,k)])));
  }
- root.innerHTML='<div class="published-competition">'+(view==='stats'&&!nav?'':'<p class="section-kicker">'+esc(season.seasonName)+' · '+division+'</p>')+'<h1 class="competition-page-title">'+esc(title)+'</h1>'+nav+(view==='overview'&&meta?.registration&&meta.applyUrl?'<p><a class="button button-primary" href="'+esc(meta.applyUrl)+'">Apply with my team</a></p>':'')+body+'</div>';
+ const registrationActions=view==='overview'&&meta&&(meta.registration||meta.registeredClubs?.some(club=>club.joinUrl))?
+  '<div class="competition-registration-actions" aria-label="Season registration">'+
+  (meta.registration&&meta.applyUrl?'<div><span>Team managers</span><a class="button button-primary" href="'+esc(meta.applyUrl)+'">Apply with my team</a></div>':'')+
+  '<div><span>Players</span><a class="button button-secondary" href="/my-teams?division='+esc(division)+'#find-team">Find my team</a></div></div>':'';
+ root.innerHTML='<div class="published-competition">'+(view==='stats'&&!nav?'':'<p class="section-kicker">'+esc(season.seasonName)+' · '+division+'</p>')+'<h1 class="competition-page-title">'+esc(title)+'</h1>'+nav+registrationActions+body+'</div>';
  if(view==='stats')globalThis.UFLUX?.scrollCompetitionTabs(root);
 }

@@ -11,6 +11,7 @@ function fetchUflSeasonStatuses() {
 }
 
 const activeSeasonRequests=new Map();
+const activeSeasonSnapshots=new Map();
 async function activeUflSeasons(series=''){
  if(series&&!['6v6','10v10','international'].includes(series))return [];
  const key=series;
@@ -23,9 +24,16 @@ async function activeUflSeasons(series=''){
    if(!response.ok)throw Error('Active seasons unavailable');
    const {seasons}=await response.json();
    if(!Array.isArray(seasons))throw Error('Invalid active season response');
-   entry.expires=Date.now()+30000;
+   const now=Date.now();
+   entry.expires=now+30000;
+   activeSeasonSnapshots.set(key,{seasons,expires:now+300000});
    return seasons;
-  }).catch(error=>{activeSeasonRequests.delete(key);throw error;});
+  }).catch(error=>{
+   activeSeasonRequests.delete(key);
+   const snapshot=activeSeasonSnapshots.get(key);
+   if(snapshot?.seasons.length&&Date.now()<snapshot.expires)return snapshot.seasons;
+   throw error;
+  });
  activeSeasonRequests.set(key,entry);
  return entry.promise;
 }
@@ -69,10 +77,11 @@ function activeSeasonCard(s){
  return '<article class="season-competition card"><span class="section-kicker">'+escapeHtml(s.season)+'</span><h2>'+escapeHtml(s.name)+'</h2><p>'+s.teams+' teams · '+(s.registration?'Registration open':'Active season')+'</p><a href="'+href+'">View teams &amp; schedule →</a> '+seasonApplicationLink(s)+'</article>';
 }
 function activeSeasonDetail(s){
- const clubs=s.clubs.map(name=>'<li>'+escapeHtml(name)+' · <a href="/my-teams?find='+encodeURIComponent(name)+'#find-team">Request to join</a></li>').join('');
+ const clubs=s.clubs.map(name=>'<li>'+escapeHtml(name)+'</li>').join('');
+ const playerLink=s.registration&&['6v6','10v10'].includes(s.series)?'<a class="button button-secondary" href="/my-teams?division='+s.series+'#find-team">Find my team</a>':'';
  const times=new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:s.timeZone});
  const fixtures=s.fixtures.map(f=>'<li>'+escapeHtml(f.home)+' vs '+escapeHtml(f.away)+' · '+escapeHtml(f.startsAt?times.format(f.startsAt):'Date pending')+'</li>').join('');
- return '<article class="season-competition card"><a href="/season">All competitions</a><p>'+escapeHtml(s.season)+'</p><h2>'+escapeHtml(s.name)+'</h2>'+seasonApplicationLink(s)+(s.matchday?workerMatchdayNav(s.series,''):'')+'<h3>Teams</h3>'+(clubs?'<ul>'+clubs+'</ul>':'<p>Teams will appear as they register.</p>')+'<h3>Schedule</h3>'+(fixtures?'<p>Kickoffs in '+escapeHtml(s.timeZone)+'</p><ul>'+fixtures+'</ul>':'<p>Fixtures will appear after scheduling.</p>')+'</article>';
+ return '<article class="season-competition card"><a href="/season">All competitions</a><p>'+escapeHtml(s.season)+'</p><h2>'+escapeHtml(s.name)+'</h2>'+'<div class="home-registration-actions">'+seasonApplicationLink(s)+playerLink+'</div>'+(s.matchday?workerMatchdayNav(s.series,''):'')+'<h3>Teams</h3>'+(clubs?'<ul>'+clubs+'</ul>':'<p>Teams will appear as they register.</p>')+'<h3>Schedule</h3>'+(fixtures?'<p>Kickoffs in '+escapeHtml(s.timeZone)+'</p><ul>'+fixtures+'</ul>':'<p>Fixtures will appear after scheduling.</p>')+'</article>';
 }
 function uflCompetitionCards(active = '') {
   return uflSeasonCards.map(card => {
@@ -165,19 +174,31 @@ async function hydrateUflSeasonPage() {
     }).join('');
   }
   board.textContent='Loading competitions…';
+  const params=new URLSearchParams(location.search);
+  const requested=params.get('series');
+  const activeRequest=activeUflSeasons().then(async active=>{
+   const selected=active.find(s=>s.series===requested);
+   if(selected?.matchday)return {active,selected};
+   const detail=selected?await activeUflSeasons(requested):[];
+   return {active,selected:detail[0]};
+  });
   const results=await Promise.allSettled([
     fetchUflSeasonStatuses(),
     fetch('/api/events?destination=league-cup',{cache:'no-store'}).then(response=>response.ok?response.json():{}),
-    activeUflSeasons(new URLSearchParams(location.search).get('series')||''),
+    activeRequest,
   ]);
   if(!board.isConnected)return;
-  const active=results[2].status==='fulfilled'?results[2].value:[];
-  if(new URLSearchParams(location.search).has('series')&&active[0]?.clubs){
-   if(active[0].matchday){board.classList.add('published-season-board');await showPublishedCompetition(board,active[0].series,'overview',new URLSearchParams(location.search),active[0]);}
-   else board.innerHTML=activeSeasonDetail(active[0]);
-   return;
+  if(results[2].status==='rejected'){
+   const labels={'6v6':'6v6','10v10':'10v10',international:'Internationals'};
+   const name=Object.hasOwn(labels,requested)?labels[requested]:'Current competitions';
+   board.innerHTML='<div class="card" role="status"><h2>'+name+'</h2><p>Current season information is temporarily unavailable.</p><button type="button">Try again</button></div>';
+   board.querySelector('button').onclick=hydrateUflSeasonPage;
+  }else{
+   const {active,selected}=results[2].value;
+   if(selected?.matchday){board.classList.add('published-season-board');await showPublishedCompetition(board,selected.series,'overview',params,selected);return;}
+   if(selected?.clubs){board.innerHTML=activeSeasonDetail(selected);return;}
+   renderCards(results[0].status==='fulfilled'?results[0].value:{},active);
   }
-  renderCards(results[0].status==='fulfilled'?results[0].value:{},active);
   const data=results[1].status==='fulfilled'?results[1].value:{};
   const published=Array.isArray(data.events)?data.events.filter(event=>['live','upcoming'].includes(event.lifecycleStatus)&&Date.parse(event.startsAt)>=Date.parse('2026-10-01T00:00:00Z')&&Date.parse(event.startsAt)<Date.parse('2027-10-01T00:00:00Z')):[];
   if(!published.length||!cups?.isConnected)return;
@@ -199,9 +220,9 @@ async function showPublishedCompetition(root,division,view,params,meta,showNav=t
  try{
   const token=meta?.token||nativeSeasonToken(params.get('season'))||'3';
   const [ui,response,directory]=await Promise.all([
-   import('/assets/league/published-competition.js?v=inactive-clubs'),
+   import('/assets/league/published-competition.js?v=registration-navigation'),
    fetch('/api/league/approved?competition=s'+token+'-'+division+(view==='match'?'&match='+encodeURIComponent(params.get('match')):''),{cache:'no-store'}),
-   view==='overview'&&!meta?activeUflSeasons():Promise.resolve([])
+   (view==='overview'||view.startsWith('clubs/'))&&!meta?activeUflSeasons().catch(()=>[]):Promise.resolve([])
   ]);
   if(!response.ok)throw Error();
   const season=await response.json();if(!root.isConnected)return;
