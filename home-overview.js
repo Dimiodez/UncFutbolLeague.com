@@ -115,7 +115,7 @@ function homeRegistrationCard(season){
   const detail='/season?series='+encodeURIComponent(season.series);
   return `<article class="home-registration-card">
     <div><span class="home-league-status" data-state="registration">Registration open</span><h3>${escapeHtml(season.name)}</h3></div>
-    <div class="home-registration-actions">${seasonApplicationLink(season)}<a href="${detail}" data-link>View season</a></div>
+    <div class="home-registration-actions">${seasonApplicationLink(season)}<a class="button button-secondary" href="/my-teams?division=${encodeURIComponent(season.series)}#find-team">Find my team</a><a href="${detail}" data-link>View season</a></div>
   </article>`;
 }
 

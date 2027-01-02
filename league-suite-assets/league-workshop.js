@@ -161,15 +161,17 @@ function renderDrafts({sectionOnly=false}={}){
    },
    onImportTeam:(team,{checkOnly=false}={})=>{
     const existing=drafts[index].settings.teams.find(t=>t.remoteTeamId===team.id);
-    const verifiedClub=team.ea_id&&team.ea_verified_at?{id:String(team.ea_id),name:team.in_game_name,verifiedAt:team.ea_verified_at,platform:'common-gen5'}:null;
+    const profile=existing?.seasonProfileEdited?existing:null;
+    const verifiedClub=profile?profile.eaClubLink:team.ea_id&&team.ea_verified_at?{id:String(team.ea_id),name:team.in_game_name,verifiedAt:team.ea_verified_at,platform:'common-gen5'}:null;
     if(drafts[index].scheduleGenerated&&existing&&!existing.eaClubId&&verifiedClub&&!drafts[index].settings.collectionEnabled){
      const linked=linkDraftTeamClub(drafts[index],existing.id,verifiedClub);
      if(!checkOnly){drafts[index]=linked;persistDrafts();renderDrafts();}
      return;
     }
-    let next=existing?editDraftTeam(drafts[index],existing.id,{name:team.name,eaClubId:team.ea_id}):registerLeagueTeam(drafts[index],{name:team.name,eaClubId:team.ea_id});
+    const identity=profile?{name:profile.name,eaClubId:profile.eaClubId}:{name:team.name,eaClubId:team.ea_id};
+    let next=existing?editDraftTeam(drafts[index],existing.id,identity):registerLeagueTeam(drafts[index],identity);
     if(checkOnly)return;
-    const added=existing?next.settings.teams.find(t=>t.id===existing.id):next.settings.teams.at(-1);added.remoteTeamId=team.id;added.managerDiscordId=team.manager_id;added.inGameName=team.in_game_name||'';
+    const added=existing?next.settings.teams.find(t=>t.id===existing.id):next.settings.teams.at(-1);added.remoteTeamId=team.id;added.managerDiscordId=team.manager_id;added.inGameName=(profile?profile.inGameName:team.in_game_name)||'';
     if(verifiedClub)next=linkDraftTeamClub(next,added.id,verifiedClub);
     drafts[index]=next;persistDrafts();renderDrafts();
    },

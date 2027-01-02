@@ -57,7 +57,10 @@ export async function accessTeams(env){
     if(key){
      const team={id:scope+':'+key,key,name:entry.name,leagueName:plan.name,season:plan.season,division:settings.format,scope,kind:'season',registrationOpen:!!plan.registrationOpen,maxPlayers:settings.maxTeamSize,remoteTeamId:entry.remoteTeamId};
      teams.push(team);participating.add(team);
-    }else if(member)participating.add(member);
+    }else if(member){
+     if(member.rosterLeagueId===registration&&entry.seasonProfileEdited)member.name=entry.name;
+     participating.add(member);
+    }
    }
    for(const team of participating){
     (team.seasonLeagueIds??=[]).push(plan.id);

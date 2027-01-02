@@ -7,6 +7,7 @@ function node(tag,text){const el=document.createElement(tag);el.textContent=text
 export function installRequests(panel,accountId,teamId='',{reviewAll=false}={}){
  const reviewer=!!teamId||reviewAll,query=new URLSearchParams(location.search);
  let target=reviewer?'':query.get('join')||'';
+ let division=reviewer?'':query.get('division')||'';
  panel.className='card team-requests';
  panel.innerHTML='<summary></summary><p data-info></p><div data-controls></div><p role="status" aria-live="polite"></p><ul data-list></ul>';
  panel.querySelector('summary').textContent=reviewer?'Player join requests':target?'Request a roster spot':'Find a team to join';
@@ -15,10 +16,10 @@ export function installRequests(panel,accountId,teamId='',{reviewAll=false}={}){
  const filter=node('input','');filter.type='search';filter.value=query.get('find')||'';
  const label=node('label',reviewAll?'Filter by club, division or player':'Search by team, division or season');label.append(filter);
  if(reviewAll||!reviewer)controls.append(label);
- if(target){
-  label.hidden=true;
+ if(target||division){
+  label.hidden=!!target;
   const browse=node('button','Browse all teams');browse.type='button';browse.className='button button-secondary';
-  browse.onclick=()=>{target='';label.hidden=false;browse.remove();draw();filter.focus();};
+  browse.onclick=()=>{target='';division='';label.hidden=false;browse.remove();draw();filter.focus();};
   controls.append(browse);
  }
  let rows=[],busy=false;
@@ -37,7 +38,7 @@ export function installRequests(panel,accountId,teamId='',{reviewAll=false}={}){
  function draw(){
   list.replaceChildren();
   const term=filter.value.trim().toLowerCase();
-  const visible=target?rows.filter(t=>t.id===target):rows.filter(t=>[t.name,t.teamName,t.username,t.division,t.season,t.league].join(' ').toLowerCase().includes(term));
+  const visible=target?rows.filter(t=>t.id===target):rows.filter(t=>(!division||t.division===division)&&[t.name,t.teamName,t.username,t.division,t.season,t.league].join(' ').toLowerCase().includes(term));
   for(const row of visible){
    const li=document.createElement('li');li.append(node('strong',row.name));
    if(reviewer){
