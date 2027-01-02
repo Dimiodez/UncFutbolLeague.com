@@ -39,25 +39,32 @@ function homeOverviewTeam(config,season,key) {
 }
 function homeOverviewTable(config,season,registeredClubs=[]){
   const inactive=new Set(season.inactiveClubs||[]);
+  const joinLinks=new Map(registeredClubs.filter(club=>club.joinUrl?.startsWith('/my-teams?join=')).map(club=>[club.teamId||club.name,club.joinUrl]));
   const standings=(season.standings||[]).filter(row=>!inactive.has(row[0])),listed=new Set(standings.map(row=>row[0]));
   const awaitingSchedule=registeredClubs.filter(club=>!listed.has(club.teamId)).map(club=>[club.teamId,0,0,0,0,0,0,0,0,club.name]);
   if(season.divisionGroups?.length){
     const divisions=season.divisionGroups.map(group=>{
       const rows=standings.filter(row=>group.teamIds.includes(row[0]));
-      return '<h4>'+escapeHtml(group.label)+'</h4>'+homeStandingsTable(config,season,rows,group.label);
+      return '<h4>'+escapeHtml(group.label)+'</h4>'+homeStandingsTable(config,season,rows,group.label,joinLinks);
     }).join('');
-    return divisions+(awaitingSchedule.length?'<h4>Registered clubs</h4>'+homeStandingsTable(config,season,awaitingSchedule,'Registered clubs'):'');
+    return divisions+(awaitingSchedule.length?'<h4>Registered clubs</h4>'+homeStandingsTable(config,season,awaitingSchedule,'Registered clubs',joinLinks):'');
   }
-  return homeStandingsTable(config,season,[...standings,...awaitingSchedule],config.name);
+  return homeStandingsTable(config,season,[...standings,...awaitingSchedule],config.name,joinLinks);
 }
-function homeStandingsTable(config,season,rows,label) {
+function homeStandingsTable(config,season,rows,label,joinLinks) {
   if(!rows.length)return '<p class="home-overview-empty">'+(config.worker?'Registered clubs will appear here once confirmed.':'Standings will appear after results are published.')+'</p>';
   const hasRanks=!config.worker||rows.some(row=>row[1]>0);
   if(!hasRanks){
     const name=row=>row[9]||season.teams?.[row[0]]?.[0]||'';
     rows=rows.slice().sort((a,b)=>name(a).localeCompare(name(b)));
   }
-  return `<table class="home-overview-table"><caption class="sr-only">${escapeHtml(label)} standings</caption><thead><tr><th scope="col" aria-label="Position">#</th><th scope="col">${config.id==='international'?'Nation':'Club'}</th><th scope="col"><abbr title="Played">P</abbr></th><th scope="col"><abbr title="Goal difference">GD</abbr></th><th scope="col"><abbr title="Points">Pts</abbr></th></tr></thead><tbody>${rows.map(([key,p,w,d,l,gf,ga,gd,pts,registeredName],i)=>`<tr><td>${hasRanks&&!registeredName?i+1:'—'}</td><th scope="row">${registeredName?escapeHtml(registeredName):homeOverviewTeam(config,season,key)}</th><td>${escapeHtml(p)}</td><td>${escapeHtml(signed(gd))}</td><td><strong>${escapeHtml(pts)}</strong></td></tr>`).join('')}</tbody></table>`;
+  const clubCell=(key,registeredName)=>{
+    const club=registeredName?escapeHtml(registeredName):homeOverviewTeam(config,season,key);
+    const url=joinLinks.get(key||registeredName);
+    const name=registeredName||season.teams?.[key]?.[0];
+    return club+(url?`<a class="home-team-join" href="${escapeHtml(url)}" aria-label="Request to join ${escapeHtml(name)} in ${config.id}">Request to join</a>`:'');
+  };
+  return `<table class="home-overview-table"><caption class="sr-only">${escapeHtml(label)} standings</caption><thead><tr><th scope="col" aria-label="Position">#</th><th scope="col">${config.id==='international'?'Nation':'Club'}</th><th scope="col"><abbr title="Played">P</abbr></th><th scope="col"><abbr title="Goal difference">GD</abbr></th><th scope="col"><abbr title="Points">Pts</abbr></th></tr></thead><tbody>${rows.map(([key,p,w,d,l,gf,ga,gd,pts,registeredName],i)=>`<tr><td>${hasRanks&&!registeredName?i+1:'—'}</td><th scope="row">${clubCell(key,registeredName)}</th><td>${escapeHtml(p)}</td><td>${escapeHtml(signed(gd))}</td><td><strong>${escapeHtml(pts)}</strong></td></tr>`).join('')}</tbody></table>`;
 }
 function homeOverviewNextRound(season,now=Date.now()) {
   const matches=(season.weeks||[]).flatMap(week=>(week.matches||[]).map(match=>({week,match,at:(match[5]||week.scheduledAt)*1000})))

@@ -103,15 +103,19 @@ test('both new leagues show all confirmed entries and preserve collected standin
   const {context,run}=setup();
   context.six=Array.from({length:15},(_,i)=>({name:'Sixes club '+(i+1)}));
   context.ten=Array.from({length:11},(_,i)=>({name:'Tens club '+(i+1)}));
+  context.six[0].joinUrl='/my-teams?join=season%3Asix%3Aclub#find-team';
   run("homeOverviewCache.set('s2-6v6',{active:{series:'6v6',season:'UFL Season 3',registeredClubs:six}});homeOverviewCache.set('s2-10v10',{active:{series:'10v10',season:'UFL Season 3',registeredClubs:ten}});");
   const home=id=>run("homeOverviewCard(homeOverviewCompetitions.find(c=>c.id==='"+id+"'),'standings')");
   assert.equal((home('6v6').match(/scope="row"/g)||[]).length,15);
   assert.equal((home('10v10').match(/scope="row"/g)||[]).length,11);
+  assert.match(home('6v6'),/href="\/my-teams\?join=season%3Asix%3Aclub#find-team" aria-label="Request to join Sixes club 1 in 6v6"/);
+  assert.doesNotMatch(home('10v10'),/Request to join/);
   assert.doesNotMatch(home('6v6'),/Tens club/);
   run("six[0].teamId='team-1';const entry=homeOverviewCache.get('s2-6v6');entry.worker={standings:[['team-1',1,1,0,0,3,0,3,3]],teams:{'team-1':['Sixes club 1']},weeks:[{week:1}]};");
   const html=home('6v6');
   assert.equal((html.match(/scope="row"/g)||[]).length,15);
   assert.match(html,/<tr><td>1<[/]td>.*Sixes club 1<[/]a>.*<strong>3<[/]strong>/);
+  assert.match(html,/Sixes club 1<[/]a><a class="home-team-join"/);
   assert.match(html,/<tr><td>—<[/]td><th scope="row">Sixes club 15<[/]th>/);
 });
 

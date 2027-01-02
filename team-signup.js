@@ -15,12 +15,14 @@ export function installTeamSignup(root,context){
   }
   if(players.length)root.querySelector('.hub-hero')?.after(panel);
  }
+ if(context.team.canEdit||context.team.canAssign&&['season','member'].includes(context.team.kind)){
+  const inbox=document.createElement('details');inbox.id='player-requests';
+  root.querySelector('.hub-hero')?.after(inbox);
+  import('/assets/help/team-requests.js?v=season-player-requests').then(({installRequests})=>{if(inbox.isConnected)installRequests(inbox,context.accountId,context.team.id);}).catch(()=>{inbox.textContent='Reload to view player requests.';});
+ }
  if(!context.team.canEdit)return;
- const inbox=document.createElement('details');inbox.id='player-requests';
- root.querySelector('.hub-hero')?.after(inbox);
- import('/assets/help/team-requests.js').then(({installRequests})=>{if(inbox.isConnected)installRequests(inbox,context.accountId,context.team.id);}).catch(()=>{inbox.textContent='Reload to view player requests.';});
  const section=document.createElement('section');section.className='rule-card team-signup-tools';section.innerHTML='<details><summary>Invite players to this team</summary><p>A signup link registers members as players with view access. Links expire after 14 days. Creating a new link replaces your previous link.</p><button type="button" data-create>Create team signup link</button><div data-new-link></div><div data-links></div><p role="status" aria-live="polite" data-status></p></details>';
- if(context.team.rosterLeagueId){
+ if(context.team.rosterLeagueId||context.team.kind==='season'){
   const format=context.team.division;
   section.querySelector('summary').textContent='Invite '+format+' players';
   section.querySelector('p').textContent='This link joins the '+format+' roster. It lasts 14 days. Generating a replacement affects only this roster link.';

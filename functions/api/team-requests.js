@@ -7,7 +7,7 @@ import {consumeRateLimit} from '../_lib/rate-limit.js';
 import {activeTeamSql,dissolutionKey} from '../_lib/team-lifecycle.js';
 
 async function availableTeams(env,teams){
- const active=new Set(env.LEAGUE_SUITE_DB?(await seriesRows(env.LEAGUE_SUITE_DB)).map(row=>row.active_league):[]);
+ const active=new Map(env.LEAGUE_SUITE_DB?(await seriesRows(env.LEAGUE_SUITE_DB)).map(row=>[row.active_league,row.series]):[]);
  const [explicit,owners]=await Promise.all([
   env.DB.prepare("SELECT DISTINCT m.team_id FROM team_access_memberships m JOIN users u ON u.discord_id=m.user_id WHERE m.role='manager' AND m.active=1 AND u.status='active'").all().then(r=>r.results),
   inheritedMemberManagers(env.DB,teams.map(team=>team.id))
@@ -15,10 +15,17 @@ async function availableTeams(env,teams){
  const managers=new Set([...explicit,...owners].map(row=>row.team_id));
  return teams.filter(team=>{
   if(team.kind==='league')return false;
-  if(team.kind==='season'&&!team.seasonLeagueIds?.some(id=>active.has(id))&&!team.registrationOpen)return false;
+  if(team.kind==='season'){
+   const published=team.seasonLeagueIds?.map(id=>active.get(id)).find(Boolean);
+   if(['6v6','10v10'].includes(published))return true;
+   if(!published&&!team.registrationOpen)return false;
+  }
   return managers.has(team.id);
  });
 }
+const staffCanReview=team=>['season','member'].includes(team.kind);
+const pendingRequests=`SELECT r.id,r.team_id AS teamId,coalesce(nullif(u.display_name,''),u.username) AS name,u.username
+ FROM team_access_requests r JOIN users u ON u.discord_id=r.user_id WHERE r.status='pending' AND u.status='active'`;
 
 export async function onRequest({request,env}){
  const db=env.DB,post=request.method==='POST';
@@ -27,7 +34,7 @@ export async function onRequest({request,env}){
  try{
   const actor=await getSession(request,env);
   if(!actor)return json({error:'Sign in to request a team or review applicants.'},401);
-  const actorId=actor.discord_id,query=new URL(request.url).searchParams;
+  const actorId=actor.discord_id,isStaff=['owner','admin'].includes(actor.role),query=new URL(request.url).searchParams;
   let body={};
   if(post){
    const raw=await request.text();if(raw.length>4096)return json({error:'Request too large.'},413);
@@ -39,6 +46,15 @@ export async function onRequest({request,env}){
   await ensureTeamAccess(db);
   const teams=await accessTeams(env),id=post?body.teamId:query.get('team'),team=teams.find(t=>t.id===id);
   const conflict=(assignments,target)=>assignments.some(a=>a.role==='player'&&teamsConflict(teams.find(t=>t.id===a.teamId),target));
+  if(!post&&query.get('review')==='1'){
+   if(!isStaff)return json({error:'League staff access required.'},403);
+   const available=new Map((await availableTeams(env,teams)).filter(staffCanReview).map(t=>[t.id,t]));
+   const pending=await db.prepare(pendingRequests+' AND r.team_id IN (SELECT value FROM json_each(?)) ORDER BY r.updated_at,r.id').bind(JSON.stringify([...available.keys()])).all();
+   return json({requests:pending.results.map(row=>{
+    const target=available.get(row.teamId);
+    return {...row,teamName:target.name,division:target.division,league:target.leagueName};
+   })});
+  }
   if(!post&&!id){
    const [available,assigned,requests,removed]=await Promise.all([availableTeams(env,teams),userAssignments(env,actorId,teams),db.prepare('SELECT team_id,id,status FROM team_access_requests WHERE user_id=?').bind(actorId).all(),db.prepare('SELECT team_id FROM team_access_memberships WHERE user_id=? AND active=0').bind(actorId).all()]);
    const eligible=new Set(available.map(t=>t.id)),own=new Map(requests.results.map(r=>[r.team_id,r]));
@@ -58,12 +74,16 @@ export async function onRequest({request,env}){
    if(!added.meta.changes&&!(await db.prepare("SELECT 1 FROM team_access_requests WHERE team_id=? AND user_id=? AND status='pending'").bind(team.id,actorId).first()))return json({error:'This team is no longer accepting requests.'},409);
    return json({ok:true});
   }
-  if(await roleFor(db,actorId,team)!=='manager')return json({error:'Only an assigned team manager can review requests.'},403);
-  if(!post)return json({requests:(await db.prepare("SELECT r.id,coalesce(nullif(u.display_name,''),u.username) AS name,u.username FROM team_access_requests r JOIN users u ON u.discord_id=r.user_id WHERE r.team_id=? AND r.status='pending' AND u.status='active' ORDER BY r.updated_at,r.id").bind(team.id).all()).results});
+  const reviewAsStaff=isStaff&&staffCanReview(team);
+  if(!reviewAsStaff&&await roleFor(db,actorId,team)!=='manager')return json({error:'Only an assigned team manager or authorized league staff can review requests.'},403);
+  if(!post)return json({requests:(await db.prepare(pendingRequests+' AND r.team_id=? ORDER BY r.updated_at,r.id').bind(team.id).all()).results});
   if(!['approve','decline'].includes(body.action)||typeof body.id!=='string')return json({error:'Invalid decision.'},400);
   const pending=await db.prepare("SELECT user_id FROM team_access_requests WHERE id=? AND team_id=? AND status='pending'").bind(body.id,team.id).first();
   if(!pending)return json({error:'This request was already handled. Refresh the list.'},409);
-  const check=managerGuard(team);
+  const check=reviewAsStaff?{
+   sql:"(EXISTS(SELECT 1 FROM users WHERE discord_id=? AND status='active' AND (role IN ('owner','admin') OR discord_id=?)) AND "+activeTeamSql+")",
+   args:user=>[user,env.OWNER_DISCORD_ID||null,dissolutionKey(team.id)]
+  }:managerGuard(team);
   if(body.action==='decline'){
    const res=await db.prepare("UPDATE team_access_requests SET status='declined',updated_at=CURRENT_TIMESTAMP WHERE id=? AND team_id=? AND status='pending' AND "+check.sql).bind(body.id,team.id,...check.args(actorId)).run();
    return res.meta.changes?json({ok:true}):json({error:'The request or manager assignment changed.'},409);

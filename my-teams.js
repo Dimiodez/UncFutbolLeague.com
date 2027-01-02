@@ -25,7 +25,15 @@ function render(){
 
  root.innerHTML=`<div class="team-actions"><a class="button button-primary" href="#create-team">Create a team</a><button class="button button-secondary" type="button" data-refresh>Refresh teams</button>${current.staff?'<a href="/league-suite">League Suite →</a>':''}</div><section class="my-team-shortcuts" aria-label="My team access"><h2>My teams</h2><div class="team-grid" data-hub-teams></div><p role="status" data-hub-error></p></section><details id="find-team"></details><details class="team-help"><summary>How team access works</summary><p>Managers edit and invite. Players view their private Team Hub. Managers can manage multiple clubs and count toward roster limits. A player can join one team per league. League staff approve new team applications.</p></details><details class="team-registration-tools" id="team-applications"><summary>Team registration & management</summary><section aria-label="Your teams"><h2>${current.staff?'Teams & managers':'Teams I manage'}</h2><div class="team-grid" data-teams></div></section></details><details class="card" id="create-team"><summary>Create a team</summary><h2>${current.staff?'Create a team & assign its manager':'Create your team'}</h2><form data-create><label>Team name<input name="name" maxlength="80" required autocomplete="off"></label>${current.staff?`<label>Manager<select name="managerId" required>${managerOptions(current.accountId)}</select></label>`:'<p>You will be this team’s manager. Owner/admin can reassign the team later.</p>'}<p data-selected>Create a separate club for each format you manage. You can apply before linking its EA club. Link it before match tracking starts.</p><button class="button button-primary" type="submit">Create team</button></form><details><summary>Link an EA club</summary><div data-create-search></div></details></details>${current.staff?'<section class="card" data-registration><h2>League registration</h2><p>Choose which saved leagues accept team applications. Acceptance saves the team’s entry; league staff still control schedules and publication.</p><div data-league-list></div><form data-league-form></form></section>':''}`;
  const directory=root.querySelector('#find-team');
- import('/assets/help/team-requests.js').then(({installRequests})=>{if(directory.isConnected)installRequests(directory,current.accountId);}).catch(()=>{directory.textContent='Reload this page to find a team.';});
+ const queue=current.staff?document.createElement('details'):null;
+ if(queue){queue.id='player-requests';directory.after(queue);}
+ import('/assets/help/team-requests.js?v=season-player-requests').then(({installRequests})=>{
+  if(directory.isConnected)installRequests(directory,current.accountId);
+  if(queue?.isConnected)installRequests(queue,current.accountId,'',{reviewAll:true});
+ }).catch(()=>{
+  directory.textContent='Reload this page to find a team.';
+  if(queue)queue.textContent='Reload this page to review player requests.';
+ });
  root.querySelector('[data-refresh]').onclick=load;
  root.querySelector('a[href="#create-team"]').onclick=()=>{root.querySelector('#create-team').open=true;};
  const hubList=root.querySelector('[data-hub-teams]');
@@ -118,7 +126,8 @@ async function loadTeams(){
   status.textContent=error instanceof TypeError||['TimeoutError','AbortError'].includes(error.name)?'Your teams could not be reached. Please try again.':error.message;
   if(error.status===401){
    current=null;hubTeams=[];
-   root.innerHTML=`<div class="card"><h2>Sign in to manage your teams</h2><p>Use your Discord account. You do not need administrator access to create a team.</p><a class="button button-primary" href="/account?returnTo=${encodeURIComponent(location.pathname+location.search+location.hash)}">Sign in with Discord</a></div>`;
+   const joining=new URLSearchParams(location.search).has('join');
+   root.innerHTML=`<div class="card"><h2>${joining?'Sign in to request a roster spot':'Sign in to manage your teams'}</h2><p>${joining?'After signing in, you’ll return to the team you selected.':'Use your Discord account. You do not need administrator access to create a team.'}</p><a class="button button-primary" href="/account?returnTo=${encodeURIComponent(location.pathname+location.search+location.hash)}">Sign in with Discord</a></div>`;
   }else addLoadRetry();
   return false;
  }
