@@ -3556,7 +3556,7 @@ window.UFL_SEASONS = {
       ],
       "MAY": [
         "UFL Maykop",
-        "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+        "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png"
       ],
       "RM": [
         "Real Madrid",
@@ -3620,7 +3620,7 @@ window.UFL_SEASONS = {
         "registered": true,
         "name": "UFL Maykop",
         "abbreviation": "MAY",
-        "logo": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png",
+        "logo": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png",
         "cover": null,
         "url": "https://ufl.virtualarena.app/teams/UFL%20Maykop",
         "rosterSize": 12,
@@ -4597,7 +4597,7 @@ window.UFL_SEASONS = {
               },
               "team": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png"
               },
               "stat": "21",
               "played": 12
@@ -4682,7 +4682,7 @@ window.UFL_SEASONS = {
               },
               "team": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png"
               },
               "stat": "9",
               "played": 14
@@ -4695,7 +4695,7 @@ window.UFL_SEASONS = {
               },
               "team": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png"
               },
               "stat": "8",
               "played": 14
@@ -4708,7 +4708,7 @@ window.UFL_SEASONS = {
               },
               "team": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png"
               },
               "stat": "7",
               "played": 12
@@ -4741,7 +4741,7 @@ window.UFL_SEASONS = {
               },
               "team": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png"
               },
               "stat": "28",
               "played": 12
@@ -4865,7 +4865,7 @@ window.UFL_SEASONS = {
               },
               "team": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png"
               },
               "stat": "1.6",
               "played": 12
@@ -4885,7 +4885,7 @@ window.UFL_SEASONS = {
               },
               "team": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png"
               },
               "stat": "0",
               "played": 14
@@ -4924,7 +4924,7 @@ window.UFL_SEASONS = {
               },
               "team": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png"
               },
               "stat": "0",
               "played": 14
@@ -5009,7 +5009,7 @@ window.UFL_SEASONS = {
               },
               "team": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png"
               },
               "stat": "7",
               "played": 14
@@ -5029,7 +5029,7 @@ window.UFL_SEASONS = {
               },
               "team": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png"
               },
               "stat": "8.2",
               "played": 14
@@ -5042,7 +5042,7 @@ window.UFL_SEASONS = {
               },
               "team": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png"
               },
               "stat": "8",
               "played": 12
@@ -5055,7 +5055,7 @@ window.UFL_SEASONS = {
               },
               "team": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png"
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png"
               },
               "stat": "7.9",
               "played": 12
@@ -5107,7 +5107,7 @@ window.UFL_SEASONS = {
             {
               "data": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png",
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Maykop"
               },
               "team": null,
@@ -5177,7 +5177,7 @@ window.UFL_SEASONS = {
             {
               "data": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png",
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Maykop"
               },
               "team": null,
@@ -5254,7 +5254,7 @@ window.UFL_SEASONS = {
             {
               "data": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png",
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Maykop"
               },
               "team": null,
@@ -5358,7 +5358,7 @@ window.UFL_SEASONS = {
             {
               "data": {
                 "name": "UFL Maykop",
-                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1790807893.png",
+                "image": "https://ufl.virtualarena.app/tenancy/assets/images/teams/logos/small/ufl-maykop-1798856913.png",
                 "url": "https://ufl.virtualarena.app/teams/UFL%20Maykop"
               },
               "team": null,
