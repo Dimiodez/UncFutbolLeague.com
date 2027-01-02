@@ -127,7 +127,7 @@ test('imported season teams start empty, count assigned managers once, and admit
   s.env.LEAGUE_SUITE_DB=s.DB;
   s.sql.exec(fs.readFileSync('migrations/202612_shared_season_planning.sql','utf8'));
   s.sql.exec('CREATE TABLE preview_league_results(id TEXT PRIMARY KEY,draft_json TEXT)');
-  const settings={season:'UFL Season 3',league:'UFL 6v6',format:'6v6',size:6,maxTeamSize:8,weekday:4,spacingMinutes:30,startDate:'2027-01-21',time:'21:00',timeZone:'America/New_York',teams:[]};
+  const settings={season:'UFL Season 3',league:'UFL 6v6',format:'6v6',size:6,maxTeamSize:8,weekday:4,spacingMinutes:30,startDate:'2098-01-21',time:'21:00',timeZone:'America/New_York',teams:[]};
   const source={...settings,season:'Season 2',startDate:'2026-10-15',teams:[{id:'team-6',name:'UFL Roma',eaClubId:'77',managerDiscordId:'other',players:['third']}]};
   const draft=importSeasonTeams(createLeagueDraft(settings),source,['team-6']);
   const key=crypto.randomUUID();draft.settings.teams[0].seasonTeamKey=key;
@@ -163,9 +163,29 @@ test('imported season teams start empty, count assigned managers once, and admit
   assert.equal((await hub('second')).team.canEdit,true);
   assert.equal((await s.join('player',signup)).alreadyJoined,true);
   assert.equal((await s.call(assignments,'admin',null,'?league=new-six')).members.length,4);
+  const editClub=async (actor,revision,values)=>{
+   const request=new Request(origin+'/api/team-hub',{method:'POST',headers:{origin,cookie:'__Host-ufl_session='+actor},body:JSON.stringify({action:'edit-season-club',accountId:actor,teamId:id,revision,...values})});
+   const response=await liveTeamHub(request,s.env,{verify:async club=>({...club,platform:'common-gen5',verifiedAt:'2027-01-02'})});
+   return {status:response.status,...await response.json()};
+  };
+  const profile=(await hub('manager')).clubProfile;
+  assert.equal(profile.editable,true);
+  assert.equal((await editClub('player',profile.revision,{name:'Unauthorized'})).status,403);
+  const renamed=await editClub('manager',profile.revision,{name:'Roma FC'});
+  assert.equal(renamed.status,200);
+  assert.equal((await editClub('manager',profile.revision,{name:'Stale'})).status,409);
+  const relinked=await editClub('second',renamed.profile.revision,{club:{id:'88',name:'Roma In Game'}});
+  assert.equal(relinked.status,200);
+  assert.equal((await hub('other')).team.name,'Roma FC');
+  assert.equal((await hub('manager')).clubProfile.clubId,'88');
+  assert.deepEqual((await getPublic()).registeredClubs,[{teamId:'team-1',name:'Roma FC',joinUrl}]);
+  assert.equal((await s.join('other',signup)).alreadyJoined,true);
+  s.sql.exec("UPDATE suite_planning_leagues SET payload=json_set(payload,'$.registrationOpen',json('false')) WHERE id='new-six'");
+  assert.equal((await editClub('manager',relinked.profile.revision,{name:'Late change'})).status,409);
+  assert.equal((await hub('manager')).clubProfile.editable,false);
   const blocked=await dashboardAction(new Request(origin,{method:'POST'}),{DB:s.DB},{role:'admin'},{action:'rollover',includeRoster:true},new URL(origin));
   assert.equal(blocked.status,410);
-  assert.equal((await s.call(liveTeamHub,'manager',{action:'dissolve',teamId:id,confirmName:'UFL Roma'})).status,200);
+  assert.equal((await s.call(liveTeamHub,'manager',{action:'dissolve',teamId:id,confirmName:'Roma FC'})).status,200);
   assert.equal((await hub('second')).status,404);
   assert.deepEqual((await getPublic()).registeredClubs,[]);
   assert.equal(s.sql.prepare("SELECT json_array_length(payload,'$.settings.teams') AS n FROM suite_planning_leagues WHERE id='new-six'").get().n,1);
@@ -340,16 +360,20 @@ test('one manager can run distinct 6v6 and 10v10 clubs with independent signup a
    const {id,format,title,min,max,size,name,clubId}=row;
    const {teamId}=await register({action:'create',name,club:{id:clubId,name,verifiedAt:'2027-01-01'}});
    row.teamId=teamId;
-   row.draft=createLeagueDraft({league:title,season:'UFL Season 3',format,size,maxTeamSize:max,weekday:4,time:'21:00',spacingMinutes:30,timeZone:'America/New_York',startDate:'2027-02-04',teams:[],
+   row.draft=createLeagueDraft({league:title,season:'UFL Season 3',format,size,maxTeamSize:max,weekday:4,time:'21:00',spacingMinutes:30,timeZone:'America/New_York',startDate:'2098-02-04',teams:[],
     competitionRules:{roster:{min,max,signing:'window',managerRelease:'always',selfRelease:'always'}}});
    await plan({action:'league',id,seasonId:'season-3',revision:0,draft:row.draft});
    await register({action:'league',leagueId:id,open:true},'admin');
    if(format==='10v10'){
-    const conflict=await register({action:'apply',leagueId:id,teamId:entries[0].teamId,revision:1},'manager',409);
+    const conflict=await register({action:'apply',leagueId:id,teamId:entries[0].teamId,revision:2},'manager',409);
     assert.match(conflict.error,/separate club/);
    }
    await register({action:'apply',leagueId:id,teamId,revision:1});
    await register({action:'review',leagueId:id,teamId,revision:1,applicationRevision:1,status:'approved'},'admin');
+   const newId=clubId+'0';
+   await register({action:'link-club',teamId,revision:1,club:{id:newId,name,verifiedAt:'2027-01-02'}});
+   assert.equal(s.sql.prepare('SELECT ea_club_id FROM member_team_applications WHERE team_id=? AND league_id=?').get(teamId,id).ea_club_id,newId);
+   row.clubId=newId;
    await plan({action:'series-activate',id,revision:0});
    row.rosterId='member:'+teamId+':'+id;
    row.joinUrl='/my-teams?join='+encodeURIComponent(row.rosterId)+'#find-team';
@@ -402,8 +426,13 @@ test('one manager can run distinct 6v6 and 10v10 clubs with independent signup a
    const team={id:'team-1',name:row.name,remoteTeamId:row.teamId,eaClubId:row.clubId};
    row.draft.settings.teams=[team];
    await plan({action:'league',id:row.id,seasonId:'season-3',revision:1,draft:row.draft});
+   const clubProfile=(await hub('manager',row)).clubProfile;
+   assert.equal(clubProfile.clubId,row.clubId);
+   const rename=await liveTeamHub(post({action:'edit-season-club',teamId:row.rosterId,revision:clubProfile.revision,name:row.name+' FC'},'manager'),s.env);
+   assert.equal(rename.status,200,await rename.clone().text());
+   assert.equal((await hub('manager',row)).team.name,row.name+' FC');
    const registered=(await publicEntries(row.format)).registeredClubs;
-   const expected=[{name:row.name,teamId:'team-1',joinUrl:row.joinUrl},...(row===six?[{name:'Sixes Rival',joinUrl:'/my-teams?join='+encodeURIComponent(rivalId)+'#find-team'}]:[])];
+   const expected=[{name:row.name+' FC',teamId:'team-1',joinUrl:row.joinUrl},...(row===six?[{name:'Sixes Rival',joinUrl:'/my-teams?join='+encodeURIComponent(rivalId)+'#find-team'}]:[])];
    assert.deepEqual(registered,expected);
    const published=await workerSeason(s.env,'s3-'+row.format);
    assert.deepEqual(published.rosters['team-1'],view.roster.map(p=>p.name));

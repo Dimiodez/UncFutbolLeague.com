@@ -85,6 +85,7 @@ test('open registrations appear before results and replace archived domestic car
   assert.equal(registration.hidden,false);
   assert.equal(banner.hidden,true);
   assert.ok(registration.innerHTML.includes('href="/my-teams?apply=six#team-applications">Apply with my team'));
+  assert.ok(registration.innerHTML.includes('href="/my-teams?division=6v6#find-team">Find my team'));
   assert.ok(registration.innerHTML.includes('href="/season?series=6v6"'));
   assert.doesNotMatch(grid.innerHTML,/home-league-10v10|season=2/);
   assert.match(grid.innerHTML,/home-league-international/);

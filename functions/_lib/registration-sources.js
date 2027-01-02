@@ -1,9 +1,14 @@
 import {optionalRows} from './team-access.js';
-import {registrationAllowed} from '../../league-suite-runtime/league-engine.js';
+import {registrationAllowed,zonedTimestamp} from '../../league-suite-runtime/league-engine.js';
 
 export const applicationId=(id,settings)=>settings.inviteBoardId?'board:'+settings.inviteBoardId:id;
 export const applicationUrl=id=>'/my-teams?apply='+encodeURIComponent(id)+'#team-applications';
 export const sourceOpen=(league,source)=>!!league?.is_open&&!!source?.available&&registrationAllowed({settings:source.settings,registrationOpen:true});
+export function seasonSetupOpen(draft,now=Date.now()){
+ const s=draft.settings;
+ return ['6v6','10v10'].includes(s.format)&&!s.trialSchedule&&!s.vaSchedule&&!s.internationalSchedule&&s.competitionKind!=='international'
+  &&!draft.scheduleGenerated&&s.startDate&&s.time&&s.timeZone&&registrationAllowed(draft,now)&&zonedTimestamp(s.startDate,s.time,s.timeZone)>now;
+}
 
 export async function registrationSources(env){
  const db=env.LEAGUE_SUITE_DB;
@@ -21,7 +26,8 @@ export async function registrationSources(env){
   const settings=live?{...draft.settings,...JSON.parse(live.settings)}:draft.settings;
   const id=applicationId(p.id,settings);
   if(id!==p.id)sources.delete(p.id);
-  sources.set(id,{id,settings,seasonId:p.season_id,rosterByLeague:true,available:!live&&draft.registrationOpen&&(!settings.inviteBoardId||!!sources.get(id)?.available)});
+  sources.set(id,{id,settings,seasonId:p.season_id,rosterByLeague:true,available:!live&&draft.registrationOpen&&(!settings.inviteBoardId||!!sources.get(id)?.available),
+   setupOpen:!live&&seasonSetupOpen(draft)});
  }
  return [...sources.values()].filter(s=>s.settings.competitionKind!=='international'&&!s.settings.internationalSchedule);
 }
