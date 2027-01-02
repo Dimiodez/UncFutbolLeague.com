@@ -148,6 +148,9 @@ test('imported season teams start empty, count assigned managers once, and admit
   assert.equal((await s.call(assignments,'admin',null,'?league=new-six')).members.length,3);
   const blocked=await dashboardAction(new Request(origin,{method:'POST'}),{DB:s.DB},{role:'admin'},{action:'rollover',includeRoster:true},new URL(origin));
   assert.equal(blocked.status,410);
+  assert.equal((await s.call(liveTeamHub,'manager',{action:'dissolve',teamId:id,confirmName:'UFL Roma'})).status,200);
+  assert.equal((await hub('second')).status,404);
+  assert.equal(s.sql.prepare("SELECT json_array_length(payload,'$.settings.teams') AS n FROM suite_planning_leagues WHERE id='new-six'").get().n,1);
  }finally{s.sql.close();}
 });
 
@@ -394,5 +397,68 @@ test('one manager can run distinct 6v6 and 10v10 clubs with independent signup a
   assert.equal((await s.call(invites,'manager',{action:'release',teamId:six.rosterId,userId:'player'})).status,200);
   assert.equal((await hub('player',six)).status,403);
   assert.equal((await hub('player',ten)).status,200);
+ }finally{s.sql.close();}
+});
+
+test('a club manager can dissolve the club and retire signup, roster and hub access while retaining records',async()=>{
+ const s=await setup();
+ try{
+  const {onRequest:requests}=await import('../functions/api/team-requests.js');
+  const {onRequestGet:activeSeason}=await import('../functions/api/league/active-seasons.js');
+  const {workerSeason}=await import('../functions/_lib/worker-season.js');
+  await s.DB.batch(TEAM_REGISTRATION_SCHEMA.map(sql=>s.DB.prepare(sql)));
+  s.env.LEAGUE_SUITE_DB=s.DB;
+  s.sql.exec(fs.readFileSync('migrations/202612_shared_season_planning.sql','utf8'));
+  s.sql.exec('CREATE TABLE preview_league_results(id TEXT PRIMARY KEY,draft_json TEXT,revision INTEGER,updated_at TEXT); CREATE TABLE suite_competition_series(series TEXT PRIMARY KEY,defaults_json TEXT,active_league TEXT,revision INTEGER);');
+  s.sql.prepare("INSERT INTO member_teams(id,name,name_key,manager_id,created_by) VALUES('retired','Retiring Rovers','retiring','manager','owner'),('other','Other Rovers','other','second','owner')").run();
+  s.sql.prepare("INSERT INTO member_team_leagues VALUES('six','Sixes','UFL Season 3','6v6',1,?,'owner')").run(JSON.stringify({maxTeamSize:8,rosterByLeague:true}));
+  s.sql.exec("INSERT INTO member_team_applications(team_id,league_id,ea_club_id,status) VALUES('retired','six','123','approved'),('other','six','456','approved'); INSERT INTO member_team_hubs(team_id,created_by) VALUES('retired','owner'),('other','owner');");
+  const setting={league:'Sixes',season:'UFL Season 3',format:'6v6',size:6,weekday:4,time:'21:00',timeZone:'America/New_York',spacingMinutes:30,startDate:'2027-02-04',
+   teams:[{id:'team-1',name:'Retiring Rovers',remoteTeamId:'retired',eaClubId:'123'},{id:'team-2',name:'Other Rovers',remoteTeamId:'other',eaClubId:'456'}]};
+  s.sql.prepare("INSERT INTO suite_planning_leagues(id,name,season_id,revision,payload,updated_by) VALUES('six','Sixes','season-3',1,?,'admin')").run(JSON.stringify({registrationOpen:true,settings:setting}));
+  s.sql.exec("INSERT INTO suite_competition_series(series,active_league,revision) VALUES('6v6','six',1)");
+  const teamId='member:retired:six',otherId='member:other:six';
+  const link=await s.create('manager',teamId),otherLink=await s.create('second',otherId);
+  assert.equal((await s.join('player',link)).status,200);
+  assert.equal((await s.call(requests,'other',{action:'request',teamId})).status,200);
+  const book={version:1,boards:[newTactic('Saved historical tactics','attack')]};
+  assert.equal((await s.call(liveTeamHub,'manager',{teamId,revision:0,playbook:book})).status,200);
+  const dissolve={action:'dissolve',teamId,confirmName:'Retiring Rovers'};
+  assert.equal((await s.call(liveTeamHub,'player',dissolve)).status,403);
+  assert.equal((await s.call(liveTeamHub,'second',dissolve)).status,403);
+  assert.equal((await s.call(liveTeamHub,'manager',dissolve,'','https://elsewhere.test')).status,403);
+  assert.equal((await s.call(liveTeamHub,'manager',{...dissolve,confirmName:'Retiring'})).status,400);
+  assert.equal((await s.call(liveTeamHub,'manager',dissolve)).status,200);
+  assert.equal((await s.call(liveTeamHub,'manager',dissolve)).status,404);
+  for(const actor of ['manager','admin','owner','player']){
+   assert.equal((await s.call(liveTeamHub,actor,null,'?team='+encodeURIComponent(teamId))).status,404);
+   assert(!(await s.call(liveTeamHub,actor)).teams.some(t=>t.id===teamId));
+  }
+  assert.equal((await s.join('third',link)).status,404);
+  const directory=await s.call(requests,'third');
+  assert(!directory.teams.some(t=>t.id===teamId));
+  assert.equal((await s.join('player',otherLink)).status,200);
+  assert.equal(s.sql.prepare("SELECT status FROM member_team_applications WHERE team_id='retired'").get().status,'approved');
+  assert.equal(s.sql.prepare("SELECT status FROM team_access_requests WHERE team_id=?").get(teamId).status,'withdrawn');
+  assert.deepEqual(JSON.parse(s.sql.prepare("SELECT payload FROM team_access_playbooks WHERE team_id=?").get(teamId).payload),book);
+  assert.equal(s.sql.prepare("SELECT COUNT(*) AS n FROM team_access_audit WHERE action='dissolve-team'").get().n,1);
+  const meta=await (await activeSeason({request:new Request(origin+'/?series=6v6'),env:s.env})).json();
+  assert.deepEqual(meta.seasons[0].clubs,['Other Rovers']);
+  const history=await workerSeason(s.env,'s3-6v6');
+  assert.deepEqual(history.inactiveClubs,['team-1']);
+  assert.equal(history.teams['team-1'][0],'Retiring Rovers');
+  assert.equal(history.rosters['team-1'],undefined);
+ }finally{s.sql.close();}
+});
+
+for(const role of ['admin','owner'])test(role+' can dissolve a managed club before it is approved',async()=>{
+ const s=await setup();
+ try{
+  await s.DB.batch(TEAM_REGISTRATION_SCHEMA.map(sql=>s.DB.prepare(sql)));
+  s.sql.exec("INSERT INTO member_teams(id,name,name_key,manager_id,created_by) VALUES('draft','Draft Rovers','draft','manager','owner')");
+  assert.equal((await s.call(liveTeamHub,role,{action:'dissolve',teamId:'member:draft',confirmName:'Draft Rovers'})).status,200);
+  const request=new Request(origin+'/api/my-teams',{headers:{cookie:'__Host-ufl_session=manager'}});
+  assert.deepEqual((await(await teamRegistrationApi(request,s.env)).json()).teams,[]);
+  assert.equal(s.sql.prepare("SELECT name FROM member_teams WHERE id='draft'").get().name,'Draft Rovers');
  }finally{s.sql.close();}
 });

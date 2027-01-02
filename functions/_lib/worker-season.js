@@ -4,6 +4,7 @@ import {playerTotals,matchAwardWinner,numeric,DETAIL_FIELDS} from '../../league-
 
 import {rosterAccounts} from './team-access.js';
 import {seasonRosterKeys} from './season-roster-policy.js';
+import {readDissolutions,isDissolvedLeagueEntry} from './team-lifecycle.js';
 
 export function nativeDivision(key){return /^s(?:3|league_[\w-]{1,80})-(6v6|10v10)$/.exec(key||'')?.[1]||null;}
 export function seasonToken(seasonId,leagueId){return seasonId==='season-3'?'3':'league_'+leagueId;}
@@ -53,7 +54,10 @@ export async function workerSeason(env,key,match=null){
  const standings=leagueStandings(draft).map(t=>[t.id,t.played,t.wins,t.draws||0,t.played-t.wins-(t.draws||0),t.goalsFor,t.goalsAgainst,t.goalsFor-t.goalsAgainst,t.points]);
  const totals=playerTotals(acceptedAppearances(draft).filter(p=>!p.statsUnderReview),settings.pageContent?.stats);
  const players=await Promise.all(totals.map(async p=>({profile:await publicPlayerKey(row.id,p),name:p.name,teamId:p.teamId,position:p.position,apps:p.apps,rating:p.averageRating,...Object.fromEntries(Object.keys(p.totals).map(k=>[k,p.known[k]?p.totals[k]:null])),passAccuracy:p.passAccuracy,tackleAccuracy:p.tackleAccuracy})));
- const rosters=await publicRosters(env.PUBLIC_DB||env.DB,row.id,settings);
+ const rosterDb=env.PUBLIC_DB||env.DB;
+ const dissolved=await readDissolutions(rosterDb);
+ const inactiveClubs=settings.teams.filter(t=>isDissolvedLeagueEntry(dissolved,row.id,t)).map(t=>t.id);
+ const rosters=await publicRosters(rosterDb,row.id,{...settings,teams:settings.teams.filter(t=>!inactiveClubs.includes(t.id))});
  const ids=await Promise.all(fixtures.map(f=>ballotId(row.id,f)));
  if(new Set(ids).size!==ids.length)throw Error('Conflicting fixture identities.');
  let report=null;
@@ -81,5 +85,5 @@ export async function workerSeason(env,key,match=null){
   if(lockedAt)week.pickemLocksAt=lockedAt;
   byWeek.set(f.week,week);
  });
- return {...base,...(match?{report}:{}),status:'published',name:settings.league,seasonName:settings.season,rosters,leagueId:row.id,revision:row.revision,syncedAt:row.updated_at,timeZone:settings.timeZone,teams,players,standings,divisionGroups:leagueDivisions(settings),matchAwards,weeks:[...byWeek.values()].sort((a,b)=>a.week-b.week)};
+ return {...base,...(match?{report}:{}),status:'published',name:settings.league,seasonName:settings.season,rosters,inactiveClubs,leagueId:row.id,revision:row.revision,syncedAt:row.updated_at,timeZone:settings.timeZone,teams,players,standings,divisionGroups:leagueDivisions(settings),matchAwards,weeks:[...byWeek.values()].sort((a,b)=>a.week-b.week)};
 }

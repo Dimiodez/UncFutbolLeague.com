@@ -3,6 +3,7 @@ import {ROSTER_CLUBS} from './roster-clubs.js';
 import {rosterSnapshot} from './league-rosters.js';
 import {validatePlaybook} from '../../team-tactics-model.js';
 import {memberTeamHub} from './member-team-hubs.js';
+import {dissolveTeam} from './team-dissolve.js';
 import {ensureTeamAccess,roleFor,accessTeams,accountRoster,managerGuard,userAssignments,memberClubId,memberRosterId} from './team-access.js';
 export const HUB_SCHEMA=[
  `CREATE TABLE IF NOT EXISTS team_hub_managers(season TEXT NOT NULL,division TEXT NOT NULL,team_key TEXT NOT NULL,discord_id TEXT NOT NULL REFERENCES users(discord_id),assigned_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(season,division,team_key,discord_id))`,
@@ -22,6 +23,7 @@ export async function liveTeamHub(request,env){
  const actor=await getSession(request,env);if(!actor)return json({error:'Sign in with Discord to open your private team hub.'},401);
  await ensureHubs(env.DB);await ensureTeamAccess(env.DB);
  let input; if(request.method==='POST'){const raw=await request.text();if(raw.length>250000)return json({error:'Playbook too large.'},413);try{input=JSON.parse(raw);}catch{return json({error:'Invalid request.'},400);}if(!input||typeof input!=='object')return json({error:'Invalid request.'},400);}
+ if(input?.action==='dissolve')return dissolveTeam(env,actor,input);
  const id=request.method==='GET'?new URL(request.url).searchParams.get('team'):input.teamId;
  if(!id&&request.method==='GET'){
   const catalog=await accessTeams(env),assigned=await userAssignments(env,actor.discord_id,catalog),teams=[];

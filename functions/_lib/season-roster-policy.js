@@ -1,4 +1,5 @@
 import {ensureTeamAccess,optionalRows,rosterAccounts,memberClubId,memberRosterId} from './team-access.js';
+import {readDissolutions,isDissolvedLeagueEntry} from './team-lifecycle.js';
 
 export async function seasonRosterKeys(db,leagueId,teams,registrationId=leagueId){
  const remoteIds=teams.filter(t=>!t.seasonTeamKey&&t.remoteTeamId).map(t=>t.remoteTeamId);
@@ -12,11 +13,14 @@ export async function seasonRosterKeys(db,leagueId,teams,registrationId=leagueId
 export async function seasonRosterCountError(db,leagueId,settings,registrationOpen){
  const rule=settings.competitionRules?.roster;
  if(!db||!rule)return '';
- const teams=settings.teams.filter(team=>team.seasonTeamKey||team.remoteTeamId);
+ const dissolved=await readDissolutions(db);
+ const retired=settings.teams.find(team=>isDissolvedLeagueEntry(dissolved,leagueId,team));
+ if(retired&&!registrationOpen&&!settings.serverLeagueId&&!settings.collectionEnabled)return 'Remove '+retired.name+' from the draft before creating fixtures. This club has been dissolved.';
+ const teams=settings.teams.filter(team=>(team.seasonTeamKey||team.remoteTeamId)&&!isDissolvedLeagueEntry(dissolved,leagueId,team));
  const registration=settings.inviteBoardId?'board:'+settings.inviteBoardId:leagueId;
  const accepted=await optionalRows(db,"SELECT a.team_id,t.name FROM member_team_applications a JOIN member_teams t ON t.id=a.team_id WHERE a.league_id=? AND a.status='approved'",[registration]);
  if(!registrationOpen){
-  const missing=accepted.find(a=>!teams.some(team=>team.remoteTeamId===a.team_id));
+  const missing=accepted.find(a=>!dissolved.has('member:'+a.team_id)&&!teams.some(team=>team.remoteTeamId===a.team_id));
   if(missing)return 'Add the approved team '+missing.name+' to the shared schedule before closing registration.';
  }
  if(!teams.length)return '';
