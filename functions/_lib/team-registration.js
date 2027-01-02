@@ -17,7 +17,7 @@ export const TEAM_REGISTRATION_SCHEMA=[
  `CREATE TABLE IF NOT EXISTS member_team_audit(id TEXT PRIMARY KEY,team_id TEXT,actor TEXT NOT NULL,action TEXT NOT NULL,before_json TEXT,after_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`
 ];
 const activeApplicationStatuses="('pending','approved')";
-const importedClub=(source,id)=>source?.settings.teams?.some(t=>t.seasonTeamKey&&String(t.eaClubId)===String(id));
+const existingDraftClub=(source,id,teamId)=>source?.settings.teams?.some(t=>t.remoteTeamId!==teamId&&String(t.eaClubId)===String(id));
 const otherFormatClub=(sources,source,clubId)=>source.seasonId&&sources.some(other=>
  other.seasonId===source.seasonId&&other.settings.format===otherDomesticFormat(source.settings.format)&&
  other.settings.teams?.some(t=>String(t.eaClubId)===String(clubId)));
@@ -114,7 +114,7 @@ export async function teamRegistrationApi(request,env,{session=getSession,search
      const sources=await registrationSources(env);
      if(team.ea_club_id&&!mayRelink(active,sources,team.id))return json({error:'Use Club settings in the Team Hub for a team already added to the league. Other linked clubs can change while registration is open.'},409);
      if(team.ea_club_id)relinkLeagues=active.map(a=>a.league_id);
-     if(sources.some(s=>active.some(a=>a.league_id===s.id)&&(s.settings.teams?.some(t=>t.remoteTeamId!==team.id&&String(t.eaClubId)===club.id)||otherFormatClub(sources,s,club.id))))return json({error:'This EA club is already entered in this season. Use the EA club for this league or ask staff to review the existing entry.'},409);
+     if(sources.some(s=>active.some(a=>a.league_id===s.id)&&(existingDraftClub(s,club.id,team.id)||otherFormatClub(sources,s,club.id))))return json({error:'This EA club is already entered in this season. Use the EA club for this league or ask staff to review the existing entry.'},409);
     }
     sql='ea_club_id=?,ea_club_name=?,ea_verified_at=?';args=[club.id,club.name,club.verifiedAt];after={club};
    }
@@ -131,7 +131,7 @@ export async function teamRegistrationApi(request,env,{session=getSession,search
   if(input.action==='apply'){
    const sources=await registrationSources(env),source=sources.find(s=>s.id===league.id);
    if(!sourceOpen(league,source))return json({error:'This league is not accepting team applications.'},409);
-   if(team.ea_club_id&&importedClub(source,team.ea_club_id))return json({error:'This EA club is already entered in this season. Open your assigned Team Hub or ask league staff to assign its manager.'},409);
+   if(team.ea_club_id&&existingDraftClub(source,team.ea_club_id,team.id))return json({error:'This EA club is already entered in this season. Open your assigned Team Hub or ask league staff to assign its manager.'},409);
    if(team.ea_club_id&&otherFormatClub(sources,source,team.ea_club_id))return json({error:otherApplicationError},409);
    const otherFormat=source.seasonId&&otherDomesticFormat(league.format);
    // Keep the check inside the write so simultaneous applications cannot claim both formats.

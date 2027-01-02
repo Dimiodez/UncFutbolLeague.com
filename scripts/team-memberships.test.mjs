@@ -431,6 +431,12 @@ test('one manager can run distinct 6v6 and 10v10 clubs with independent signup a
    const rename=await liveTeamHub(post({action:'edit-season-club',teamId:row.rosterId,revision:clubProfile.revision,name:row.name+' FC'},'manager'),s.env);
    assert.equal(rename.status,200,await rename.clone().text());
    assert.equal((await hub('manager',row)).team.name,row.name+' FC');
+   const nextClub={id:row.clubId+'2',name:row.name+' EA',platform:'common-gen5',verifiedAt:'2027-01-02'};
+   const switchClub=await liveTeamHub(post({action:'edit-season-club',teamId:row.rosterId,revision:(await rename.json()).profile.revision,club:nextClub},'manager'),s.env,{verify:async club=>club});
+   assert.equal(switchClub.status,200,await switchClub.clone().text());
+   const candidate=await register({action:'create',name:'Candidate '+row.format,club:nextClub},'third');
+   const duplicate=await register({action:'apply',leagueId:row.id,teamId:candidate.teamId,revision:1},'third',409);
+   assert.match(duplicate.error,/already entered/);
    const registered=(await publicEntries(row.format)).registeredClubs;
    const expected=[{name:row.name+' FC',teamId:'team-1',joinUrl:row.joinUrl},...(row===six?[{name:'Sixes Rival',joinUrl:'/my-teams?join='+encodeURIComponent(rivalId)+'#find-team'}]:[])];
    assert.deepEqual(registered,expected);
