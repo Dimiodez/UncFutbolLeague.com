@@ -1,10 +1,10 @@
 // Check newly tracked domestic leagues once on setup, then again before opening night.
-export async function checkOpeningFeeds(db,draft,health,now,pull){
+export async function checkOpeningFeeds(db,draft,health,now,pull,{preseason=false}={}){
  const s=draft.settings;
- if(!s.collectionEnabled||s.trialSchedule||s.vaSchedule||s.internationalSchedule)return null;
+ if((!s.collectionEnabled&&!preseason)||s.trialSchedule||s.vaSchedule||s.internationalSchedule)return null;
  const kickoff=Math.min(...draft.fixtures.filter(f=>!f.datePending).map(f=>f.startsAt));
  const manual=Date.parse(health.openingRequestedAt||'')||0;
- if(!Number.isFinite(kickoff)||now>=kickoff&&!manual)return health.openingCheck||null;
+ if(!preseason&&(!Number.isFinite(kickoff)||now>=kickoff&&!manual))return health.openingCheck||null;
  const milestone=now<kickoff&&now>=kickoff-2*3600000?kickoff-2*3600000:now<kickoff&&now>=kickoff-86400000?kickoff-86400000:0;
  const prior=health.openingCheck,cycle=Math.max(milestone,manual,prior?.cycle||0);
  const clubs=[...new Set(s.teams.map(t=>String(t.eaClubId||'')).filter(id=>/^\d{1,20}$/.test(id)))];
@@ -23,5 +23,5 @@ export async function checkOpeningFeeds(db,draft,health,now,pull){
    results[id]={checkedAt:new Date(now).toISOString(),available:feed.available===true,count:feed.matches.length,source:feed.source||null,fetchedAt:feed.fetchedAt||new Date(now).toISOString()};
   }
  }
- return {cycle,kickoff,clubs:results};
+ return {cycle,kickoff:Number.isFinite(kickoff)?kickoff:null,clubs:results};
 }

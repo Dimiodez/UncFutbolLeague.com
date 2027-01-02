@@ -74,7 +74,7 @@ test('archived league records leave both active admin views and remain usable fo
   insert.run(row.id,JSON.stringify(archive),0);
   insert.run(tenSettings.trialSchedule,JSON.stringify(archivedTen),0);
   insert.run(activeId,JSON.stringify({settings:activeSettings}),1);
-  const DB={prepare(query){return {all:async()=>({results:sql.prepare(query).all()})};}};
+  const DB={prepare(query){return {bind(){return this;},all:async()=>({results:sql.prepare(query).all()})};}};
   const request=new Request('https://site.test/api');
   for(const view of [matchdayControlApi,leagueCentreApi]){
    const response=await view(request,{DB},{now,loadPublished:async()=>null});

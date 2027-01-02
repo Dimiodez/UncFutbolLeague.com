@@ -29,12 +29,13 @@ export function installDefaultsPicker(form){
   form.dispatchEvent(new Event('input',{bubbles:true}));
  };
 }
-function readinessItems(draft,row,teamRows){
+function readinessItems(draft,row,teamRows,background){
  const s=draft.settings,teams=s.teams||[],fixtures=draft.fixtures||[];
  const groups=leagueDivisions(s);
  const links=teams.filter(team=>team.eaClubId).length;
- const feeds=teams.filter(team=>row?.health?.openingCheck?.clubs?.[team.eaClubId]?.available).length;
- const heartbeat=Date.parse(String(row?.checked_at||'').replace(/ (\d{2}:)/,'T$1')+(row?.checked_at&&!/[zZ]|[+-]\d\d:\d\d$/.test(row.checked_at)?'Z':''));
+ const worker=row||background;
+ const feeds=teams.filter(team=>worker?.health?.openingCheck?.clubs?.[team.eaClubId]?.available).length;
+ const heartbeat=Date.parse(String(worker?.checked_at||'').replace(/ (\d{2}:)/,'T$1')+(worker?.checked_at&&!/[zZ]|[+-]\d\d:\d\d$/.test(worker.checked_at)?'Z':''));
  const rows=teamRows?.map?teams.map(team=>matchTeamReadiness(teamRows,team)):null;
  const managers=rows?.filter(team=>team?.managers?.length).length;
  const min=s.competitionRules?.roster?.min??1,max=s.competitionRules?.roster?.max??s.maxTeamSize;
@@ -46,12 +47,12 @@ function readinessItems(draft,row,teamRows){
   [!!teams.length&&filled===teams.length,'Roster size',rows?filled+' of '+teams.length+' clubs have '+min+'–'+max+' players.':teamRows===false?'Roster counts could not be loaded.':'Open this checklist to check roster counts.'],
   [fixtures.length>0&&fixtures.every(f=>!f.datePending&&Number.isFinite(f.startsAt)),'Fixtures and kickoffs',fixtures.length?fixtures.length+' fixtures · '+fixtures.filter(f=>f.datePending||!Number.isFinite(f.startsAt)).length+' without a kickoff.':'Generate fixtures after team registration closes.'],
   [!!teams.length&&links===teams.length,'EA club IDs',links+' of '+teams.length+' clubs linked.'],
-  [!!row?.enabled&&Date.now()-heartbeat<=20*60000&&!row.health?.error&&row.health?.upstreamStatus!=='failed','EA worker',row?.enabled?'Last heartbeat '+(Number.isFinite(heartbeat)?new Date(heartbeat).toLocaleString():'pending')+'.':'Enable EA collection in Matches.'],
-  [!!teams.length&&feeds===teams.length,'EA friendly feeds',feeds+' of '+teams.length+' clubs verified. Run the opening check in Matches.']
+  [!!worker?.enabled&&Date.now()-heartbeat<=20*60000&&!worker.health?.error&&worker.health?.upstreamStatus!=='failed','EA worker',worker?.enabled?'Last heartbeat '+(Number.isFinite(heartbeat)?new Date(heartbeat).toLocaleString():'pending')+'.':'Enable background checks in Matches.'],
+  [!!teams.length&&feeds===teams.length,'EA friendly feeds',feeds+' of '+teams.length+' clubs verified. Run the EA feed check in Matches.']
  ];
 }
 
-export function seriesControls(host,draft,getCollector){
+export function seriesControls(host,draft,getCollector,getBackground=()=>null){
  const s=draft.settings,id=s.serverLeagueId||s.trialSchedule||s.workspaceId;
  if(!id||!(s.sharedPlanRevision||s.collectionEnabled||s.trialSchedule))return;
  const key=s.internationalSchedule||s.competitionKind==='international'?'international':s.format;
@@ -63,7 +64,7 @@ export function seriesControls(host,draft,getCollector){
  const list=panel.querySelector('[data-readiness-checklist] ul'),refresh=panel.querySelector('[data-check-teams]');
  let teamRows;
  function renderChecklist(){
-  list.replaceChildren(...readinessItems(draft,getCollector(),teamRows).map(([done,label,detail])=>{
+  list.replaceChildren(...readinessItems(draft,getCollector(),teamRows,getBackground()).map(([done,label,detail])=>{
    const item=document.createElement('li'),title=document.createElement('strong');
    title.textContent=(done?'Ready · ':'Check · ')+label;
    item.append(title,document.createTextNode(' — '+detail));

@@ -11,7 +11,7 @@ test('Tenerife replaces Italia under the same private hub identity and assignmen
 
 test('shared league responses retain the dated EA replacement for browser restoration',async()=>{
  const settings=eaTrialSettings(),replacement={from:'2026-10-29',previousId:'1663550',name:'UFL Tenerife'};settings.teams[0]={...settings.teams[0],name:'UFL Tenerife',eaClubId:'1996085',eaClubReplacement:replacement};
- const row={id:'test',draft_json:JSON.stringify({settings,acceptedResults:[]}),revision:1,enabled:1,health:null},env={DB:{prepare(){return {all:async()=>({results:[row]})};}}};
+ const row={id:'test',draft_json:JSON.stringify({settings,acceptedResults:[]}),revision:1,enabled:1,health:null},env={DB:{prepare(query){return {bind(){return this;},all:async()=>({results:query.includes('suite_league_background_checks')?[]:[row]})};}}};
  const response=await previewLeagueResultsApi(new Request('https://test/api/league-results'),env),body=await response.json();assert.equal(response.status,200);assert.deepEqual(body.leagues[0].draft.settings.teams[0].eaClubReplacement,replacement);
 });
 

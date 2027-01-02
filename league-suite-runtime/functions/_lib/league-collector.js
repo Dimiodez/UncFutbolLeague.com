@@ -1,4 +1,5 @@
 import {checkOpeningFeeds} from './opening-check.js';
+import {runBackgroundChecks} from './league-background-checks.js';
 import {buildLeagueSchedule} from '../../league-engine.js';
 import {importAutomaticTrial} from '../../league-ea-auto.js';
 import {MATCH_TYPES} from './ea-match-feed.js';
@@ -52,4 +53,6 @@ export async function collectLeagues(env,{now=Date.now(),readFeed,readCalendar=f
    if(!changed.meta.changes){if(!recordRun)await env.DB.prepare('INSERT INTO preview_collection_runs(id,league_id,checked_at,mode,status,diagnostics_json) VALUES(?,?,?,?,?,?)').bind(runId,row.id,checkedAt,mode,'revision-conflict',diagnostics).run();else await env.DB.prepare("UPDATE preview_collection_runs SET status='revision-conflict' WHERE id=?").bind(runId).run();}
   }catch(error){const health={...previous,error:String(error.message),mode,runId,upstreamStatus:'failed'};console.error(JSON.stringify({event:'league_collection_failed',leagueId:row.id,runId,error:health.error}));await env.DB.prepare('INSERT OR IGNORE INTO preview_collection_runs(id,league_id,checked_at,mode,status,diagnostics_json) VALUES(?,?,?,?,?,?)').bind(runId,row.id,checkedAt,mode,'error',JSON.stringify({error:health.error,feeds})).run();await env.DB.prepare('UPDATE preview_league_results SET checked_at=CURRENT_TIMESTAMP,health=? WHERE id=? AND revision=?').bind(JSON.stringify(health),row.id,row.revision).run();}
  }
+ // A preseason check owns health only. Run it after normal collection so failures cannot delay match results.
+ await runBackgroundChecks(env,now,pullFeed);
 }

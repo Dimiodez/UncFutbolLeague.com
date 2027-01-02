@@ -104,7 +104,14 @@ export function renderLeaguePage({host,card,draft,allDrafts=[],index,tab,onTab,o
  if(tab==='players'){body.replaceChildren();if(settings.sharedPlanRevision)renderSeasonTeamAccess(body,draft,false);if(!settings.sharedPlanRevision)renderSharedRoster(body,draft);}
  if(tab==='matches'){
   renderMatchManagement(body,draft,onCorrect,onReport);
-  const collection=document.createElement('section');collection.className='card';collection.innerHTML='<h3>Shared background collection</h3><p>Owner/admin can enable this scheduled league for server collection. It runs with the browser closed. Shared writes require Discord sign-in; local corrections remain available.</p><button type="button">Enable background collection for this league</button>';collection.querySelector('button').dataset.registerCollection='';collection.querySelector('button').onclick=()=>onRegisterCollection();body.prepend(collection);
+  const collection=document.createElement('section');
+  collection.className='card';
+  collection.innerHTML='<h3>EA worker</h3><div data-background-checks hidden></div><p>Start match tracking after generating fixtures and confirming the required roster sizes and EA club IDs.</p><button type="button">Enable match tracking</button>';
+  const track=collection.querySelector('button');track.dataset.registerCollection='';
+  track.disabled=!!settings.sharedPlanRevision&&(!draft.scheduleGenerated||settings.collectionEnabled);
+  if(settings.collectionEnabled)track.textContent='Match tracking enabled';
+  track.onclick=()=>onRegisterCollection();
+  body.prepend(collection);
   renderSeasonCalendar({host:body,draft});
   renderFixtureScheduleEditor(body,draft);
   addSchedulePreview(body,draft);
