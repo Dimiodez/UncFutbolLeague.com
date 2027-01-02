@@ -1,0 +1,421 @@
+/* Shared UFL presentation. Page-specific layouts and control states live with their owners. */
+:root {
+  --ufl-ui-font: Inter, system-ui, sans-serif;
+  --ufl-ui-ink: #13253a;
+  --ufl-ui-muted: #485d77;
+  --ufl-ui-base: #f4f7fb;
+  --ufl-ui-surface: #ffffff;
+  --ufl-ui-raised: #ebf1f8;
+  --ufl-ui-edge: #cbd7e5;
+  --ufl-ui-accent: #ce1739;
+  --ufl-ui-link: #165bac;
+  --ufl-ui-focus: #1964c1;
+  --ufl-ui-card-radius: 16px;
+  --ufl-ui-control-radius: 9px;
+  --ufl-ui-shadow: 0 14px 36px -26px #17284166;
+}
+
+:root[data-theme="dark"],
+:root[data-ufl-surface="secure"] {
+  --ufl-ui-ink: #f2f6fc;
+  --ufl-ui-muted: #aab9ca;
+  --ufl-ui-base: #0a1422;
+  --ufl-ui-surface: #101e2f;
+  --ufl-ui-raised: #17283e;
+  --ufl-ui-edge: #2b3e55;
+  --ufl-ui-accent: #db1a3d;
+  --ufl-ui-link: #b3d0ff;
+  --ufl-ui-focus: #8dc0ff;
+  --ufl-ui-shadow: 0 16px 36px -28px #000d;
+}
+
+:root[data-theme="vintage"] {
+  --ufl-ui-ink: #30291f;
+  --ufl-ui-muted: #60523e;
+  --ufl-ui-base: #e9dcc0;
+  --ufl-ui-surface: #f4ead2;
+  --ufl-ui-raised: #e8dcc0;
+  --ufl-ui-edge: #aa9878;
+  --ufl-ui-accent: #7d302c;
+  --ufl-ui-link: #43523e;
+  --ufl-ui-focus: #6f3429;
+  --ufl-ui-shadow: 0 14px 36px -26px #382b3855;
+}
+
+:where([data-ufl-surface="site"], [data-ufl-surface="suite"])[data-theme="dark"] {
+  --paper: var(--ufl-ui-base);
+  --ink: var(--ufl-ui-ink);
+  --muted: var(--ufl-ui-muted);
+  --line: var(--ufl-ui-edge);
+  --red: var(--ufl-ui-accent);
+  --shadow: var(--ufl-ui-shadow);
+}
+
+:root:is([data-ufl-surface="site"], [data-ufl-surface="suite"])[data-theme="dark"] body {
+  background: radial-gradient(ellipse at 76% 21%, #111f31 0, transparent 45%), var(--ufl-ui-base);
+  color: var(--ufl-ui-ink);
+}
+
+:where([data-ufl-surface]) :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--ufl-ui-focus);
+  outline-offset: 3px;
+}
+
+/* Public shell, protected workspace shell and shared controls. */
+:root:not([data-theme="vintage"]) .site-header {
+  background: #081421;
+  border-bottom: 1px solid #26384e;
+  box-shadow: 0 8px 24px #030b1545;
+}
+
+.site-header .nav-menu {
+  border-radius: 12px;
+  box-shadow: 0 14px 34px #030a1555;
+}
+
+.site-header .nav-menu a { border-radius: 8px; }
+
+:root:not([data-theme="vintage"]) .site-header .nav-menu { border-color: var(--ufl-ui-edge); }
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"]) :is(.button, .hub-primary) {
+  min-height: 44px;
+  border-radius: var(--ufl-ui-control-radius);
+  font: 650 .875rem/1.35 var(--ufl-ui-font);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"]) .button-primary {
+  background-color: var(--ufl-ui-accent);
+  border-color: var(--ufl-ui-accent);
+  color: #fff;
+}
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"])[data-theme="dark"] main .button-secondary {
+  color: var(--ufl-ui-ink);
+  background: var(--ufl-ui-raised);
+  border-color: #425773;
+}
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"])[data-theme="dark"]
+  main :is(input, select, textarea):not([type="range"], [type="color"], [type="checkbox"], [type="radio"]) {
+  border-color: #405572;
+  border-radius: var(--ufl-ui-control-radius);
+  background-color: #102136;
+  color: var(--ufl-ui-ink);
+}
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"]) main :is(.section-kicker, .eyebrow) {
+  font-family: var(--ufl-ui-font);
+  font-size: .71rem;
+  font-weight: 750;
+  letter-spacing: .115em;
+}
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"])[data-theme="dark"] main .section-kicker { color: #fb738b; }
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"]) main
+  :is(.page-hero, .home-hero) h1 { letter-spacing: -.018em; }
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"]) main
+  :is(.card, .rule-card, .rule, .empty-state, .competition-panel, .league-library-card,
+    .club-dash-panel, .my-team-card, .team-requests, .published-event, .community-event-card,
+    .hub-card, .league-team-card, .club-profile-card, .leaderboard-panel) {
+  border-radius: var(--ufl-ui-card-radius);
+}
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"])[data-theme="dark"] main
+  :is(.card, .rule-card, .rule, .empty-state, .competition-panel, .league-library-card,
+    .club-dash-panel, .my-team-card, .team-requests, .hub-card, .league-team-card, .club-profile-card) {
+  background-color: var(--ufl-ui-surface);
+  border-color: var(--ufl-ui-edge);
+}
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"]) main
+  :is(.card, .rule-card, .competition-panel, .club-dash-panel, .league-library-card,
+    .leaderboard-panel, .team-requests, .hub-library, .hub-inspector) > :is(h2, h3, h4) {
+  font-family: var(--ufl-ui-font);
+  font-weight: 740;
+  letter-spacing: -.032em;
+  line-height: 1.19;
+  text-transform: none;
+}
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"])[data-theme="dark"] main
+  :is(.table-wrap, .intl-table-scroll) {
+  background: var(--ufl-ui-surface);
+  border-color: var(--ufl-ui-edge);
+  border-radius: 10px;
+}
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"])[data-theme="dark"] main
+  :is(.table-wrap, .intl-table-scroll) th { border-color: var(--ufl-ui-edge); }
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"]) main
+  :is(.table-wrap, .intl-table-scroll) thead th {
+  font: 700 .75rem/1.3 var(--ufl-ui-font);
+  letter-spacing: .08em;
+}
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"])[data-theme="dark"] main
+  :is(.table-wrap, .intl-table-scroll) thead th { background: #172942; color: #c7d7ec; }
+
+/* Homepage and registration. */
+.home-hero.hero { border-bottom: 1px solid var(--ufl-ui-edge); }
+.home-hero .hero-inner { padding-block: 2.9rem; }
+.home-hero h1 {
+  font-size: clamp(2.65rem, 4.8vw, 4.55rem);
+  font-weight: 900;
+}
+.home-hero .hero-copy { color: #e5edf6; }
+.home-overview.section { padding-top: 2.6rem; }
+
+html[data-ufl-surface="site"] #home-overview-title {
+  font: 775 clamp(2.05rem, 4vw, 3.06rem)/1.08 var(--ufl-ui-font);
+  letter-spacing: -.059em;
+  text-transform: none;
+}
+
+html[data-ufl-surface="site"] .home-overview .home-registration-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: .8rem;
+  padding: 1.1rem 1.23rem;
+  border: 1px solid var(--ufl-ui-edge);
+  border-radius: var(--ufl-ui-card-radius);
+  background: linear-gradient(120deg, var(--ufl-ui-raised), var(--ufl-ui-surface) 92%);
+  box-shadow: var(--ufl-ui-shadow);
+}
+
+html[data-ufl-surface="site"] .home-overview .home-registration-card h3 {
+  font: 740 clamp(1.18rem, 2.25vw, 1.58rem)/1.16 var(--ufl-ui-font);
+  text-transform: none;
+  letter-spacing: -.04em;
+}
+
+.home-registration-actions { gap: .35rem .65rem; }
+.home-registration-card .button { padding: .69rem .93rem; }
+.home-registration-actions > a:last-child { padding-inline: .4rem; text-underline-offset: .18em; }
+
+html[data-ufl-surface="site"] .home-registration-card .home-league-status[data-state="registration"] {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  border: 1px solid #69a980;
+  border-radius: 999px;
+  padding: .25rem .54rem;
+  font: 645 .73rem/1.2 var(--ufl-ui-font);
+}
+
+html[data-ufl-surface="site"][data-theme="dark"] .home-registration-card .home-league-status[data-state="registration"] {
+  background: #152f2b;
+  color: #a9f0be;
+  border-color: #315c49;
+}
+
+.home-registration-card .home-league-status[data-state="registration"]::before {
+  content: "";
+  width: .4rem;
+  height: .4rem;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+html[data-ufl-surface="site"] .home-overview .home-overview-tabs {
+  border-color: var(--ufl-ui-edge);
+  background: var(--ufl-ui-base);
+  padding-bottom: 0;
+}
+
+html[data-ufl-surface="site"] .home-overview .home-overview-tabs button {
+  min-height: 44px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  border-radius: 7px 7px 0 0;
+  color: var(--ufl-ui-muted);
+  font: 660 .875rem/1.25 var(--ufl-ui-font);
+}
+
+html[data-ufl-surface="site"] .home-overview .home-overview-tabs button:is(:hover, [aria-selected="true"]) {
+  background: var(--ufl-ui-raised);
+  color: var(--ufl-ui-ink);
+}
+
+html[data-ufl-surface="site"] .home-overview .home-overview-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--ufl-ui-accent);
+}
+
+html[data-ufl-surface="site"] .home-league-panel {
+  background: var(--ufl-ui-surface);
+  border-color: var(--ufl-ui-edge);
+  border-radius: var(--ufl-ui-card-radius);
+  box-shadow: var(--ufl-ui-shadow);
+}
+
+.home-league-panel > header { background: var(--ufl-ui-raised); border-color: var(--ufl-ui-edge); }
+html[data-ufl-surface="site"] .home-league-panel h3 {
+  font: 760 1.49rem/1.12 var(--ufl-ui-font);
+  letter-spacing: -.035em;
+  text-transform: none;
+}
+.home-league-panel .home-league-status { border-radius: 999px; }
+.home-overview-table tbody tr:nth-child(even) { background: var(--ufl-ui-raised); }
+.home-overview-table :is(th, td) { border-bottom-color: var(--ufl-ui-edge); }
+.home-overview-table thead th {
+  font: 720 .7rem/1.2 var(--ufl-ui-font);
+  letter-spacing: .08em;
+}
+.home-team-join { text-underline-offset: .17em; }
+html[data-ufl-surface="site"][data-theme="dark"] .home-team-join { color: var(--ufl-ui-link); }
+
+/* Competition, player, club, archive and International pages. */
+html[data-ufl-surface="site"] .competition-page-title {
+  font: 785 clamp(2rem, 4.7vw, 3.45rem)/1.06 var(--ufl-ui-font);
+  letter-spacing: -.055em;
+  text-transform: none;
+}
+
+:is(.competition-context, .published-competition .competition-context, .league-page-hero) {
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--ufl-ui-edge);
+  border-radius: var(--ufl-ui-card-radius);
+  background: linear-gradient(120deg, var(--ufl-ui-raised), var(--ufl-ui-surface) 92%);
+  color: var(--ufl-ui-ink);
+}
+
+:is(.competition-context, .published-competition .competition-context) :is(h2, h3) {
+  font-family: var(--ufl-ui-font);
+  letter-spacing: -.035em;
+  text-transform: none;
+}
+
+:is(.competition-context-tabs, .intl-tabs, .club-dashboard-tabs, .league-page-tabs, .suite-tabbar)
+  :is(a, button) {
+  border-radius: 8px 8px 0 0;
+  font-family: var(--ufl-ui-font);
+  letter-spacing: 0;
+}
+
+html[data-theme="dark"] :is(.competition-context-tabs, .intl-tabs, .club-dashboard-tabs, .league-page-tabs)
+  :is(a, button):is([aria-current="page"], [aria-selected="true"]) {
+  background-color: var(--ufl-ui-raised);
+  color: var(--ufl-ui-ink);
+  box-shadow: inset 0 -2px #ff5372;
+}
+
+html[data-theme="dark"] .internationals-page { background: var(--ufl-ui-base); }
+.internationals-page :is(.intl-division-heading, .intl-month-nav a, .intl-agenda-list) { border-color: var(--ufl-ui-edge); }
+.internationals-page .intl-division-heading { border-top-color: var(--ufl-ui-edge); }
+.published-competition .competition-panel { box-shadow: var(--ufl-ui-shadow); }
+.published-competition .table-wrap td { font-variant-numeric: tabular-nums; }
+html[data-theme="dark"] .published-competition .table-wrap a { color: var(--ufl-ui-link); }
+
+html[data-theme="dark"] :is(.help-center details, .help-center input, .admin-card, .admin-panel, .admin-event-card,
+  .intl-overview-block, .intl-agenda-list, .intl-nation) {
+  background-color: var(--ufl-ui-surface);
+  border-color: var(--ufl-ui-edge);
+  border-radius: var(--ufl-ui-card-radius);
+}
+
+:is(.help-center details, .admin-card, .intl-overview-block) :is(h2, h3) {
+  font-family: var(--ufl-ui-font);
+  letter-spacing: -.03em;
+  text-transform: none;
+}
+
+/* Team Hub, Clubhouse, League Suite and matchday operation surfaces. */
+#team-hub-root .hub-hero,
+.unc-workspace :is(.league-library-card, .creation-card, .league-page-panel, .match-centre-card),
+.mc-counts > *,
+.team-signup-tools,
+.team-requests {
+  border-color: var(--ufl-ui-edge);
+  border-radius: var(--ufl-ui-card-radius);
+}
+
+html[data-theme="dark"] :is(#team-hub-root .hub-hero, .unc-workspace .creation-card) {
+  background: linear-gradient(120deg, var(--ufl-ui-raised), var(--ufl-ui-surface) 92%);
+}
+
+#team-hub-root .hub-hero h2,
+.unc-workspace > header h1,
+.unc-workspace .league-page-hero h1,
+.unc-workspace .creation-card h2 {
+  font-family: var(--ufl-ui-font);
+  font-weight: 780;
+  letter-spacing: -.045em;
+  text-transform: none;
+}
+
+:is([data-ufl-surface="site"], [data-ufl-surface="suite"]) :is(.unc-workspace, #team-hub-root) button:not(
+  .tactic-token, .tool, .opponent, .hub-mini-token, [data-ball], [data-slot], [data-opponent]
+) { border-radius: var(--ufl-ui-control-radius); }
+
+/* Independent tools and the login shell. Full-screen games keep their own playfields. */
+[data-ufl-surface="pickems"][data-theme="dark"] {
+  --bg: var(--ufl-ui-base);
+  --panel: var(--ufl-ui-surface);
+  --panel2: var(--ufl-ui-raised);
+  --line: var(--ufl-ui-edge);
+  --red: var(--ufl-ui-accent);
+}
+
+[data-ufl-surface="pickems"] :is(.simple-match, .pickem-roster, .ballot-summary, .mode-pane, .matchday-picker, .pickem-sidebar-tables) {
+  border-radius: var(--ufl-ui-card-radius);
+}
+
+[data-ufl-surface="pickems"] .pickems-hero h1 {
+  font: 790 clamp(2.2rem, 5vw, 3.8rem)/1.04 var(--ufl-ui-font);
+  letter-spacing: -.054em;
+  text-transform: none;
+}
+
+[data-ufl-surface="wheel"][data-theme="dark"] {
+  --uwu-bg: var(--ufl-ui-base);
+  --uwu-panel: var(--ufl-ui-surface);
+  --uwu-panel-alt: var(--ufl-ui-raised);
+  --uwu-line: var(--ufl-ui-edge);
+  --uwu-accent: var(--ufl-ui-accent);
+}
+[data-ufl-surface="wheel"] { --wheel-ui-radius: var(--ufl-ui-card-radius); }
+[data-ufl-surface="wheel"] .workspace-tabs button { border-radius: 8px; text-transform: none; }
+
+[data-ufl-surface="arcade"] :is(.masthead .back-link, .masthead .ufl-logo, .masthead button),
+[data-ufl-surface="studio"] .toolbar button {
+  border-radius: var(--ufl-ui-control-radius);
+}
+
+[data-ufl-surface="arcade"] :is(.online-board, .leaderboard-panel, .sandy-leaderboard, .sandy-arcade-nav, .layout aside .panel),
+[data-ufl-surface="studio"] :is(.toolbar-panel, .editor-panel, .controls-panel) {
+  border-radius: var(--ufl-ui-card-radius);
+}
+
+[data-ufl-surface="secure"] body {
+  background: radial-gradient(ellipse at top, #172b44, transparent 65%), var(--ufl-ui-base);
+}
+[data-ufl-surface="secure"] main {
+  border: 1px solid var(--ufl-ui-edge);
+  border-radius: var(--ufl-ui-card-radius);
+  background: var(--ufl-ui-surface);
+}
+[data-ufl-surface="secure"] #discord-continue {
+  border-radius: var(--ufl-ui-control-radius);
+  border-color: var(--ufl-ui-accent);
+  background: var(--ufl-ui-accent);
+}
+
+@media (max-width: 650px) {
+  .home-hero .hero-inner { padding-block: 1.52rem; }
+  .home-hero h1 { font-size: clamp(2.25rem, 10vw, 2.7rem); }
+  .home-overview.section { padding-top: 1.6rem; }
+  html[data-ufl-surface="site"] .home-overview .home-registration-card { padding: .87rem .95rem; }
+  html[data-ufl-surface="site"] .home-overview .home-overview-tabs button { font-size: .785rem; padding-inline: .55rem; }
+  :is(.competition-context, .published-competition .competition-context, .league-page-hero) { padding: .86rem .9rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ufl-surface] .button { transition: none; }
+  [data-ufl-surface] .button:hover { transform: none; }
+}
